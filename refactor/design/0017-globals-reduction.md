@@ -1,6 +1,6 @@
 # ADR 0017: reducing the page globals (slice 8 step 16)
 
-Status: accepted for 16b-16c; 16d as answered in [Q45](../QUESTIONS.md#q45) (maintainer, 2026-11-25).
+Status: accepted for 16b-16c; 16d as answered in [Q45](../QUESTIONS.md#q45) (maintainer, 2026-11-25). Done: 16b-16d. Open: 16e.
 
 ## Context
 [analysis/09](../analysis/09-globals.md): 233 names on `window`; 127 necessary (library, handler, page script, tests/console), 106 spurious
@@ -17,6 +17,10 @@ Reduce the spurious ones, each sub-step behavior-preserving, golden and targeted
 | 16e | Declare `p`, `i`, `temp` of the page script locally (Glob6) | 3 |
 
 Policy: on `window` only singletons, modules (via `debug_modules()` only) and necessary debug globals; no individual module function or variable.
+
+Outcome of 16d: `window` went from 175 to 116 names. `tagMode` moved to `chronoState.tagMode`. The page's observation factory is set by
+`labelbeeBridge.js` with the imported `Observation` (`AnnotationStoreBridge.js` still looks it up on the target the golden tests pass).
+Still global beyond the policy: the 8 names of Glob1, Glob3 and Glob4 and `labelButtonsArray` ([analysis/09](../analysis/09-globals.md)).
 
 Kept global: library names, handler-named names (singletons `overlay`, `videoControl`... included, [Q38](../QUESTIONS.md#q38)), page-script names.
 
