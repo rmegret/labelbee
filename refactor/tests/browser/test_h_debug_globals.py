@@ -45,3 +45,15 @@ def test_h4_the_video_cache_is_a_debug_global_too(ui):
     assert ui.js("typeof videoCache") == "undefined"
     ui.js("installDebugGlobals()")
     assert ui.js("videoCache === videoControl.videoCache")
+
+
+def test_h5_debug_modules_lists_every_module_of_the_page(ui):
+    """`debug_modules()` is a console helper: its test is the only one allowed to call it. It returns the live modules
+    (the same instances as `import()`) and its list covers the files."""
+    from pathlib import Path
+    ui.open()
+    js = Path(__file__).resolve().parents[3] / "labelbee/static/labelbee/js"
+    others = {"labelbeeBridge.js", "debugModules.js", "DuckDB.js", "SQLiteDB.js"}
+    names = sorted(p.stem for p in js.rglob("*.js") if "extern" not in p.parts and p.name not in others)
+    assert sorted(ui.js("Object.keys(debug_modules())")) == names
+    assert ui.mod("chrono/ChronoState.js", "debug_modules().ChronoState.chronoState === M.chronoState")

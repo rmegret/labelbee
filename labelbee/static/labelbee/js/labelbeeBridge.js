@@ -21,35 +21,23 @@ import { registerDebugGlobal } from './annotation/DebugGlobals.js';
 import './annotation/RefreshBridge.js'; // window.refresh (needs window.events)
 import './annotation/SelectionModelBridge.js'; // window.selection (needs window.events)
 import * as Labels from './annotation/Labels.js';
-import * as WrongId from './annotation/WrongId.js';
-import * as CsvSchemas from './codecs/CsvSchemas.js';
-import * as EventTree from './form/EventTree.js';
+import './annotation/WrongId.js';
+import './codecs/CsvSchemas.js';
+import './form/EventTree.js';
 import {
   Observation,
-  deepcopy,
-  getValidIDsForFrame,
-  obsDoesExist,
-  getObsHandle,
-  changeObservationID,
-  getFramesWithID,
-  obs_swapID,
-  getTags,
 } from './annotation/Model.js';
-import { url_for } from './core/Utils.js';
-import {
-  deleteEvent,
-} from './commands/EditActions.js';
+import './core/Utils.js';
+import './commands/EditActions.js';
 import * as SaveToFile from './commands/SaveToFile.js';
 import * as Load from './commands/Load.js';
 import * as LoadFromServer from './commands/LoadFromServer.js';
 import * as SaveToServer from './commands/SaveToServer.js';
-import { VideoControl } from './video/VideoControl.js';
-import { VisitWidget } from './form/VisitControl.js';
-import { TimelinePicker } from './overlay/TimelinePicker.js';
-import { OverlayOptions } from './overlay/OverlayOptions.js';
-import {
-  OverlayControl,
-} from './overlay/Overlay.js';
+import './video/VideoControl.js';
+import './form/VisitControl.js';
+import './overlay/TimelinePicker.js';
+import './overlay/OverlayOptions.js';
+import './overlay/Overlay.js';
 import { initTouchResize } from './layout/TouchResize.js';
 import { initNavMenu } from './layout/NavMenu.js';
 import { initSplitLayout } from './layout/SplitLayout.js';
@@ -61,18 +49,17 @@ import {
   init, printMessage, toggleFullScreen, onKeyDown_IDEdit, onKeyDown_NewIDEdit,
 } from './labelBee.js';
 import { newRectForCurrentTag } from './overlay/Mouse.js';
-import { identifyBeeRect, tagAngle } from './overlay/Drawing.js';
+import './overlay/Drawing.js';
 import {
   onSelectIDChanged,
-  updateEventTree,
   updateForm,
   onLabelToggled,
-  updateAnnotationStatistics, onClickResetAngle, onClickAngleFromTag,
+  updateAnnotationStatistics,
+  onClickResetAngle,
+  onClickAngleFromTag,
 } from './form/Form.js';
 import {
   swapID_callback,
-  deselectBee,
-  getCurrentTag,
   deleteSelected,
   undoAction,
   modifyCurrentObsSpan,
@@ -101,9 +88,7 @@ import {
   onClickExcludeRectNext,
   onClickExcludeRectParams,
 } from './chrono/ChronoControlInteraction.js';
-import {
-  Chronogram,
-} from './chrono/Chrono.js';
+import './chrono/Chrono.js';
 import {
   onToggleButton_showPartsOnChrono,
   onToggleButton_showIndividualEvents,
@@ -124,20 +109,15 @@ import {
 } from './chrono/ChronoControls.js';
 import {
   adjustChronogramHeight,
-  updateTimeMark,
-  updateTrackWindowSpan,
   refreshChronogram,
-  updateChrono,
   getWindow,
 } from './chrono/ChronoRender.js';
 import {
-  updateChronoData,
-  updateTagIntervals,
   cleanObsoleteEventsCB,
-  refreshTagsParameters,
   onTagsParametersChanged,
   chronoFilter,
 } from './chrono/ChronoData.js';
+import { DEBUG_MODULES } from './debugModules.js'; // last: keeps the evaluation order above
 
 // Installs the given functions on window under their own names, for the classic scripts and the inline handlers of the page.
 // Nothing is implicit: each call site lists the names it installs (`installGlobals({ f, g })`).
@@ -240,6 +220,10 @@ installGlobals({
   chronoAdjust, scaleTimeDomain, shiftTimeDomain, cleanObsoleteEventsCB,
   onTagsParametersChanged, chronoFilter,
 });
+
+// Console only, off until called: `debug_modules()` returns every module of the page, by file name. It installs nothing;
+// page code and tests must not use it (they import the module).
+window.debug_modules = () => DEBUG_MODULES;
 
 // Console only (`installDebugGlobals()` or `?debug_globals`): the cache of the video, `videoControl.videoCache`
 registerDebugGlobal("videoCache", () => window.videoControl.videoCache, "videoControl.videoCache");
