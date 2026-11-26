@@ -64,3 +64,19 @@ def test_w1_every_handler_name_resolves(ui):
     names = sorted({n for _, code in handlers for n in names_of(code)})
     missing = set(ui.page.evaluate(MISSING_JS, names))
     assert missing == KNOWN_BROKEN, {n: sorted({f + ": " + c.strip() for f, c in handlers if n in set(names_of(c))}) for n in missing ^ KNOWN_BROKEN}
+
+
+# In an inline handler the properties of the element, of its form and of the document are looked up before the globals
+SHADOWED_JS = r"""(roots) => {
+  const tags = ["a", "area", "button", "canvas", "details", "dialog", "div", "form", "iframe", "img", "input", "label", "li", "object",
+                "option", "output", "select", "span", "table", "td", "textarea", "tr", "ul", "video"];
+  const scopes = [document, ...tags.map((t) => document.createElement(t))];
+  return roots.filter((r) => scopes.some((o) => r in o));
+}"""
+
+
+def test_w2_no_handler_root_is_hidden_by_an_element_property(ui):
+    ui.open(hash="#video_id=1")
+    roots = sorted({re.split(r"[.\[]", n)[0] for _, code in template_handlers() + generated_handlers() for n in names_of(code)})
+    assert ui.page.evaluate(SHADOWED_JS, roots) == []
+    assert ui.page.evaluate(SHADOWED_JS, ["files", "form", "labels", "list"]) == ["files", "form", "labels", "list"]  # the check sees them
