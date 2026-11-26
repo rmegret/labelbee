@@ -88,5 +88,5 @@ def test_v5_label_list_dialog_lists_navigates_and_loads(ui):
     ui.page.wait_for_selector(dialog + " button:has-text('inner.json')")
     ui.js("labelListFromServerDialog.updateDialog()")
     ui.page.click(dialog + " button:has-text('labels.json')")
-    ui.page.wait_for_function("labelButtonsArray.length == 2 && labelButtonsArray[0].label == 'gurabo-a'")
+    ui.wait_mod("form/Form.js", "M.labelButtonsArray.length == 2 && M.labelButtonsArray[0].label == 'gurabo-a'")
     ui.page.wait_for_selector(dialog, state="hidden")

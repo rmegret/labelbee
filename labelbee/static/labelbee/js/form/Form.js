@@ -3,8 +3,8 @@
 // `LabelListDialog`, the ID field and the form (`updateForm`), the event tree, the delete button, the label toggles and the
 // annotation statistics. Part of the former SelectionControl.js; the selection itself, the undo stack and the span edits
 // stay in js/SelectionControl.js, which draws on this module (`updateSelectionPanels`), never the other way.
-// `labelButtonsArray` (written by dialogs/LabelListFromServerDialog.js, read here) and `labelListDialog` (the inline handler of the page) stay page
-// globals. The functions are installed on window by labelbeeBridge.js; the entry points of the refresh are wrapped at the end.
+// This module owns `labelButtonsArray`, the labels of the toggle panel (dialogs/LabelListFromServerDialog.js sets it through `setLabelButtons`);
+// `labelListDialog` (the inline handler of the page) stays a page global. The functions are installed on window by labelbeeBridge.js; the entry points of the refresh are wrapped at the end.
 import { instrument } from "../core/RefreshInstrumentBridge.js";
 import { has as hasLabel } from "../annotation/Labels.js";
 import * as Labels from "../annotation/Labels.js";
@@ -19,7 +19,10 @@ import { refresh } from "../annotation/RefreshBridge.js";
 import { selection } from "../annotation/SelectionModelBridge.js";
 import { events } from "../annotation/AnnotationStore.js";
 
-window.labelButtonsArray = undefined; // [{label, description, ...}], set by initSelectionControl or by the labels loaded from the server
+export let labelButtonsArray; // [{label, description, ...}], set by initSelectionControl or by the labels loaded from the server
+export function setLabelButtons(items) {
+  labelButtonsArray = items;
+}
 window.labelListDialog = undefined; // LabelListDialog, built by initSelectionControl
 
 export function initSelectionControl() {
