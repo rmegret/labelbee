@@ -187,6 +187,7 @@ and is its own commit series and review. The next slice is chosen after the prev
   - (16j) inline page scripts into modules [x] no inline scripts left; `window` 42 → 34 names
   - (16k) table, new-global guard test, docs [x] 34 names listed; guard test added
   - (17) record [ ]
+  - (18) dependency cleanup [ ] [ADR 0018](design/0018-dependency-cleanup.md) proposed, awaiting Q46-Q50
 
 Backlog, unordered, not commitments (module names from `intent/modules.md`):
 

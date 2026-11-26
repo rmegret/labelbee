@@ -784,3 +784,28 @@ _Answer_ (maintainer, 2026-11-24, revised): the lineage is a record `{source: se
 _Significance_: removing the global of a module function breaks the tests that call it through `window`; this decides whether those 33 are reduced or kept, and what the tests change to.
 _Proposed_: one `window.debug_globals()` in `labelbeeBridge.js` installs the 33 names on demand; the browser tests call it in their page setup (golden tests are untouched, they import the modules); nothing else changes for them.
 _Answer_ (maintainer, 2026-11-25): what stays on `window` is singletons, modules and a few necessary debug globals, never an individual module function or internal variable. Codec functions and chronogram internals are not debug helpers: they are reached through their module, as are the other test hooks (`loadTags`, `eventsFromServer`, `mainAlert`, `Observation`, `obsDoesExist`, `undoStack`...); `refreshLog` stays global. Tests use the modules directly where possible (golden: `import`; browser: `import()` of the module URL, which returns the live instance, the page loads modules without query string). For quick console checks, `window.debug_modules()` exposes all the modules, off by default and next to `installDebugGlobals` (`?debug_globals`), so that no test relies on it. Replaces the proposed `debug_globals()` of 33 names.
+
+**<a id='q46'>Q46</a>: Is "refresh is high, calls to it are signals" built as two parts?**
+[ran] [ADR 0018](design/0018-dependency-cleanup.md#simulation): `labelbee/static/labelbee/js/annotation/RefreshBridge.js` holds both what callers import and the steps that call the views. With the instance in `annotation/`, the two video signals still go upwards; in `core/` they do not.
+_Significance_: it decides whether the direction is fixed in the code or only declared as an exception.
+_Proposed_: the `refresh` instance in `core/`, its steps connected by a top-layer wiring file; signals stay synchronous; method names unchanged for now.
+
+**<a id='q47'>Q47</a>: Who decides where a command's messages appear?**
+[read] `labelbee/static/labelbee/js/core/Alerts.js` (`showLoadError`) picks the from-server dialog when it is visible, else the main alert.
+_Significance_: with a notification parameter the caller picks, so the place can differ for a load started elsewhere while the dialog is open. It also fixes the object that step 15 builds on.
+_Proposed_: an optional `report` object per command, default = page reporter; 18d keeps today's places (the default reporter keeps the visibility rule until step 15 changes what the user sees); `confirm` stays until step 15.
+
+**<a id='q48'>Q48</a>: How does video tell the rest of the page what happened?**
+[read] `video:loaded` and `frame:changed` are events that `chrono/` already listens to; drawing goes through direct calls and `refresh`.
+_Significance_: loading tags or closing a dialog is not a redraw; putting them in `refresh` would turn it into a general hub.
+_Proposed_: redraws through `refresh`; other reactions as video events subscribed by the wiring (new event for a failed load).
+
+**<a id='q49'>Q49</a>: Is the name-level dependency data committed?**
+[ran] The scan output (`facts.json`, ~700 KB, with line numbers) is a temporary file. The resolved name-level data exists only inside the committed `refactor/analysis/module-layers/index.html`, and only between folders; `edges.md` lists reverse file edges.
+_Significance_: a committed text file lets each cleanup step show its effect as a diff, and a test can hold the result.
+_Proposed_: do not commit `facts.json` (regenerable, changes with any edit); commit `deps.tsv`, one line per caller, stand-in, definition, kind and count, without line numbers, plus a guard test on reverse dependencies.
+
+**<a id='q50'>Q50</a>: Is the cleanup part of slice 8 or a new slice?**
+[read] [PLAN](PLAN.md): slice 8 has steps 15 and 17 open; its branch is not merged.
+_Significance_: topic C changes refresh paths, a bigger risk than the moves done so far in slice 8.
+_Proposed_: record (17) and merge slice 8 first; the cleanup is a new slice on a new branch, step 15 following its feedback plumbing (18d).
