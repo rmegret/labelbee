@@ -3,6 +3,7 @@
 // the parameters, the filter (restrict and exclude ID, hide invalid and flowers) and the axes buttons (`chronoAdjust`,
 // `scaleTimeDomain`, `shiftTimeDomain`). Part of the former ChronoControl.js. It reads `chrono` and the page globals at call time.
 
+import { onClickFocusVideo } from "./ChronoControlInteraction.js"
 import { adjustChronogramHeight, getWindow, refreshChronogram, sortIds } from "./ChronoRender.js"
 import { debouncer } from "./ChronoUtils.js"
 import { logging } from "../core/Notifier.js"
@@ -272,4 +273,8 @@ export function shiftTimeDomain(factor) {
   //     if (f>=domain[0] && f<=domain[1]) { // If timemark visible
   //         videoControl.seekFrame(f+shift);
   //     }
+}
+
+export const chronoView = {            // chrono.view: zoom, pan and size of the chronogram
+  scale: scaleTimeDomain, shift: shiftTimeDomain, focusVideo: onClickFocusVideo, adjustSize: chronoAdjust,
 }

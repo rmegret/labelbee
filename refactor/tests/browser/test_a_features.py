@@ -119,7 +119,7 @@ def test_a10_track_window_follows_its_inputs_triggers_its_event_and_the_follow_l
     f = ui.js("videoControl.currentFrame")
     lo, hi = ui.js("chrono.axes.xScale.domain()")                          # the window plus a margin
     assert f - 12 <= lo <= f - 10 and f + 10 <= hi <= f + 12
-    ui.js("onClickFocusVideo()")
+    ui.js("chrono.view.focusVideo()")
     assert ui.js("$('#focusTrackWindow').hasClass('active')") is False
 
 

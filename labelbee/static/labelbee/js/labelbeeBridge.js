@@ -64,7 +64,6 @@ import {
   modifyCurrentObsSpan,
 } from './SelectionControl.js';
 import {
-  onClickFocusVideo,
   onClickROI,
   updateROIFromVideo,
   onROITextChanged,
@@ -89,9 +88,6 @@ import {
   onExcludeIDChanged,
   click_hideInvalid,
   click_hideFlowers,
-  chronoAdjust,
-  scaleTimeDomain,
-  shiftTimeDomain,
 } from './chrono/ChronoControls.js';
 import {
   cleanObsoleteEventsCB,
@@ -169,7 +165,6 @@ installGlobals({
 
 // Inline handlers of labelbee_page.html (navigation and seek buttons)
 installGlobals({
-  onClickFocusVideo, 
   onClickROI, updateROIFromVideo, onROITextChanged, onClickExcludeRects, onClickExcludeRectAdd,
   onClickExcludeRectDelete, onClickExcludeRectNext, onClickExcludeRectParams,
 });
@@ -181,7 +176,7 @@ installGlobals({
   onToggleButton_showPartsOnChrono, onToggleButton_showIndividualEvents, onToggleButton_showSpans,
   onChronoParametersChanged, onMousewheelModeToggled, restrictIDFromSelection, restrictIDFromWindow,
   click_restrictID, onRestrictIDChanged, click_excludeID, onExcludeIDChanged, click_hideInvalid, click_hideFlowers,
-  chronoAdjust, scaleTimeDomain, shiftTimeDomain, cleanObsoleteEventsCB,
+  cleanObsoleteEventsCB,
   onTagsParametersChanged, chronoFilter,
 });
 

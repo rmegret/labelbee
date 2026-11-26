@@ -534,33 +534,33 @@
                       <div class='block inline-collapsible'>
                         <div class="block-header small">View:</div>
                         <span class="block-content">
-                          <div onclick="shiftTimeDomain(-0.5)" class="btn btn-info btn-xs" title="Shift left"><span
+                          <div onclick="chrono.view.shift(-0.5)" class="btn btn-info btn-xs" title="Shift left"><span
                               class="glyphicon glyphicon-step-backward small"></span></div>
-                          <div onclick="shiftTimeDomain(0.5)" class="btn btn-info btn-xs" title="Shift right"><span
+                          <div onclick="chrono.view.shift(0.5)" class="btn btn-info btn-xs" title="Shift right"><span
                               class="glyphicon glyphicon-step-forward small"></span></div>
-                          <input value="Z+" onclick="scaleTimeDomain(2)" type="button" class="btn btn-info btn-xs"
+                          <input value="Z+" onclick="chrono.view.scale(2)" type="button" class="btn btn-info btn-xs"
                             title="Zoom In time">
-                          <input value="Z-" onclick="scaleTimeDomain(1/2)" type="button" class="btn btn-info btn-xs"
+                          <input value="Z-" onclick="chrono.view.scale(1/2)" type="button" class="btn btn-info btn-xs"
                             title="Zoom Out time">
-                          <input value="Video" onclick="onClickFocusVideo()" type="button"
+                          <input value="Video" onclick="chrono.view.focusVideo()" type="button"
                             class="btn btn-default btn-video-border btn-xs" title="Reinit view">
                         </span>
                       </div>
                       <div class='block inline-collapsible'>
                         <div class="block-header small">Size:</div>
                         <span class="block-content">
-                          <button value="H-" onclick="chronoAdjust('H-')" type="button" class="btn btn-default btn-xs"
+                          <button value="H-" onclick="chrono.view.adjustSize('H-')" type="button" class="btn btn-default btn-xs"
                             title="Reduce chronogram height">h-</button>
-                          <button value="H=" onclick="chronoAdjust('H=')" type="button" class="btn btn-default btn-xs"
+                          <button value="H=" onclick="chrono.view.adjustSize('H=')" type="button" class="btn btn-default btn-xs"
                             title="Reinit chronogram height">h=</button>
-                          <button value="H+" onclick="chronoAdjust('H+')" type="button" class="btn btn-default btn-xs"
+                          <button value="H+" onclick="chrono.view.adjustSize('H+')" type="button" class="btn btn-default btn-xs"
                             title="Increase chronogram height">h+</button>
                           &nbsp;
-                          <button value="W-" onclick="chronoAdjust('W-')" type="button" class="btn btn-default btn-xs"
+                          <button value="W-" onclick="chrono.view.adjustSize('W-')" type="button" class="btn btn-default btn-xs"
                             title="Reduce chronogram width">w-</button>
-                          <button value="W=" onclick="chronoAdjust('W=')" type="button" class="btn btn-default btn-xs"
+                          <button value="W=" onclick="chrono.view.adjustSize('W=')" type="button" class="btn btn-default btn-xs"
                             title="Reinit chronogram width">w=</button>
-                          <button value="W+" onclick="chronoAdjust('W+')" type="button" class="btn btn-default btn-xs"
+                          <button value="W+" onclick="chrono.view.adjustSize('W+')" type="button" class="btn btn-default btn-xs"
                             title="Increase chronogram width">w+</button>
                           &nbsp;
                           <button id="chrono-fit-button" value="Fit" type="button" class="btn btn-default btn-xs"

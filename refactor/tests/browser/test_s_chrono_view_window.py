@@ -32,19 +32,19 @@ def test_s2_zoom_in_and_out_buttons_scale_the_span_by_two_around_the_current_fra
     ui.wait_js("videoControl.currentFrame === 20")
     ui.js("() => chrono.axes.xdomainFocus([0, 39], 1.0)")
     before = ui.js(DOM)
-    ui.page.locator('input[value="Z+"][onclick^="scaleTimeDomain"]').click()
+    ui.page.locator('input[value="Z+"][onclick^="chrono.view.scale"]').click()
     d = ui.js(DOM)
     assert 20 > d[0] and 20 < d[1]
     assert abs(_span(d) - _span(before) / 2) < 0.01                             # x2
     assert abs((20 - d[0]) / _span(d) - (20 - before[0]) / _span(before)) < 0.05  # frame 20 stays where it was
-    ui.page.locator('input[value="Z-"][onclick^="scaleTimeDomain"]').click()
+    ui.page.locator('input[value="Z-"][onclick^="chrono.view.scale"]').click()
     assert abs(_span(ui.js(DOM)) - _span(before)) < 0.01                        # and back
 
 
 def test_s3_zoom_in_stops_at_the_zoom_limit(ui, sample_dir):
     _start(ui, sample_dir)
     for _ in range(12):
-        ui.js("() => scaleTimeDomain(2)")
+        ui.js("() => chrono.view.scale(2)")
     assert _span(ui.js(DOM)) >= 10 - 0.01                                      # scaleExtent: at most (frames / 10)x zoom
 
 
@@ -52,10 +52,10 @@ def test_s4_shift_buttons_move_the_view_by_half_its_span(ui, sample_dir):
     _start(ui, sample_dir)
     ui.js("() => chrono.axes.xdomainFocus([10, 20], 1.0)")
     before = ui.js(DOM)
-    ui.js("() => shiftTimeDomain(0.5)")
+    ui.js("() => chrono.view.shift(0.5)")
     d = ui.js(DOM)
     assert abs(_span(d) - _span(before)) < 0.01 and abs(d[0] - (before[0] + 5)) < 1.01
-    ui.js("() => shiftTimeDomain(-0.5)")
+    ui.js("() => chrono.view.shift(-0.5)")
     d = ui.js(DOM)
     assert abs(d[0] - before[0]) < 1.01
 
@@ -72,8 +72,8 @@ def test_s5_pan_limits_are_the_same_after_zoom_buttons_as_from_a_fresh_view(ui, 
     _start(ui, sample_dir)
     ui.js("() => videoControl.seekFrame(25)")
     ui.wait_js("videoControl.currentFrame === 25")
-    for ops in (["scaleTimeDomain(2)"], ["scaleTimeDomain(2)", "scaleTimeDomain(1/2)"], ["scaleTimeDomain(1/2)"],
-                ["scaleTimeDomain(2)", "shiftTimeDomain(0.5)", "scaleTimeDomain(1/2)"]):
+    for ops in (["chrono.view.scale(2)"], ["chrono.view.scale(2)", "chrono.view.scale(1/2)"], ["chrono.view.scale(1/2)"],
+                ["chrono.view.scale(2)", "chrono.view.shift(0.5)", "chrono.view.scale(1/2)"]):
         ui.js("() => chrono.axes.xdomainFocus([0, 39], 1.0)")
         for op in ops:
             ui.js("() => " + op)
