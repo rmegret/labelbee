@@ -108,8 +108,6 @@ import {
 } from './chrono/ChronoControls.js';
 import {
   adjustChronogramHeight,
-  refreshChronogram,
-  getWindow,
 } from './chrono/ChronoRender.js';
 import {
   cleanObsoleteEventsCB,
@@ -199,14 +197,6 @@ installGlobals({
 // Class and layout, used by labelBee.js, ChronoLayout.js, FitControls.js, OverlayControl.js
 installGlobals({
   adjustChronogramHeight,
-});
-// Refresh entry points, wrapped by core/RefreshInstrumentBridge.js (`instrument`)
-installGlobals({
-  refreshChronogram, 
-});
-// Read by other files
-installGlobals({
-  getWindow,
 });
 // Inline handlers of labelbee_page.html (chronogram toggles, filters, axes)
 installGlobals({

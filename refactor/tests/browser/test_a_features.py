@@ -34,7 +34,7 @@ def test_a10_a_tags_file_attaches_its_tags_to_the_observations_with_the_same_id(
     ui.page.wait_for_function("Object.keys(AnnotationStore.getTags()).length > 0")
     ui.page.wait_for_timeout(300)
     assert "tag" not in ui.tracks()["0"]["1"]                          # the refresh does not write the store
-    ui.mod("chrono/ChronoData.js", "M.augmentTrackWithTag()"); ui.js("refreshChronogram()")
+    ui.mod("chrono/ChronoData.js", "M.augmentTrackWithTag()"); ui.js("chrono.refresh()")
     assert ui.tracks()["0"]["1"]["tag"]["dm"] == 60
     assert ui.mod("chrono/ChronoState.js", "M.chronoState.tagMode") == "Tracks"
     ui.page.wait_for_function("/\\b1 tags/.test(document.body.innerText)")
@@ -82,7 +82,7 @@ def test_a10_the_standalone_tags_display_is_only_reachable_from_the_console(ui, 
     ui.page.wait_for_function("Object.keys(AnnotationStore.getTags()).length > 0")
     assert ui.mod("chrono/ChronoState.js", "M.chronoState.tagMode") == "Tracks"
     ui.mod("chrono/ChronoState.js", "M.chronoState.tagMode = 'Tags'")
-    ui.js("refreshChronogram()")
+    ui.js("chrono.refresh()")
     ui.wait_mod("chrono/ChronoState.js", "Object.keys(M.chronoState.ttags).sort().join() === '5,6'")
     ui.page.wait_for_function("/\\b3 tags/.test(document.body.innerText)")   # the 3 tag detections of the file
 

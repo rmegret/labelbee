@@ -8,7 +8,7 @@ import { activateSelection } from '../SelectionControl.js';
 import { events } from './AnnotationStore.js';
 
 export const refresh = new Refresh({
-  chrono: () => refreshChronogram(),
+  chrono: () => chrono.refresh(),
   overlayRebuild: () => videoControl.refresh(),
   overlayUpdate: () => overlay.refreshOverlay(),
   form: () => updateForm(overlay.getActiveRect()),

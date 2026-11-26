@@ -1712,7 +1712,7 @@ ZoomOverlay.prototype.updateDistractors = function () {
 
   // Alternate tags based on FocusView
   if (zoomOverlay.flagShowAlternateFocus) {
-    let ids = getIdsInFocus();
+    let ids = getIdsInFocus(chrono.getWindow());
     S += "  Focus:  ";
     for (let id of ids) {
       //console.log('Distractor ',id)

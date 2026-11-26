@@ -7,7 +7,7 @@
  * stored events are read and written only through its operations. They keep their names and behavior until their
  * callers move to `events` directly.
  *
- * DEBT: `getFramesWithID`, `getFramesWithSwapID`, `obs_swapID` read `getVideoInfo()` (video/VideoInfo.js), `getIdsInFocus` the globals `getCurrentFrame` (set by `init()`) and `getWindow` (ChronoControl.js),
+ * DEBT: `getFramesWithID`, `getFramesWithSwapID`, `obs_swapID` read `getVideoInfo()` (video/VideoInfo.js),
  * at call time; they become imports when those owners move. `cacheTags` and `getTags(frame, id)` are dead
  * code: their only caller is `computeMotionDirection` (chrono/ChronoData.js), which nobody calls.
  */
@@ -172,11 +172,10 @@ export function getTags(frame, id) {
   //return value
 }
 
-/** The ids of the tags in the frames of the tracking window around the current frame (strings). */
-export function getIdsInFocus() {
+/** The ids (strings) of the tags in the frames of `win`, [fmin, fmax]: the tracking window around the current frame. */
+export function getIdsInFocus(win) {
   let F = videoControl.getCurrentFrame();
 
-  let win = getWindow();
   let fmin = win[0],
     fmax = win[1];
   let frange = F - fmin > fmax - F ? F - fmin : fmax - F;
