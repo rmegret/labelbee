@@ -38,6 +38,19 @@ Run autonomously; an item that needs a human decision is reported and skipped, t
 
 Kept global: library names, handler-named names (singletons `overlay`, `videoControl`... included, [Q38](../QUESTIONS.md#q38)), page-script names.
 
+### 16j: the inline page scripts (`labelbee_page.html`)
+
+Two inline blocks, four jobs. The page does not extend `layout.html` and imports no macro: those templates, and the
+copies of the CSRF block that the admin, auth and gallery templates each hold, are other pages and are not touched.
+All the moves rely on one fact: the module entry is deferred, so it runs after the whole document is parsed and before `window.onload`.
+
+| Script | Does | Names (readers) | Destination | Order / timing |
+|---|---|---|---|---|
+| `toggleHidden` | adds or removes the `hidden` class of an element | `toggleHidden` (10 template handlers, `init()`) | `layout/ShowHide.js`; handlers call `page.toggleHidden` | the name exists once the module has run (before: from the end of the parse) |
+| script name | passes the Jinja `http_script_name` to the JS | `http_script_name_0` (`init()`), and the global `http_script_name` it sets (`url_for`) | `<meta name="http-script-name">` in the head; `core/Utils.js` holds the value, set by `init()` through `setScriptName` | same value, same moment. HTML escaping is now decoded (the old JS string kept entities; no real path has any) |
+| CSRF | `$.ajaxSetup`: `X-CSRFToken` on every non-GET jQuery request | `csrftoken` (that block only) | `io/Csrf.js`, `initCsrf()`, first statement of the bridge body | no module sends a request while it is imported; the `meta[name=csrf-token]` of the body is parsed |
+| start | reads the URL parameters, sets `window.onload` to call `init(video, video_data)` | `p`, `i`, `temp`, `$_GET_PARAMETERS` (that block only), `page.init` (that block only) | `labelBee.js` `initFromUrl()`, parsing kept as is; the bridge sets `window.onload`; `page.init` goes | `onload` is set by the module, still before the load event |
+
 ## Rules
 1. A name is removed from the bridge only after the scan shows no module reads it without import and no handler or page script names it.
 2. A dead function is not deleted in 16b, only no longer installed; deletion is a separate decision.
