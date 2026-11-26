@@ -1435,11 +1435,11 @@
                       <div class="inline-block">
                         ROI:
 
-                        <input type="text" value="0,0,w,h" size="16" id="ROI" onchange="onROITextChanged(event)"
+                        <input type="text" value="0,0,w,h" size="16" id="ROI" onchange="chrono.roi.onTextChanged(event)"
                           title="Region of Interest format left,top,right,bottom in video pixels">
-                        <input id='useROI' value="Apply" onclick="onClickROI()" type="button"
+                        <input id='useROI' value="Apply" onclick="chrono.roi.toggle()" type="button"
                           class="btn btn-orange-toggle btn-xs active" title="Show/Hide ROI">
-                        <input value="Reinit" onclick="updateROIFromVideo()" type="button"
+                        <input value="Reinit" onclick="chrono.roi.setFromVideo()" type="button"
                           class="btn btn-default btn-xs" title="Reinit ROI from video">
                       </div>
 

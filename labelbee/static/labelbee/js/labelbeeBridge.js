@@ -64,9 +64,6 @@ import {
   modifyCurrentObsSpan,
 } from './SelectionControl.js';
 import {
-  onClickROI,
-  updateROIFromVideo,
-  onROITextChanged,
   onClickExcludeRects,
   onClickExcludeRectAdd,
   onClickExcludeRectDelete,
@@ -165,7 +162,7 @@ installGlobals({
 
 // Inline handlers of labelbee_page.html (navigation and seek buttons)
 installGlobals({
-  onClickROI, updateROIFromVideo, onROITextChanged, onClickExcludeRects, onClickExcludeRectAdd,
+  onClickExcludeRects, onClickExcludeRectAdd,
   onClickExcludeRectDelete, onClickExcludeRectNext, onClickExcludeRectParams,
 });
 

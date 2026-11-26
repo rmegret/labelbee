@@ -772,3 +772,7 @@ export const chronoTrackWindow = {     // chrono.trackWindow: the track window a
   onChanged: onTrackWindowChanged, set: setTrackWindow, scale: scaleTrackWindow, shift: shiftTrackWindow,
   toggleFollow: onClickFocusTrackWindow,
 }
+
+export const chronoRoi = {             // chrono.roi: the region-of-interest filter (state: chrono.config.region)
+  toggle: onClickROI, setFromVideo: updateROIFromVideo, onTextChanged: onROITextChanged,
+}

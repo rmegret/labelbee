@@ -133,7 +133,7 @@ def test_a10_roi_and_exclude_rects_switch_the_tag_filters_and_the_exclude_rects_
     ui.js("window.tIn = {c: [50, 50]}; window.tOut = {c: [500, 500]}")
     assert ui.js("$('#ROI').val()") == "175,250,2305,1240"
     assert ui.js("chrono.filters.roi(tOut)") is True                      # off: everything passes
-    ui.js("$('#ROI').val('0,0,100,100'); onROITextChanged()")
+    ui.js("$('#ROI').val('0,0,100,100'); chrono.roi.onTextChanged()")
     ui.js("$('#useROI').click()")
     assert ui.js("chrono.config.region.useROI") is True
     assert ui.js("[chrono.filters.roi(tIn), chrono.filters.roi(tOut)]") == [True, False]
