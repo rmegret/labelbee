@@ -179,7 +179,13 @@ and is its own commit series and review. The next slice is chosen after the prev
   - (16b) no-reader globals not installed [x] 16 names off the bridge, `change_id_force` made local
   - (16c) readers import instead of reading globals [x] window 233 to 175 names; 9 spurious left, 4 need the Refresh design
   - (16d) tests by import, `debug_modules()` [x] window 175 to 116 names
-  - (16e) page-script locals [ ] ([ADR 0017](design/0017-globals-reduction.md), [Q45](QUESTIONS.md#q45))
+  - (16e) state gets an owner module [ ] ([ADR 0017](design/0017-globals-reduction.md))
+  - (16f) modules own the refresh functions [ ]
+  - (16g) other non-handler globals off window [ ]
+  - (16h) handler functions in short namespaces [ ]
+  - (16i) page singletons reached by import [ ]
+  - (16j) inline page scripts into modules [ ]
+  - (16k) table, new-global guard test, docs [ ]
   - (17) record [ ]
 
 Backlog, unordered, not commitments (module names from `intent/modules.md`):
