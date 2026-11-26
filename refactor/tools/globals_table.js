@@ -11,7 +11,8 @@ const path = require("path");
 const ROOT = path.resolve(__dirname, "..", "..");
 const JS = path.join(ROOT, "labelbee/static/labelbee/js");
 const facts = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
-const dump = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));
+// jQuery names one expando after a random number: one stable row, so that it keeps one ID
+const dump = JSON.parse(fs.readFileSync(process.argv[3], "utf8")).map((d) => (/^jQuery\d+$/.test(d.name) ? { ...d, name: "jQuery<random>" } : d));
 const OUT = path.join(ROOT, "refactor/analysis/09-globals-table.md");
 const IDS = path.join(__dirname, "globals_ids.json");
 const ids = fs.existsSync(IDS) ? JSON.parse(fs.readFileSync(IDS, "utf8")) : {};
@@ -42,13 +43,16 @@ for (const f of walk(JS, (n) => n.endsWith(".js"))) {
   for (const m of src.matchAll(/'([\w$]+)'/g)) if (!owners[m[1]] && /^[a-zA-Z_]/.test(m[1])) owners[m[1]] = target;
 }
 owners.installDebugGlobals = "annotation/AnnotationStoreBridge.js"; // set through `target.X =` (installLegacyGlobals)
+// the objects of core/PageObjects.js, which the bridge copies to window (`window[name] = value`): owner = that module
+for (const m of fs.readFileSync(path.join(JS, "core/PageObjects.js"), "utf8").matchAll(/^export let ([\w$]+)/gm)) owners[m[1]] = "core/PageObjects.js";
 // implicit globals written without declaration (the scan): owner = the file of the writer
 for (const u of facts.units) for (const [n, r] of Object.entries(u.refs || {})) if (r.write && !owners[n] && /^[a-z]/.test(n) && !["window", "document", "console"].includes(n)) owners[n] = owners[n] || u.file + " (implicit)";
 
 // 2. Handlers of the pages (template attributes and generated HTML) and inline scripts of the labelbee page.
 const handlerRoots = {};
 for (const h of facts.htmlHandlers) { const r = h.call.split(".")[0]; handlerRoots[r] = (handlerRoots[r] || 0) + 1; }
-const tplFiles = ["labelbee/blueprints/labelbee/templates/labelbee_page.html", "labelbee/blueprints/templates/layout.html", "labelbee/blueprints/templates/common/macros.html"].map((p) => path.join(ROOT, p));
+const tplFiles = ["labelbee/blueprints/labelbee/templates/labelbee_page.html"] // it extends no layout and imports no macro (16j)
+  .map((p) => path.join(ROOT, p));
 // only the inline <script> blocks (no src), without comments: what runs in the page itself
 const scriptText = tplFiles.filter(fs.existsSync).map((f) => fs.readFileSync(f, "utf8")).join("\n")
   .replace(/<!--[\s\S]*?-->/g, " ").match(/<script(?![^>]*\ssrc=)[^>]*>[\s\S]*?<\/script>/g)?.join("\n").replace(/\/\*[\s\S]*?\*\/|(?<![:"'])\/\/[^\n]*/g, " ") || "";
@@ -75,7 +79,7 @@ for (const u of facts.units) for (const [n, r] of Object.entries(u.refs || {})) 
 const testFiles = walk(path.join(ROOT, "refactor/tests"), (n) => /\.(py|js)$/.test(n) && !/^generate|dirty_writes/.test(n));
 const testText = testFiles.map((f) => [f, fs.readFileSync(f, "utf8")]);
 
-const LIB = new Set(["$", "jQuery", "fabric", "d3", "DataTable", "jsGrid", "FrameRates", "LRUCache", "ResizeSensor", "numeric", "PerspT", "initSqlJs", "bootstrap", "DataTable"]);
+const LIB = new Set(["$", "jQuery", "fabric", "d3", "DataTable", "jsGrid", "FrameRates", "LRUCache", "ResizeSensor", "numeric", "PerspT", "initSqlJs", "bootstrap", "jQuery<random>"]);
 const rows = dump.map((d) => {
   const n = d.name;
   const handlers = handlerRoots[n] || (handlerWords.has(n) ? 1 : 0);

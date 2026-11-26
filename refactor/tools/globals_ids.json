@@ -85,7 +85,6 @@
  "initZoomView": "G084",
  "installDebugGlobals": "G085",
  "jQuery": "G086",
- "jQuery1124042388724906504094": "G087",
  "jsGrid": "G088",
  "labelButtonsArray": "G089",
  "labelListDialog": "G090",
@@ -232,18 +231,10 @@
  "WrongId": "G231",
  "zoomOverlay": "G232",
  "AnnotationStore": "G233",
- "jQuery1124049643072629640983": "G234",
- "jQuery11240051229101621693696": "G235",
- "jQuery112401678184473785591": "G236",
- "jQuery112409521226629078132": "G237",
- "jQuery1124017856745842561184": "G238",
- "jQuery112402138357841790295": "G239",
  "debug_modules": "G240",
- "jQuery112406948109501000417": "G241",
- "jQuery1124005526551229273502": "G243",
  "labelForm": "G244",
  "editor": "G245",
  "fileIO": "G246",
- "jQuery112401690594964713783": "G247",
- "page": "G248"
+ "page": "G248",
+ "jQuery<random>": "G087"
 }
