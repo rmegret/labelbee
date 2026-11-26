@@ -15,11 +15,11 @@
  */
 import { logging, refreshLog } from './core/Notifier.js';
 import './core/RefreshInstrumentBridge.js'; // wraps the classic refresh functions (`refreshInstrumented`, exported)
-import './annotation/AnnotationStoreBridge.js'; // window.AnnotationStore, window.events, window.installDebugGlobals
+import './annotation/AnnotationStoreBridge.js'; // the page's store, window.installDebugGlobals
 import { AnnotationStore } from './annotation/AnnotationStore.js';
 import { registerDebugGlobal } from './annotation/DebugGlobals.js';
-import './annotation/RefreshBridge.js'; // window.refresh (needs window.events)
-import './annotation/SelectionModelBridge.js'; // window.selection (needs window.events)
+import './annotation/RefreshBridge.js'; // window.refresh (needs the store)
+import './annotation/SelectionModelBridge.js'; // the page's selection (needs the store)
 import './annotation/WrongId.js';
 import './codecs/CsvSchemas.js';
 import './form/EventTree.js';

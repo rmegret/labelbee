@@ -44,7 +44,7 @@ def test_v3_advanced_list_shows_the_annotations_of_the_database(ui):
     text = ui.page.inner_text("#from-server-dialog")
     assert "events_v2.json" in text and "Advanced event loading menu" in text
     ui.page.click("#from-server-dialog button:has-text('Load #4')")
-    ui.page.wait_for_function("Object.keys(events.toObject()).length > 0")
+    ui.wait_js("Object.keys(events.toObject()).length > 0")
     assert ui.n_observations() == 13
     assert "Events loaded." in ui.page.inner_text("#from-server-dialog .modal-message")
 
@@ -57,7 +57,7 @@ def test_v4_advanced_list_switches_to_tags(ui):
     ui.js("fromServerDialog.showAdvancedLoadingDialog(false)")
     ui.page.wait_for_selector("#from-server-dialog #TagOrEventFileListFromServer tbody tr")
     ui.page.select_option("#from-server-dialog #DropdownElement", "tag")
-    ui.page.wait_for_function("fromServerDialog.data_type == 'tag'")
+    ui.wait_js("fromServerDialog.data_type == 'tag'")
     assert "Advanced tag loading menu" in ui.page.inner_text("#from-server-dialog")
 
 

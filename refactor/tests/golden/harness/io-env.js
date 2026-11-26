@@ -162,7 +162,11 @@ async function loadIoEnv() {
     CODEC_FUNCTIONS.forEach((n) => { sandbox[n] = codec[n]; });
     sandbox.classifyFilename = classifyFilename;
     const ctx = vm.createContext(sandbox);
-    installLegacyGlobals(ctx, createAnnotationStore());
+    const store = createAnnotationStore();
+    installLegacyGlobals(ctx, store);
+    // the page has no such globals (step 16g, the modules import them); the evaluated sources resolve them in the sandbox
+    ctx.AnnotationStore = store;
+    ctx.events = store.events;
     ctx.$ = makeJQuery(rec, net, ctx);
     vm.runInContext(code, ctx, { filename: 'Load.js+LoadFromFile.js+LocalFile.js+io/ServerIO.js+ServerIO.js+Alerts.js(extracted)' });
     writeState(ctx, c.init || {});

@@ -22,7 +22,7 @@ def test_c2_load_events_v1_object_and_v1_array(ui, sample_dir):
     ui.wait_tracks()
     assert ui.tracks_info()["source"] == "Converted from Tracks v1 object"
     ui.load_events(sample_dir / "events_v1_array.json")
-    ui.page.wait_for_function("events.info.source === 'Converted from Tracks v1 array'")
+    ui.wait_js("events.info.source === 'Converted from Tracks v1 array'")
     assert ui.n_observations() > 0
 
 
@@ -84,12 +84,12 @@ def test_c5_the_same_file_can_be_loaded_twice(ui, sample_dir):
 def test_c6_load_tags_v2_and_v1(ui, sample_dir):
     ui.open()
     ui.load_tags(sample_dir / "tags_v2.json")
-    ui.page.wait_for_function("Object.keys(AnnotationStore.getTags()).length > 0")
+    ui.wait_js("Object.keys(AnnotationStore.getTags()).length > 0")
     assert list(ui.tags()) == ["0", "4"]
     assert ui.tags()["0"]["tags"][0]["frame"] == 0     # loadTags adds the frame to every tag
     v1 = {"3": {"tags": [{"id": 9, "dm": 50, "c": [5, 5], "p": [[1, 1], [2, 1], [2, 2], [1, 2]]}]}}
     ui.load_tags(ui.write("tags_v1.json", v1))
-    ui.page.wait_for_function("Object.keys(AnnotationStore.getTags()).join() === '3'")
+    ui.wait_js("Object.keys(AnnotationStore.getTags()).join() === '3'")
     assert ui.js("AnnotationStore.getTagsInfo().source") == "Converted from Tags v1"
 
 
@@ -97,7 +97,7 @@ def test_c7_bad_tags_files_are_reported_and_the_tags_are_kept(ui, sample_dir):
     ui.allow(r"loading tags from file", r"unsupported|Invalid tags format")
     ui.open()
     ui.load_tags(sample_dir / "tags_v2.json")
-    ui.page.wait_for_function("Object.keys(AnnotationStore.getTags()).length > 0")
+    ui.wait_js("Object.keys(AnnotationStore.getTags()).length > 0")
     before = ui.tags()
     ui.load_tags(ui.write("tags_no_data.json", {"info": {"type": "tags-multiframe"}}))      # v2 without `data`
     ui.wait_main_alert("ERROR loading tags from file tags_no_data.json")

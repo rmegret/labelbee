@@ -27,6 +27,26 @@ POST_LOAD_TIMERS_JS = """(() => {
 })();"""
 
 
+# `page.evaluate` and `page.wait_for_function` with the page's `events`, `selection` and `AnnotationStore` as local names.
+# LOAD_JS imports them from their modules (`import()` of the module URL is the instance the page uses; on a page without
+# the modules the three are undefined). SCOPE_JS evaluates `source` (an expression, or a function called with `arg`: the
+# forms `page.evaluate` takes) with them in scope. SCOPE_JS must stay synchronous: `wait_for_function` takes the promise of
+# an async predicate as true and does not wait.
+LOAD_JS = """async () => {
+  if (!document.querySelector('script[type="module"][src$="labelbeeBridge.js"]')) return {};
+  const load = (name) => import(new URL('js/annotation/' + name, document.baseURI).href);
+  const store = await load('AnnotationStore.js');
+  return { AnnotationStore: store.AnnotationStore, events: store.events,
+           selection: (await load('SelectionModelBridge.js')).selection };
+}"""
+SCOPE_JS = r"""([scope, source, arg]) => {
+  const code = /^\s*(async\s+)?function\b/.test(source) ? '(' + source + ')' : source;
+  const run = new Function('AnnotationStore', 'events', 'selection', '__code', 'return eval(__code)');
+  const value = run(scope.AnnotationStore, scope.events, scope.selection, code);
+  return typeof value === 'function' ? value(arg) : value;
+}"""
+
+
 class App:
     def __init__(self, page, base_url, tmp_path):
         self.page = page
@@ -81,7 +101,7 @@ class App:
     # ---- opening
     def open(self, hash="#video_id=1", wait_video=True):
         self.page.goto(f"{self.base}/labelbee/gui{hash}", wait_until="load")
-        self.page.wait_for_function("window.AnnotationStore && window.videoControl && window.videoManager")
+        self.page.wait_for_function("window.videoControl && window.videoManager")
         # the dirty-write detector attaches by import() (dirty_writes.js): no test action may run before it does
         self.page.wait_for_function("!window.__dirtyWritesInstalled || window.__dirtyWritesAttached === true")
         if wait_video:
@@ -89,10 +109,21 @@ class App:
         return self
 
     def wait_video(self, timeout=15000):
-        self.page.wait_for_function("async () => videoControl.video && videoControl.video.readyState >= 2 && (await import(new URL('js/video/VideoInfo.js', document.baseURI).href)).getVideoInfo()?.nframes", timeout=timeout)
+        self.page.wait_for_function("(M) => videoControl.video && videoControl.video.readyState >= 2 && M.getVideoInfo()?.nframes",
+                                    arg=self._module_handle("video/VideoInfo.js"), timeout=timeout)
+
+    def _module_handle(self, path):
+        """The page's instance of the module `path`, loaded before a wait: the predicate must be synchronous (see SCOPE_JS)."""
+        return self.page.evaluate_handle("(path) => import(new URL('js/' + path, document.baseURI).href)", path)
 
     def js(self, expression, arg=None):
-        return self.page.evaluate(expression, arg)
+        """`page.evaluate(expression, arg)` in the scope of SCOPE_JS: the page has no global `events`, `selection` or
+        `AnnotationStore`."""
+        return self.page.evaluate(SCOPE_JS, [self.page.evaluate_handle(LOAD_JS), expression, arg])
+
+    def wait_js(self, expression, arg=None, timeout=None):
+        """`page.wait_for_function` in the scope of `js`."""
+        return self.page.wait_for_function(SCOPE_JS, arg=[self.page.evaluate_handle(LOAD_JS), expression, arg], timeout=timeout)
 
     def video_info(self):
         """`getVideoInfo()` of video/VideoInfo.js (the video metadata the page uses)."""
@@ -100,12 +131,8 @@ class App:
 
     def wait_mod(self, path, expression, timeout=5000):
         """Wait until `expression` (with `M` = the module `path`, see `mod`) is truthy."""
-        self.page.wait_for_function(
-            """async ([path, expression]) => {
-              const M = await import(new URL('js/' + path, document.baseURI).href);
-              return new Function('M', 'return (' + expression + ')')(M);
-            }""",
-            arg=[path, expression], timeout=timeout)
+        self.page.wait_for_function("([M, expression]) => new Function('M', 'return (' + expression + ')')(M)",
+                                    arg=[self._module_handle(path), expression], timeout=timeout)
 
     def mod(self, path, expression, arg=None):
         """Evaluate `expression` in the page with `M` = the module `path` (relative to the page's `js/`, e.g.
@@ -144,7 +171,7 @@ class App:
         return self.js("videoControl.getCurrentFrame()")
 
     def wait_tracks(self, predicate="n > 0", timeout=5000):
-        self.page.wait_for_function(
+        self.wait_js(
             "() => { const n = Object.values(events.toObject()).reduce((a, f) => a + (f ? Object.keys(f).length : 0), 0); return (" + predicate + "); }",
             timeout=timeout)
 
@@ -248,7 +275,7 @@ class App:
         self.settle()
         p = self.box_center(obs_id)
         self.page.mouse.click(p["x"], p["y"])
-        self.page.wait_for_function("(id) => String(selection.getId()) === String(id)", arg=str(obs_id))
+        self.wait_js("(id) => String(selection.getId()) === String(id)", arg=str(obs_id))
 
     def video_to_client(self, x, y):
         """Client coordinates of the point (x, y) of the video (the overlay maps video units to canvas pixels)."""

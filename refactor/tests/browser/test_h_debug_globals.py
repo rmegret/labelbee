@@ -10,7 +10,7 @@ def read_from_a_script(ui, name="probe_script.js"):
     """Run PAGE_READ as a script served from a URL (page code) and return what it saw."""
     ui.page.route(f"**/{name}", lambda route: route.fulfill(content_type="application/javascript", body=PAGE_READ))
     ui.page.add_script_tag(url=f"{ui.base}/{name}")
-    ui.page.wait_for_function("window.__read !== undefined")
+    ui.wait_js("window.__read !== undefined")
     return ui.js("window.__read")
 
 

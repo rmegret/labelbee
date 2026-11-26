@@ -88,7 +88,7 @@ def test_f2a_pick_frame_show_timeline_draws_the_frames_around_the_current_one(ui
     ui.page.click("button[onclick=\"modifyCurrentObsSpan('setspan')\"]")
     ui.page.wait_for_selector("#pickframediv button:has-text('Show Timeline')")
     ui.page.click("#pickframediv button:has-text('Show Timeline')")
-    ui.page.wait_for_function("document.querySelectorAll('#pick-frame-timeline div.timeline').length == 7")  # timelineMaxDelta 3
+    ui.wait_js("document.querySelectorAll('#pick-frame-timeline div.timeline').length == 7")  # timelineMaxDelta 3
     assert ui.js("overlay.interaction.opts.showTimeline") is True
     ui.page.click("#pickframediv button:has-text('Show Timeline')")
     assert ui.js("document.querySelectorAll('#pick-frame-timeline div.timeline').length") == 0
@@ -139,9 +139,9 @@ def test_f12_apply_tag_fixes_writes_on_the_tag_shared_with_the_observation(ui):
     load(ui, path)
     tag = {"id": 1, "dm": 60, "c": [84, 104], "hamming": 0, "goodness": 45.5, "p": [[70, 90], [98, 90], [98, 118], [70, 118]]}
     ui.load_tags(ui.write("t.json", {"0": {"tags": [tag]}}))
-    ui.page.wait_for_function("Object.keys(AnnotationStore.getTags()).length > 0")
+    ui.wait_js("Object.keys(AnnotationStore.getTags()).length > 0")
     ui.mod("chrono/ChronoData.js", "M.augmentTrackWithTag()")                                      # the legacy one-shot (no longer part of the refresh, ADR 0009 Q34)
-    ui.page.wait_for_function("!!(events.get(0, 1) || {}).tag")
+    ui.wait_js("!!(events.get(0, 1) || {}).tag")
     ui.open_panel("Zoom")
     ui.open_subpanel("Alternate Tags")
     ui.page.click("input[value^='Apply All Tag Fixes']")
@@ -216,7 +216,7 @@ def test_f7_change_the_id_in_the_id_field(ui, sample_dir):
     ui.click_box("1")
     ui.page.fill("#I", "9")
     ui.page.press("#I", "Enter")
-    ui.page.wait_for_function("!!events.toObject()[10][9]")
+    ui.wait_js("!!events.toObject()[10][9]")
     assert sorted(ui.tracks()["10"]) == ["2", "9"]
     assert str(ui.tracks()["10"]["9"]["ID"]) == "9"
     assert sorted(ui.tracks()["5"]) == ["1"]                           # only the current frame is renamed
@@ -229,14 +229,14 @@ def test_f8_delete_prunes_the_emptied_frame_and_the_saved_file_has_no_empty_fram
     ui.open_panel("Annotations")
     ui.click_box("1")
     ui.page.click("#deleteButton")                                      # frame 0 holds only id 1
-    ui.page.wait_for_function("!(events.toObject()[0] || {})[1]")
+    ui.wait_js("!(events.toObject()[0] || {})[1]")
     assert frames_of(ui) == {"5": ["1", "2"]}                          # before step 3b: {"0": [], "5": [...]}
     saved = ui.save_events_v2()
     assert sorted(saved["data"]) == ["5"]                              # before step 3b the file carried "0": []
     ui.goto_frame(5)
     ui.click_box("1")
     ui.page.click("#deleteButton")
-    ui.page.wait_for_function("!(events.toObject()[5] || {})[1]")
+    ui.wait_js("!(events.toObject()[5] || {})[1]")
     assert frames_of(ui) == {"5": ["2"]}                               # a frame that still holds an observation stays
 
 
@@ -259,7 +259,7 @@ def test_f9_pick_flower_sets_the_visit_of_the_observation(ui):
     assert "visit" not in ui.tracks()["0"]["1"]                    # opening the tool writes nothing (it used to store `visit: {}`)
     box = ui.page.locator("#pickflowerdiv canvas").bounding_box()
     ui.page.mouse.click(box["x"] + box["width"] * 0.6, box["y"] + box["height"] * 0.5)     # the nearest flower is picked
-    ui.page.wait_for_function("(events.toObject()[0][1].visit || {}).flowerid !== undefined")
+    ui.wait_js("(events.toObject()[0][1].visit || {}).flowerid !== undefined")
     assert ui.tracks()["0"]["1"]["visit"] == {"flowerid": "F1"}
     ui.page.click("#pickflowerdiv button:has-text('No visit')")                        # removeVisit
     assert "flowerid" not in ui.tracks()["0"]["1"]["visit"]
@@ -278,13 +278,13 @@ def test_f10_visit_widget_creates_a_visit_and_sets_its_span(ui):
     ui.page.click("#visitblockdiv .pick-pollinator")
     p = ui.box_center("P1")
     ui.page.mouse.click(p["x"], p["y"])
-    ui.page.wait_for_function("document.querySelector('#visitblockdiv #pollinator_id').textContent === 'P1'")
+    ui.wait_js("document.querySelector('#visitblockdiv #pollinator_id').textContent === 'P1'")
     ui.page.click("#visitblockdiv .pick-flower")
     p = ui.box_center("F1")
     ui.page.mouse.click(p["x"], p["y"])
-    ui.page.wait_for_function("document.querySelector('#visitblockdiv #flower_id').textContent === 'F1'")
+    ui.wait_js("document.querySelector('#visitblockdiv #flower_id').textContent === 'F1'")
     ui.page.click("#visitblockdiv .new-visit")
-    ui.page.wait_for_function("!!(events.toObject()[0] || {})['V-P1-F1']")
+    ui.wait_js("!!(events.toObject()[0] || {})['V-P1-F1']")
     assert ui.tracks()["0"]["V-P1-F1"]["span"] == {"f1": 0, "f2": 0}   # kept by the commit since step 7a (it used to be dropped)
     assert ui.tracks()["0"]["V-P1-F1"]["visit"] == {"pollinator": "P1", "flower": "F1"}
     ui.goto_frame(3)

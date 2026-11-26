@@ -25,7 +25,7 @@ def test_u1_video_div_resizes_by_touch_on_the_bottom_right_handle(ui):
     ui.open()
     w, h = _size(ui, "#canvasresize")
     ui.js(DRAG, ["#canvasresize > .ui-resizable-se", -60, -60])
-    ui.page.wait_for_function("([s, w]) => document.querySelector(s).getBoundingClientRect().width < w - 20", arg=["#canvasresize", w])
+    ui.wait_js("([s, w]) => document.querySelector(s).getBoundingClientRect().width < w - 20", arg=["#canvasresize", w])
     w2, h2 = _size(ui, "#canvasresize")
     assert w2 < w and h2 < h
 
@@ -33,17 +33,17 @@ def test_u1_video_div_resizes_by_touch_on_the_bottom_right_handle(ui):
 def test_u2_zoom_div_resizes_by_touch_on_the_bottom_right_handle(ui):
     ui.open()
     ui.open_panel("Zoom")
-    ui.page.wait_for_function("$('#zoomresize').is(':visible')")
+    ui.wait_js("$('#zoomresize').is(':visible')")
     w, h = _size(ui, "#zoomresize")
     ui.js(DRAG, ["#zoomresize > .ui-resizable-se", 50, 50])
-    ui.page.wait_for_function("([s, w]) => document.querySelector(s).getBoundingClientRect().width > w + 20", arg=["#zoomresize", w])
+    ui.wait_js("([s, w]) => document.querySelector(s).getBoundingClientRect().width > w + 20", arg=["#zoomresize", w])
 
 
 def test_u3_chronogram_div_resizes_by_touch_on_its_bottom_handle(ui):
     ui.open()
     w, h = _size(ui, "#chronoDiv")
     ui.js(DRAG, ["#chronoDiv > .ui-resizable-s", 0, 60])
-    ui.page.wait_for_function("([s, h]) => document.querySelector(s).getBoundingClientRect().height > h + 20", arg=["#chronoDiv", h])
+    ui.wait_js("([s, h]) => document.querySelector(s).getBoundingClientRect().height > h + 20", arg=["#chronoDiv", h])
 
 
 def test_u4_a_touch_outside_the_handles_does_not_resize(ui):

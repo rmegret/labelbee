@@ -41,7 +41,7 @@ for (const f of walk(JS, (n) => n.endsWith(".js"))) {
   const target = imp ? path.relative(JS, path.resolve(path.dirname(f), imp[1])) : rel;
   for (const m of src.matchAll(/'([\w$]+)'/g)) if (!owners[m[1]] && /^[a-zA-Z_]/.test(m[1])) owners[m[1]] = target;
 }
-owners.AnnotationStore = owners.events = owners.installDebugGlobals = "annotation/AnnotationStoreBridge.js"; // set through `target.X =` (installLegacyGlobals)
+owners.installDebugGlobals = "annotation/AnnotationStoreBridge.js"; // set through `target.X =` (installLegacyGlobals)
 // implicit globals written without declaration (the scan): owner = the file of the writer
 for (const u of facts.units) for (const [n, r] of Object.entries(u.refs || {})) if (r.write && !owners[n] && /^[a-z]/.test(n) && !["window", "document", "console"].includes(n)) owners[n] = owners[n] || u.file + " (implicit)";
 

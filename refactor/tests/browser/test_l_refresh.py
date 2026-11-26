@@ -182,7 +182,7 @@ def test_l12_tracks_csv_from_a_uri(ui):
 
     def act():
         ui.page.click("a[onclick*='clickLoadTracksCSVFromServer']")
-        ui.page.wait_for_function("events.info && events.info.source.includes('CSV')")
+        ui.wait_js("events.info && events.info.source.includes('CSV')")
 
     check("load_csv", run(ui, "load_csv", act))
 
@@ -281,7 +281,7 @@ def test_l16_overlay_writers_leave_no_store_write_unrefreshed(ui, sample_dir):
         ui.page.keyboard.up("Control")
 
     run(ui, "ctrl_drag", lambda: ctrl(lambda: ui.drag(a, b)), audited=True)
-    ui.page.wait_for_function("Object.keys(events.getFrame(9)).length === 1")
+    ui.wait_js("Object.keys(events.getFrame(9)).length === 1")
     assert ui.js("refreshLog.tree()").count("refresh.rebuild(") == 1                           # one rebuild, not the old two
     ui.goto_frame(11)
     run(ui, "ctrl_click_too_small", lambda: ctrl(lambda: ui.page.mouse.click(a["x"], a["y"])), audited=True)
@@ -324,11 +324,11 @@ def test_l18_visit_widget_leaves_no_store_write_unrefreshed(ui):
     ui.page.click("#visitblockdiv .pick-pollinator")
     p = ui.box_center("P1")
     ui.page.mouse.click(p["x"], p["y"])
-    ui.page.wait_for_function("document.querySelector('#visitblockdiv #pollinator_id').textContent === 'P1'")
+    ui.wait_js("document.querySelector('#visitblockdiv #pollinator_id').textContent === 'P1'")
     ui.page.click("#visitblockdiv .pick-flower")
     p = ui.box_center("F1")
     ui.page.mouse.click(p["x"], p["y"])
-    ui.page.wait_for_function("document.querySelector('#visitblockdiv #flower_id').textContent === 'F1'")
+    ui.wait_js("document.querySelector('#visitblockdiv #flower_id').textContent === 'F1'")
     run(ui, "visit_new", lambda: ui.page.click("#visitblockdiv .new-visit"), audited=True)
     assert ui.js("!!events.get(0, 'V-P1-F1')")
     assert ui.js("refreshLog.tree()").count("refresh.rebuild(") == 1
@@ -403,7 +403,7 @@ def test_l22_loaders_refresh_once(ui, name):
     ui.settle()
     ui.js("refreshLog.clear()")
     ui.mod("commands/LoadFromServer.js", LOADERS[name])
-    ui.page.wait_for_function("Object.keys(events.toObject()).length > 0")
+    ui.wait_js("Object.keys(events.toObject()).length > 0")
     ui.settle(1000)
     tree = ui.js("refreshLog.tree()")
     assert tree.count("refreshChronogram(") == 1 and tree.count("VideoControl.onFrameChanged(") == 1, tree

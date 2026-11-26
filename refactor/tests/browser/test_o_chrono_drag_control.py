@@ -8,13 +8,20 @@ COUNT = """() => { window.__pv = {move: 0, end: 0, click: 0};
   $(chrono.axes).on('previewframe:trackmove', () => window.__pv.move++); $(chrono.axes).on('previewframe:trackend', () => window.__pv.end++);
   $(chrono.axes).on('axes:clicked', () => window.__pv.click++); }"""
 DOMAIN = "() => chrono.axes.xScale.domain().map(Math.round)"
+# The chronogram is laid out again after the events load (its height changes): a pointer position taken before that misses
+# the plot. True once the plot's position and size have not changed for 500 ms.
+SETTLED = """() => { const m = chrono.axes.chronoGroup.node().getScreenCTM();
+  const now = String([m.e, m.f, chrono.axes.xScale.range(), chrono.axes.yScale.range()]);
+  if (!window.__geo || window.__geo[0] !== now) window.__geo = [now, performance.now()];
+  return performance.now() - window.__geo[1] > 500; }"""
 
 
 def _start(ui, sample_dir):
     ui.open()
     ui.load_events(sample_dir / "events_v2.json")
     ui.wait_tracks()
-    ui.page.wait_for_function("!!(window.chrono && chrono.dragControl)")
+    ui.wait_js("!!(window.chrono && chrono.dragControl)")
+    ui.wait_js(SETTLED)
     ui.js(COUNT)
 
 

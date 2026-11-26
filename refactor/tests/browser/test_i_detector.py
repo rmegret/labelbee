@@ -57,7 +57,7 @@ def test_i3_a_nested_value_written_through_the_rectangle_that_holds_the_stored_o
 def test_i4_a_tag_object_shared_with_the_tags_structure(ui, sample_dir):
     loaded(ui, sample_dir)
     ui.load_tags(ui.write("t.json", {"0": {"tags": [NEW_TAG]}}))
-    ui.page.wait_for_function("Object.keys(AnnotationStore.getTags()).length > 0")
+    ui.wait_js("Object.keys(AnnotationStore.getTags()).length > 0")
     ui.mod("chrono/ChronoData.js", "M.augmentTrackWithTag()")                                       # the legacy one-shot (no longer part of the refresh, ADR 0009 Q34)
     ui.js(CLEAR)
     ui.js("AnnotationStore.getTags()[0].tags[0].dm = 5")                 # a write through the TAGS structure
@@ -71,7 +71,7 @@ def test_i4_a_tag_object_shared_with_the_tags_structure(ui, sample_dir):
 def test_i5_a_write_to_tags_that_are_not_shared_is_not_a_write_to_the_events(ui, sample_dir):
     loaded(ui, sample_dir)
     ui.load_tags(ui.write("t.json", {"0": {"tags": [dict(NEW_TAG, id=99)]}}))     # id 99: no observation: nothing shared
-    ui.page.wait_for_function("Object.keys(AnnotationStore.getTags()).length > 0")
+    ui.wait_js("Object.keys(AnnotationStore.getTags()).length > 0")
     ui.js(CLEAR)
     ui.js("AnnotationStore.getTags()[0].tags[0].dm = 5")
     assert seen(ui) == []

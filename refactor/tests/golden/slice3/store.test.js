@@ -53,11 +53,10 @@ test('replaceTracks / replaceTags are independent and replaceTracks keeps tagsHa
   assert.deepEqual(store.getTagsInfo(), { b: 2 });
 });
 
-test('the bridge installs AnnotationStore and events, and no data global (slice 4 step 5)', async () => {
-  const { store, target } = await fresh();
-  assert.equal(target.AnnotationStore, store);
-  assert.equal(target.events, store.events);
-  for (const name of ['Tracks', 'TracksInfo', 'Tags', 'TagsInfo', 'tagsHaveDM']) assert.ok(!(name in target), name);
+test('the bridge installs no store or data global (slice 4 step 5, slice 8 step 16g)', async () => {
+  const { target } = await fresh();
+  assert.equal(typeof target.installDebugGlobals, 'function');
+  for (const name of ['AnnotationStore', 'events', 'Tracks', 'TracksInfo', 'Tags', 'TagsInfo', 'tagsHaveDM']) assert.ok(!(name in target), name);
 });
 
 test('in-place edits of the tags are seen through the getters (the structure is the stored object)', async () => {
@@ -74,16 +73,17 @@ test('sloppy classic code gets a ReferenceError for the retired data globals (vm
   const { installLegacyGlobals } = await load('annotation/AnnotationStoreBridge.js');
   const ctx = vm.createContext({});
   installLegacyGlobals(ctx, store);
+  ctx.testStore = store; // the page has no global for the store: the case hands its own to the sandbox
   for (const name of ['Tracks', 'TracksInfo', 'Tags', 'TagsInfo', 'tagsHaveDM']) {
     assert.equal(vm.runInContext('typeof ' + name, ctx), 'undefined', name);
     assert.throws(() => vm.runInContext(name, ctx), { name: 'ReferenceError' }, name);
   }
-  vm.runInContext('AnnotationStore.replaceTags({2: {tags: [{dm: 1}]}}, {k: 1})', ctx);
+  vm.runInContext('testStore.replaceTags({2: {tags: [{dm: 1}]}}, {k: 1})', ctx);
   // objects built inside the vm come from another realm: compare as JSON
   assert.equal(JSON.stringify(store.getTags()), '{"2":{"tags":[{"dm":1}]}}');
   assert.equal(JSON.stringify(store.getTagsInfo()), '{"k":1}');
   assert.equal(store.getTagsHaveDM(), true);
-  assert.equal(vm.runInContext('Object.keys(AnnotationStore.getTags()).join()', ctx), '2');
+  assert.equal(vm.runInContext('Object.keys(testStore.getTags()).join()', ctx), '2');
 });
 
 test('the bridge module does nothing without a window', async () => {

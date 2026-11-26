@@ -6,7 +6,7 @@ def test_dump(ui, sample_dir):
     ui.wait_tracks()
     data = ui.js("""(() => {
       const f = document.createElement('iframe'); document.body.appendChild(f);
-      const base = new Set(Object.getOwnPropertyNames(f.contentWindow)); base.delete('AnnotationStore'); f.remove(); // the test harness (dirty_writes.js) defines it in every frame
+      const base = new Set(Object.getOwnPropertyNames(f.contentWindow)); f.remove(); base.add('__dirtyWritesAttached'); // flag of the test harness (dirty_writes.js)
       const out = [];
       for (const k of Object.getOwnPropertyNames(window)) {
         if (base.has(k)) continue;

@@ -46,7 +46,7 @@ def test_k4_load_goes_through_the_detected_loader(ui):
     ui.page.click(".modal.in button:has-text('tags.csv [data]')")
     ui.page.wait_for_selector(".modal.in .file-schema-validation .ok")
     ui.page.click(".modal.in .modal-footer button:has-text('Load')")
-    ui.page.wait_for_function("Object.keys(events.toObject()).length > 0")
+    ui.wait_js("Object.keys(events.toObject()).length > 0")
     assert ui.tracks_info()["source"].startswith('Converted from CSV')
     assert len(ui.tags()) > 0          # the tags loader also fills the Tags
 
@@ -61,7 +61,7 @@ def test_k4b_mapping_table_and_loading_of_events_and_detections(ui):
         assert expected in rows.first.inner_text()
         assert ui.page.locator(".modal.in .file-schema-mapping tr.map-ignored").count() == 1
         ui.page.click(".modal.in .modal-footer button:has-text('Load')")
-        ui.page.wait_for_function("Object.keys(events.toObject()).length > 0 && /%s/.test(events.info.source)" % suffix.replace(".", "\\."))
+        ui.wait_js("Object.keys(events.toObject()).length > 0 && /%s/.test(events.info.source)" % suffix.replace(".", "\\."))
         assert "Loaded as" in ui.page.inner_text(".modal.in .modal-message")
 
 
@@ -102,7 +102,7 @@ def test_k7_event_tree_is_not_rendered_while_the_tab_is_closed(ui):
     assert ui.page.evaluate("document.getElementById('event-tree').textContent") == "No event selected"   # hidden: untouched
     ui.open_panel("Annotations")
     ui.open_subpanel("Events info")
-    ui.page.wait_for_function("document.getElementById('event-tree').textContent.includes('frame 3')")
+    ui.wait_js("document.getElementById('event-tree').textContent.includes('frame 3')")
 
 
 def test_k8_show_spans_in_the_chronogram(ui):
@@ -111,12 +111,12 @@ def test_k8_show_spans_in_the_chronogram(ui):
     ui.page.click(".modal.in button:has-text('.events.csv [data]')")
     ui.page.wait_for_selector(".modal.in .file-schema-mapping")
     ui.page.click(".modal.in .modal-footer button:has-text('Load')")
-    ui.page.wait_for_function("Object.keys(events.toObject()).length > 0")
+    ui.wait_js("Object.keys(events.toObject()).length > 0")
     bars = lambda: ui.page.locator("#svgVisualize .spanbar").count()
     assert bars() == 0                                                  # off by default
-    ui.page.evaluate("chrono.config.chronoDisplay.flag_showSpans = true; chrono.refresh()")
+    ui.js("chrono.config.chronoDisplay.flag_showSpans = true; chrono.refresh()")
     assert bars() > 0
     n_tracks = ui.mod("chrono/ChronoState.js", "new Set(M.chronoState.flatTracksAll.map(a => a.id)).size")
     assert bars() <= n_tracks                                           # start and end event of a track give one bar
-    ui.page.evaluate("chrono.config.chronoDisplay.flag_showSpans = false; chrono.refresh()")
+    ui.js("chrono.config.chronoDisplay.flag_showSpans = false; chrono.refresh()")
     assert bars() == 0

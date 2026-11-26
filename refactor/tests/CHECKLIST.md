@@ -41,10 +41,10 @@ Record each run in the log at the end.
 ## B. Annotation store and bridge (slice 3, [ADR 0005](../design/0005-slice-annotation-loaders.md))
 | ID | Do | Expect |
 |---|---|---|
-| B1 ★ | Console: `AnnotationStore.getTracks() === Tracks` | `true`; same for `getTags()` / `Tags` |
-| B2 ★ | After A5, console: `Object.keys(AnnotationStore.getTracks())` | Includes the frame you edited (in-place edits reach the store) |
+| B1 ★ | Console: `installDebugGlobals(); Tracks === debug_modules().AnnotationStore.events.toObject()` | `true`; same for `Tags` and `debug_modules().AnnotationStore.AnnotationStore.getTags()` |
+| B2 ★ | After A5, console: `Object.keys(debug_modules().AnnotationStore.events.toObject())` | Includes the frame you edited (in-place edits reach the store) |
 | B3 ★ | "Erase Events..." (confirm) | Chronogram empties; `Tracks` is `{}`; the page still works. Same for "Erase Tags..." |
-| B4 | Load tags with the `dm` field, then without it | `.requireDM` controls enabled, then disabled; `AnnotationStore.getTagsHaveDM()` follows |
+| B4 | Load tags with the `dm` field, then without it | `.requireDM` controls enabled, then disabled; `debug_modules().AnnotationStore.AnnotationStore.getTagsHaveDM()` follows |
 
 ## C. Loading (slices 1 and 3)
 | ID | Do | Expect |

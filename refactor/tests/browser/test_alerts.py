@@ -11,7 +11,7 @@ def test_f3_an_alert_opened_while_the_previous_one_fades_out_still_appears(ui):
     ui.mod("core/Alerts.js", "M.mainAlert('second')")                                    # right away, the first one is still fading out
     assert "second" in ui.wait_main_alert("second")
     ui.close_main_alert()
-    ui.page.wait_for_function("document.querySelectorAll('.modal-backdrop').length === 0")   # no stuck backdrop
+    ui.wait_js("document.querySelectorAll('.modal-backdrop').length === 0")   # no stuck backdrop
 
 
 def test_f3_alerts_in_quick_succession_all_get_their_turn(ui):
@@ -23,7 +23,7 @@ def test_f3_alerts_in_quick_succession_all_get_their_turn(ui):
     ui.mod("core/Alerts.js", "M.mainAlert('last')")
     assert "last" in ui.wait_main_alert("last")
     ui.close_main_alert()
-    ui.page.wait_for_function("document.querySelectorAll('.modal-backdrop').length === 0")
+    ui.wait_js("document.querySelectorAll('.modal-backdrop').length === 0")
 
 
 def test_a_second_alert_while_one_is_open_replaces_its_text(ui):

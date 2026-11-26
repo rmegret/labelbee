@@ -35,7 +35,7 @@ def test_j1_shift_click_far_from_anything_creates_a_default_box_with_a_free_id(u
     ui.wait_tracks()
     ui.goto_frame(3)                                                    # no observation at frame 3
     shift_click_at(ui, 400, 220)
-    ui.page.wait_for_function("Object.keys(events.getFrame(3)).length === 1")
+    ui.wait_js("Object.keys(events.getFrame(3)).length === 1")
     (new_id, obs), = frame_obs(ui, 3).items()
     assert str(obs["ID"]) == new_id == "0"                              # the first free integer (its type is a number here, a string elsewhere)
     assert (obs["width"], obs["height"]) == (100, 100)                  # the default size
@@ -53,7 +53,7 @@ def test_j2_shift_click_near_an_observation_of_a_neighboring_frame_predicts_its_
     ui.wait_tracks()
     ui.goto_frame(12)                                                   # id 2 'fanning' at frames 10 and 15, around (324, 174)
     shift_click_at(ui, 330, 180)
-    ui.page.wait_for_function("Object.keys(events.getFrame(12)).length === 1")
+    ui.wait_js("Object.keys(events.getFrame(12)).length === 1")
     (new_id, obs), = frame_obs(ui, 12).items()
     assert new_id == "2"                                                # the id of the nearby observation
     assert (obs["width"], obs["height"]) == (48, 48)                    # its size ...
@@ -75,7 +75,7 @@ def test_j3_ctrl_drag_creates_the_box_that_was_dragged(ui, sample_dir):
     ui.page.keyboard.down("Control")
     ui.drag(a, b)
     ui.page.keyboard.up("Control")
-    ui.page.wait_for_function("Object.keys(events.getFrame(7)).length === 1")
+    ui.wait_js("Object.keys(events.getFrame(7)).length === 1")
     (new_id, obs), = frame_obs(ui, 7).items()
     assert new_id == "0"
     assert (obs["x"], obs["y"]) == (APPROX(300, abs=2), APPROX(60, abs=2))
@@ -313,7 +313,7 @@ def test_j10c_angle_from_tag_writes_the_angle_of_the_tag_alone(ui, sample_dir):
     ui.wait_tracks()
     tag = {"id": 1, "dm": 60, "c": [84, 104], "hamming": 0, "goodness": 45.5, "p": [[70, 90], [98, 92], [96, 118], [70, 116]]}
     ui.load_tags(ui.write("tags_angle.json", {"0": {"tags": [tag]}}))
-    ui.page.wait_for_function("Object.keys(AnnotationStore.getTags()).length > 0")
+    ui.wait_js("Object.keys(AnnotationStore.getTags()).length > 0")
     ui.mod("chrono/ChronoData.js", "M.augmentTrackWithTag()")
     ui.wait_tracks()
     before = select_at(ui, 0, "1")
@@ -350,7 +350,7 @@ def test_j12_dragging_a_part_in_the_zoom_view_updates_the_parts_of_the_observati
     ui.open_subpanel("Server storage")
     ui.prompt_answers.append("/data/sample/tracks.csv")
     ui.page.click("a[onclick*='clickLoadTracksCSVFromServer']")
-    ui.page.wait_for_function("Object.keys(events.toObject()).length > 0")
+    ui.wait_js("Object.keys(events.toObject()).length > 0")
     ui.open_panel("Annotations")
     before = ui.tracks()["0"]["1"]
     ui.settle()

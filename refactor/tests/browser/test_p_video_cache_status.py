@@ -12,7 +12,7 @@ def _start(ui, sample_dir):
     ui.open()
     ui.load_events(sample_dir / "events_v2.json")
     ui.wait_tracks()
-    ui.page.wait_for_function("typeof videoCacheStatus !== 'undefined' && videoCacheStatus !== null")
+    ui.wait_js("typeof videoCacheStatus !== 'undefined' && videoCacheStatus !== null")
 
 
 def _on(ui):
@@ -62,7 +62,7 @@ def test_p4_cache_changes_update_while_on_and_clear_when_turned_off(ui, sample_d
     _on(ui)
     assert ui.js("videoCacheStatus.cachedFramesRuns.length") == 0
     ui.js(FILL)
-    ui.page.wait_for_function("videoCacheStatus.cachedFramesRuns.length === 3")   # one update per animation frame
+    ui.wait_js("videoCacheStatus.cachedFramesRuns.length === 3")   # one update per animation frame
     _on(ui)  # toggles back off
     assert ui.js("videoControl.videoCache.onStatusChanged") is None
     assert ui.js("videoCacheStatus.cachedFrames.length") == 0

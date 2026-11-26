@@ -29,7 +29,7 @@ def test_g2_delete_fa_tags_edits_the_tags_structure(ui):
     ui.open()
     ui.load_tags(ui.write("fa_tags.json", {"info": {"type": "tags-multiframe"}, "data": {
         "0": {"tags": [tag("falsealarm"), tag("5")]}, "4": {"tags": [tag("falsealarm")]}}}))
-    ui.page.wait_for_function("Object.keys(AnnotationStore.getTags()).length === 2")
+    ui.wait_js("Object.keys(AnnotationStore.getTags()).length === 2")
     ui.open_panel("Labeling")
     ui.open_subpanel("Clean up features")
     ui.page.click("input[value^='Delete FA Tags']")

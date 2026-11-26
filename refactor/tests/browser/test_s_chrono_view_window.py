@@ -29,7 +29,7 @@ def test_s1_xdomainfocus_shows_the_requested_range_with_the_margin(ui, sample_di
 def test_s2_zoom_in_and_out_buttons_scale_the_span_by_two_around_the_current_frame(ui, sample_dir):
     _start(ui, sample_dir)
     ui.js("() => videoControl.seekFrame(20)")
-    ui.page.wait_for_function("videoControl.currentFrame === 20")
+    ui.wait_js("videoControl.currentFrame === 20")
     ui.js("() => chrono.axes.xdomainFocus([0, 39], 1.0)")
     before = ui.js(DOM)
     ui.page.locator('input[value="Z+"][onclick^="scaleTimeDomain"]').click()
@@ -71,7 +71,7 @@ def _limits(ui):
 def test_s5_pan_limits_are_the_same_after_zoom_buttons_as_from_a_fresh_view(ui, sample_dir):
     _start(ui, sample_dir)
     ui.js("() => videoControl.seekFrame(25)")
-    ui.page.wait_for_function("videoControl.currentFrame === 25")
+    ui.wait_js("videoControl.currentFrame === 25")
     for ops in (["scaleTimeDomain(2)"], ["scaleTimeDomain(2)", "scaleTimeDomain(1/2)"], ["scaleTimeDomain(1/2)"],
                 ["scaleTimeDomain(2)", "shiftTimeDomain(0.5)", "scaleTimeDomain(1/2)"]):
         ui.js("() => chrono.axes.xdomainFocus([0, 39], 1.0)")
@@ -96,7 +96,7 @@ def test_s7_selected_id_row_does_not_capture_pointer_events(ui, sample_dir):
     ui.open()
     r = ui.js("() => { const b = document.querySelector('.plotAreaBackground').getBoundingClientRect(); return [b.x + b.width * 0.4, b.y + b.height / 2]; }")
     ui.page.mouse.click(r[0], r[1])
-    ui.page.wait_for_function("document.querySelector('.plotBackground > .selection') !== null")
+    ui.wait_js("document.querySelector('.plotBackground > .selection') !== null")
     assert ui.js("() => getComputedStyle(document.querySelector('.plotBackground > .selection')).pointerEvents") == "none"
     assert ui.js("() => document.elementFromPoint(%s, %s).getAttribute('class')" % (r[0], r[1])) != "selection"
 

@@ -35,7 +35,7 @@ def _regular(ui, *frames):
 def _go_first(ui):
     """Start processing: the first queued frame becomes 'inprocess' (decode started, not finished)."""
     ui.js("() => { videoControl.videoCache.processQueue(); }")
-    ui.page.wait_for_function("window.__dec.length >= 1")
+    ui.wait_js("window.__dec.length >= 1")
 
 
 def _finish(ui, i):
@@ -58,7 +58,7 @@ def test_q2_priority_new_frame_goes_to_the_front_after_the_frame_in_process(ui, 
     ui.js("__req(201, true)")                                       # latest need first
     assert ui.js(QUEUE) == [201, 200, 101, 102]
     _finish(ui, 0)
-    ui.page.wait_for_function("window.__dec.length === 2")
+    ui.wait_js("window.__dec.length === 2")
     assert ui.js(DECODED) == [100, 201]                             # stale needs wait, the latest is decoded next
     assert ui.js(STATE, 100) == "incache" and ui.js(STATE, 201) == "inprocess"
 
@@ -80,7 +80,7 @@ def test_q4_frame_in_process_is_not_reordered_nor_duplicated(ui, sample_dir):
     ui.js("__req(100, true)")
     assert ui.js(QUEUE) == [101] and ui.js(DECODED) == [100]
     _finish(ui, 0)
-    ui.page.wait_for_function("window.__st[100] === 'ok'")
+    ui.wait_js("window.__st[100] === 'ok'")
     assert ui.js(STATE, 100) == "incache"
 
 
@@ -89,9 +89,9 @@ def test_q5_cancel_abandons_the_frame_in_process_the_queue_does_not_wait_for_it(
     _regular(ui, 100, 101, 102)
     _go_first(ui)
     ui.js("videoControl.videoCache.cancelQueue()")
-    ui.page.wait_for_function("['100','101','102'].every(f => window.__st[f] === 'canceled')")
+    ui.wait_js("['100','101','102'].every(f => window.__st[f] === 'canceled')")
     assert ui.js(QUEUE) == [] and ui.js(STATE, 100) is None and ui.js(STATE, 101) is None
-    ui.page.wait_for_function("!videoControl.videoCache.processingQueue")   # a hung decode cannot block the queue
+    ui.wait_js("!videoControl.videoCache.processingQueue")   # a hung decode cannot block the queue
     _finish(ui, 0)                                                          # it ends later: result thrown away
     ui.page.wait_for_timeout(100)
     assert ui.js(STATE, 100) is None and ui.js("videoControl.videoCache.lrucache.size") == 0
@@ -104,13 +104,13 @@ def test_q6_frame_requested_again_after_a_cancel_is_decoded_normally(ui, sample_
     _go_first(ui)
     ui.js("videoControl.videoCache.cancelQueue()")
     ui.js("() => { __req(100, true); videoControl.videoCache.processQueue(); }")   # while the old decode hangs
-    ui.page.wait_for_function("window.__dec.length === 2")
+    ui.wait_js("window.__dec.length === 2")
     assert ui.js(STATE, 100) == "inprocess"
     _finish(ui, 0)                                                          # the old decode ends: must not touch the new entry
     ui.page.wait_for_timeout(100)
     assert ui.js(STATE, 100) == "inprocess"
     _finish(ui, 1)
-    ui.page.wait_for_function("window.__st[100] === 'ok'")
+    ui.wait_js("window.__st[100] === 'ok'")
     assert ui.js(STATE, 100) == "incache"
 
 
@@ -120,21 +120,21 @@ def test_q7_failed_decode_rejects_cleans_lists_the_frame_and_the_queue_goes_on(u
     _regular(ui, 100, 101)
     _go_first(ui)
     ui.js("__dec[0].rej()")
-    ui.page.wait_for_function("window.__st[100] === 'error' && window.__dec.length === 2")
+    ui.wait_js("window.__st[100] === 'error' && window.__dec.length === 2")
     assert ui.js(STATE, 100) is None
     assert ui.js("[...videoControl.videoCache.failedDecodeFrames]") == [ui.js("window.__url") + ":100"]
     _finish(ui, 1)
-    ui.page.wait_for_function("window.__st[101] === 'ok'")
+    ui.wait_js("window.__st[101] === 'ok'")
     ui.js("() => { __req(100, true); videoControl.videoCache.processQueue(); }")   # later retry succeeds: leaves the list
-    ui.page.wait_for_function("window.__dec.length === 3")
+    ui.wait_js("window.__dec.length === 3")
     _finish(ui, 2)
-    ui.page.wait_for_function("window.__st[100] === 'ok'")
+    ui.wait_js("window.__st[100] === 'ok'")
     assert ui.js("videoControl.videoCache.failedDecodeFrames.size") == 0
 
 
 def test_q8_cache_status_shows_the_frame_in_process_as_processing(ui, sample_dir):
     _start(ui, sample_dir)
-    ui.page.wait_for_function("typeof videoCacheStatus !== 'undefined' && videoCacheStatus !== null")
+    ui.wait_js("typeof videoCacheStatus !== 'undefined' && videoCacheStatus !== null")
     ui.js("document.getElementById('showVideoCacheStatus').click()")
     off = ui.video_info()["frameoffset"]
     _regular(ui, 100 + off, 101 + off)
@@ -151,11 +151,11 @@ def test_q9_decode_that_never_ends_times_out_as_a_failure_and_the_queue_goes_on(
     ui.js("videoControl.videoCache.opts.decodeTimeoutMs = 200")
     _regular(ui, 100, 101)
     _go_first(ui)                                                           # 100 hangs
-    ui.page.wait_for_function("window.__st[100] === 'error' && window.__dec.length === 2")
+    ui.wait_js("window.__st[100] === 'error' && window.__dec.length === 2")
     assert ui.js(STATE, 100) is None
     assert ui.js("[...videoControl.videoCache.failedDecodeFrames]") == [ui.js("window.__url") + ":100"]
     _finish(ui, 1)
-    ui.page.wait_for_function("window.__st[101] === 'ok' && !videoControl.videoCache.processingQueue")
+    ui.wait_js("window.__st[101] === 'ok' && !videoControl.videoCache.processingQueue")
 
 
 def test_q10_preload_resolves_when_its_frames_are_loaded_even_if_the_queue_was_already_running(ui, sample_dir):
@@ -166,10 +166,10 @@ def test_q10_preload_resolves_when_its_frames_are_loaded_even_if_the_queue_was_a
     ui.page.wait_for_timeout(200)
     assert ui.js("window.__pre") == "waiting"                               # not resolved by the busy-loop early return
     _finish(ui, 0)
-    ui.page.wait_for_function("window.__dec.length === 2")
+    ui.wait_js("window.__dec.length === 2")
     assert ui.js("window.__pre") == "waiting"
     _finish(ui, 1)
-    ui.page.wait_for_function("window.__pre === 'done'")
+    ui.wait_js("window.__pre === 'done'")
     assert ui.js(STATE, 101) == "incache"
 
 
@@ -178,15 +178,15 @@ def test_q11_seek_ignores_answers_for_frames_that_are_not_the_requested_one_any_
     ui.js("""() => { window.__shown = []; videoControl.currentMode = 'cache';
       videoControl.onFrameChangedCache = function () { window.__shown.push(this.cacheFrame); };
       videoControl.seekFrame(10); videoControl.seekFrame(11); videoControl.seekFrame(12); }""")
-    ui.page.wait_for_function("window.__dec.length === 1")                  # 10 in process, queue [12, 11]
+    ui.wait_js("window.__dec.length === 1")                  # 10 in process, queue [12, 11]
     assert ui.js(QUEUE) == [12 + ui.video_info()["frameoffset"], 11 + ui.video_info()["frameoffset"]]
     _finish(ui, 0)                                                          # stale answer for 10
-    ui.page.wait_for_function("window.__dec.length === 2")
+    ui.wait_js("window.__dec.length === 2")
     assert ui.js("window.__shown") == []
     _finish(ui, 1)                                                          # 12, the requested one
-    ui.page.wait_for_function("window.__dec.length === 3")
+    ui.wait_js("window.__dec.length === 3")
     _finish(ui, 2)                                                          # stale answer for 11
-    ui.page.wait_for_function("!videoControl.videoCache.processingQueue")
+    ui.wait_js("!videoControl.videoCache.processingQueue")
     assert ui.js("window.__shown") == [12]
 
 
@@ -195,14 +195,14 @@ def test_q12_overlay_redraws_once_the_missing_frames_arrive_only_if_still_curren
     ui.js("""() => { window.__refresh = 0; const h = overlay.hardRefresh.bind(overlay);
       overlay.hardRefresh = () => { window.__refresh++; }; overlay.opts.showImageDiff = true; }""")
     ui.js("() => { overlay.redrawVideoFrameDiff(); }")                      # current frame and the previous one not cached
-    ui.page.wait_for_function("window.__dec.length >= 1")
+    ui.wait_js("window.__dec.length >= 1")
     base = ui.js("window.__refresh")
-    ui.page.wait_for_function("window.__dec.length >= 1")
+    ui.wait_js("window.__dec.length >= 1")
     while ui.js("videoControl.videoCache.queryQueue.length + (videoControl.videoCache.currentQuery ? 1 : 0)") > 0:
         n = ui.js("window.__dec.length")
         ui.js("(i) => __dec[i].res()", n - 1)
         ui.page.wait_for_timeout(50)
-    ui.page.wait_for_function("window.__refresh > %d" % base)
+    ui.wait_js("window.__refresh > %d" % base)
     # the user moved to another frame before the answer: no redraw
     ui.js("videoControl.currentFrame = videoControl.currentFrame + 5")
     before = ui.js("window.__refresh")
@@ -220,11 +220,11 @@ def test_q13_full_queue_drops_its_last_frame_for_a_priority_request_and_refuses_
     _regular(ui, 100, 101, 102)
     _regular(ui, 103)                                               # no room: refused, nothing queued
     assert ui.js(QUEUE) == [100, 101, 102]
-    ui.page.wait_for_function("window.__st[103] === 'full'")
+    ui.wait_js("window.__st[103] === 'full'")
     assert ui.js(STATE, 103) is None
     ui.js("__req(200, true)")                                       # priority: the last one (102) leaves
     assert ui.js(QUEUE) == [200, 100, 101]
-    ui.page.wait_for_function("window.__st[102] === 'canceled'")
+    ui.wait_js("window.__st[102] === 'canceled'")
     assert ui.js(STATE, 102) is None
     _regular(ui, 100)                                               # known frame: needs no room
     ui.js("__req(101, true)")                                       # known frame, priority: moves, drops nothing

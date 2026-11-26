@@ -1,4 +1,4 @@
-# 09 Globals of the page (slice 8 step 16a, counts refreshed after 16d)
+# 09 Globals of the page (slice 8 step 16a, counts refreshed after 16g)
 
 Question it answers: which names does the running page still hold on `window`, who needs each one, and which could be imported instead.
 Per-name table (one row and one ID each, `G001`...): [09-globals-table.md](09-globals-table.md), generated, do not edit.
@@ -7,7 +7,7 @@ Per-name table (one row and one ID each, `G001`...): [09-globals-table.md](09-gl
 
 | Part | Evidence | How |
 |---|---|---|
-| The names | [ran] | `refactor/tools/globals_probe_test.py` (copied into `refactor/tests/browser/` to run): opens the labelbee page with a video and events loaded, lists the own properties of `window` minus those of a blank iframe. Result: 116 now (175 after 16c, 233 at 16a) |
+| The names | [ran] | `refactor/tools/globals_probe_test.py` (copied into `refactor/tests/browser/` to run): opens the labelbee page with a video and events loaded, lists the own properties of `window` minus those of a blank iframe. Result: 103 now (116 after 16d, 233 at 16a) |
 | Owner module | [read] | `labelbeeBridge.js` `install(Module, [...])`, `installGlobals({...})`, `window.X =`, `annotation/AnnotationStoreBridge.js` and the other loop bridges, the scan facts |
 | Handlers | [read] | `refactor/tools/modularity_scan.js` facts: the `on*=` calls of the templates and of generated HTML, by first identifier (`overlay.foo()` counts for `overlay`), plus every identifier inside an `on*="..."` attribute of the templates (`videoControl.rewind(videoToolbar.stepMinute)`, a malformed `onkeypress="f(event)""`) |
 | Page script | [read] | names inside the inline `<script>` blocks of `labelbee_page.html`, `layout.html`, `common/macros.html`, comments excluded |
@@ -22,29 +22,29 @@ Per-name table (one row and one ID each, `G001`...): [09-globals-table.md](09-gl
 | N library | third-party or jQuery globals | 15 | 15 |
 | N handler | named by an inline handler of the page or of generated HTML: a template cannot import | 76 | 72 |
 | N page script | read by an inline script of the page | 7 | 7 |
-| N tests, console | read by no module and no handler: kept for tests and console (Glob7) | 10 | 33 |
-| S importable | read by modules that could import it from its owner | 8 | 87 |
+| N tests, console | read by no module and no handler: debug globals (Glob7) | 4 | 33 |
+| S importable | read by modules that could import it from its owner (`labelForm`, Glob1) | 1 | 87 |
 | S no reader | nothing reads it | 0 | 19 |
-| Total | | 116 | 233 |
+| Total | | 103 | 233 |
 
-Necessary (N) 108, spurious (S) 8. Since 16d the browser tests reach module functions and state with `import()` of the module URL (`ui.mod`, `refactor/tests/browser/helpers.py`), the same instances as the page's; the golden tests load the sources themselves. Two of the 16a "no reader" names were not: `onKeyDown_NewIDEdit` (`labelbee_page.html:752`, a malformed attribute) and `videoToolbar` (`labelbee_page.html:251-267`, an argument of a handler) are necessary; the generator now reads handler arguments.
+Necessary (N) 102, spurious (S) 1. Since 16d the browser tests reach module functions and state with `import()` of the module URL (`ui.mod`, `refactor/tests/browser/helpers.py`), the same instances as the page's; the golden tests load the sources themselves. Two of the 16a "no reader" names were not: `onKeyDown_NewIDEdit` (`labelbee_page.html:752`, a malformed attribute) and `videoToolbar` (`labelbee_page.html:251-267`, an argument of a handler) are necessary; the generator now reads handler arguments.
 
 ## Findings
 
 | ID | Finding | Evidence |
 |---|---|---|
-| Glob1 | 8 names are still read by modules without import. Four are readers that must not import the owner: the data layer or a command would import the chronogram or the form view (`getWindow` read by `annotation/Model.js`; `refreshChronogram` and `updateForm` read by `annotation/RefreshBridge.js`; `adjustChronogramHeight` read by `commands/Load.js`). Importing them pulls `window`-bound modules into Node, which the golden tests load (`window is not defined` in `core/RefreshInstrumentBridge.js`). They need the Refresh design (ADR 0009, step 15), not an import | [ran] table, golden run |
+| Glob1 | Closed except one name (16f): the data layer and the commands reach the views through `refresh`. `labelForm` is read by `annotation/RefreshBridge.js` without import: the data layer must not import the form view (`window`-bound modules break the golden tests in Node) | [ran] table, golden run |
 | Glob2 | Closed (16d): `tagMode`, a mutable global the tests wrote, is `chronoState.tagMode` (`chrono/ChronoState.js`) | [read] |
 | Glob3 | `printMessage`, `lasthash` and `statusWidget` have no exporting owner: defined or written in `labelBee.js` (the entry), read by 9, 1 and 3 modules. Importing from the entry creates a cycle; they need a home module first | [read] table |
 | Glob4 | `getLabels` is defined in `labelbeeBridge.js` and read by `form/Form.js`: it needs a home module | [read] table |
 | Glob5 | The 10 singleton objects are handler-named, so necessary: `overlay`, `zoomOverlay`, `videoControl`, `videoManager`, `chrono`, `fromServerDialog`, `labelListDialog`, `labelListFromServerDialog`, `pickEventsCSVDialog`, `videoCacheStatus`. Eight globals are implicit (written without declaration by `init()` of `labelBee.js` or an `init*` function). Commands read `videoManager`, `statusWidget`, `fromServerDialog` (DEBT of step 14h) | [read] table |
 | Glob6 | The inline script of `labelbee_page.html` leaks `p`, `i`, `temp` (`var` at the top level of a classic script): 3 of the 7 page-script names | [read] `labelbee_page.html:67-70` |
-| Glob7 | The 10 test-or-console names. Singletons: `AnnotationStore`, `events`, `selection`, `chronoDragControl`, `videoKeyframes`. Debug: `logging`, `refreshLog`, `installDebugGlobals`, `debug_modules` (console only; every module by file name, `debugModules.js`; only its own test calls it). One is neither: `labelButtonsArray`, state written by `dialogs/LabelListFromServerDialog.js` and read by `form/Form.js`, with no exporting owner (it needs a home module, like Glob3) | [ran] table, [read] `labelbee/static/labelbee/js/form/Form.js:22` |
+| Glob7 | Closed (16g): the 4 names left are debug globals (`logging`, `refreshLog`, `installDebugGlobals`, `debug_modules`). `AnnotationStore`, `events` and `selection` are only module exports (browser tests: `ui.js` binds them from the modules; `dirty_writes.js` attaches by `import()`); the drag control and the keyframes are `chrono.dragControl`, `chrono.keyframes` | [ran] table, browser run |
 | Glob8 | The new `events` export of `annotation/AnnotationStore.js` (constant `AnnotationStore.events`) replaces `window.events` for modules; `annotation/RefreshBridge.js` and `annotation/SelectionModelBridge.js` use it | [read] |
 
 ## Not in the count
 
-The test harness `refactor/tests/browser/dirty_writes.js` also defines `AnnotationStore` on every frame; the probe re-adds it to the list. `window.onbeforeunload`, `onhashchange`, `onload` are event slots of the browser, not globals of ours.
+The flags of the test harness `refactor/tests/browser/dirty_writes.js` (the probe removes them). `window.onbeforeunload`, `onhashchange`, `onload` are event slots of the browser, not globals of ours.
 
 ## Limits
 

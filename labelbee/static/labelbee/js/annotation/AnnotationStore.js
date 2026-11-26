@@ -6,8 +6,8 @@
  * `Tracks[frame][id]` in place and must keep seeing the same object.
  * The stored events and their info live in `events` (annotation/Events.js, refactor slice 4, ADR 0007) and are read
  * and written through it; the store only replaces them (`replaceTracks`, used by the loaders), and keeps where they come from
- * (`getBasedOn`, step 14g). The page reaches the
- * store through `window.AnnotationStore` (AnnotationStoreBridge.js).
+ * (`getBasedOn`, step 14g). The modules import the
+ * store and `events` from here (neither is a global, slice 8 step 16g).
  */
 import { Events } from './Events.js';
 
@@ -51,5 +51,5 @@ export function createAnnotationStore() {
 /** The page's single store. */
 export const AnnotationStore = createAnnotationStore();
 
-/** The events of the page's store (a constant of the store), imported by the readers instead of `window.events`. */
+/** The events of the page's store (a constant of the store), imported by the readers. */
 export const events = AnnotationStore.events;

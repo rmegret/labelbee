@@ -16,7 +16,7 @@ def test_a10_zoom_view_shows_the_video_and_follows_the_selection(ui, sample_dir)
     assert first["colours"] > 5                                       # not blank
     ui.open_panel("Annotations")
     ui.click_box("1")                                                 # the zoom view centres on the selected observation
-    ui.page.wait_for_function("(h) => { const c = document.getElementById('zoom'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; "
+    ui.wait_js("(h) => { const c = document.getElementById('zoom'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; "
                               "let x = 0; for (let i = 0; i < d.length; i += 4 * 13) x = (x * 31 + d[i] + 7 * d[i + 1] + 13 * d[i + 2]) % 1000003; return x !== h; }",
                               arg=first["hash"])
 
@@ -31,13 +31,13 @@ def test_a10_a_tags_file_attaches_its_tags_to_the_observations_with_the_same_id(
     ui.wait_tracks()
     tag = {"id": 1, "dm": 60, "c": [84, 104], "hamming": 0, "goodness": 45.5, "p": [[70, 90], [98, 90], [98, 118], [70, 118]]}
     ui.load_tags(ui.write("tags_same_id.json", {"0": {"tags": [tag]}}))
-    ui.page.wait_for_function("Object.keys(AnnotationStore.getTags()).length > 0")
+    ui.wait_js("Object.keys(AnnotationStore.getTags()).length > 0")
     ui.page.wait_for_timeout(300)
     assert "tag" not in ui.tracks()["0"]["1"]                          # the refresh does not write the store
     ui.mod("chrono/ChronoData.js", "M.augmentTrackWithTag()"); ui.js("chrono.refresh()")
     assert ui.tracks()["0"]["1"]["tag"]["dm"] == 60
     assert ui.mod("chrono/ChronoState.js", "M.chronoState.tagMode") == "Tracks"
-    ui.page.wait_for_function("/\\b1 tags/.test(document.body.innerText)")
+    ui.wait_js("/\\b1 tags/.test(document.body.innerText)")
     assert ui.mod("chrono/ChronoState.js", "Object.keys(M.chronoState.ttags)") == ["1"]
 
 
@@ -49,7 +49,7 @@ def test_a10_current_tag_reads_the_tag_of_the_observation_or_the_raw_tags_by_tag
     ui.wait_tracks()
     tag = {"id": 1, "dm": 60, "c": [84, 104], "hamming": 0, "goodness": 45.5, "p": [[70, 90], [98, 90], [98, 118], [70, 118]]}
     ui.load_tags(ui.write("tags_get_tag.json", {"0": {"tags": [tag]}}))
-    ui.page.wait_for_function("Object.keys(AnnotationStore.getTags()).length > 0")
+    ui.wait_js("Object.keys(AnnotationStore.getTags()).length > 0")
     ui.mod("chrono/ChronoData.js", "M.augmentTrackWithTag()")
     ui.js("selection.select(0, 1)")
     assert ui.mod("SelectionControl.js", "M.getCurrentTag().dm") == 60
@@ -67,7 +67,7 @@ def test_a10_a_tag_with_no_matching_observation_is_stored_but_attaches_to_nothin
     ui.load_events(sample_dir / "events_v2.json")
     ui.wait_tracks()
     ui.load_tags(sample_dir / "tags_v2.json")                           # tag ids 5 and 6: no observation has them
-    ui.page.wait_for_function("Object.keys(AnnotationStore.getTags()).length > 0")
+    ui.wait_js("Object.keys(AnnotationStore.getTags()).length > 0")
     ui.page.wait_for_timeout(300)
     assert list(ui.tags()) == ["0", "4"]
     assert all("tag" not in o for frame in ui.tracks().values() for o in frame.values())
@@ -79,12 +79,12 @@ def test_a10_the_standalone_tags_display_is_only_reachable_from_the_console(ui, 
     itself (tagMode == 'Tags', legacy) is reachable only by switching the mode in the console, which is what this does."""
     ui.open()
     ui.load_tags(sample_dir / "tags_v2.json")
-    ui.page.wait_for_function("Object.keys(AnnotationStore.getTags()).length > 0")
+    ui.wait_js("Object.keys(AnnotationStore.getTags()).length > 0")
     assert ui.mod("chrono/ChronoState.js", "M.chronoState.tagMode") == "Tracks"
     ui.mod("chrono/ChronoState.js", "M.chronoState.tagMode = 'Tags'")
     ui.js("chrono.refresh()")
     ui.wait_mod("chrono/ChronoState.js", "Object.keys(M.chronoState.ttags).sort().join() === '5,6'")
-    ui.page.wait_for_function("/\\b3 tags/.test(document.body.innerText)")   # the 3 tag detections of the file
+    ui.wait_js("/\\b3 tags/.test(document.body.innerText)")   # the 3 tag detections of the file
 
 
 def test_a10_tag_filters_are_rebuilt_from_the_buttons_and_the_inputs_of_the_tags_panel(ui, sample_dir):
@@ -179,7 +179,7 @@ def test_a11_parts_of_a_tracks_csv_and_the_show_on_video_toggle(ui):
     ui.open_subpanel("Server storage")
     ui.prompt_answers.append("/data/sample/tracks.csv")
     ui.page.click("a[onclick*='clickLoadTracksCSVFromServer']")
-    ui.page.wait_for_function("Object.keys(events.toObject()).length > 0")
+    ui.wait_js("Object.keys(events.toObject()).length > 0")
     assert [p["label"] for p in ui.tracks()["0"]["1"]["parts"]] == ["head", "neck", "thorax", "tail"]
     ui.open_subpanel("Parts labeling")
     before = ui.js("zoomOverlay.flagShowParts")
