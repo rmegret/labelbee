@@ -1,7 +1,8 @@
 /*jshint esversion: 6, asi: true */
 // The "from /data" loader of the events: a file picker on `/api/v1/rawdata/` that loads the file by its name (ES module, refactor slice 8 step 13c, ADR 0015), moved unchanged from AnnotationIO.js.
-// The instance is `window.pickEventsCSVDialog` (the button of the page calls `pickEventsCSVDialog.open()`), built by `initEventsCSVManualFilePicker`.
+// The instance is `pickEventsCSVDialog` of core/PageObjects.js, on `window` because the button of the page calls `pickEventsCSVDialog.open()`, built by `initEventsCSVManualFilePicker`.
 
+import { setPageObject } from '../core/PageObjects.js';
 import { FilePickerFromServerDialog } from "./FilePickerFromServerDialog.js"
 import { url_for } from "../core/Utils.js"
 import { loadCSVFromServer } from "../commands/LoadFromServer.js"
@@ -64,5 +65,5 @@ class EventsCSVManualFilePicker {
 }
 
 export function initEventsCSVManualFilePicker() {
-  window.pickEventsCSVDialog = new EventsCSVManualFilePicker();
+  setPageObject("pickEventsCSVDialog", new EventsCSVManualFilePicker());
 }

@@ -5,9 +5,9 @@
  * reject. The success message of the dialog is shown by the dialog after the promise resolves (rule 1: a command shows no dialog message).
  * Installed as globals by labelbeeBridge.js (labelBee.js, VideoControl.js, tests).
  *
- * DEBT: `tagsFromServer` writes to `fromServerDialog` (its message).
+ * DEBT: `tagsFromServer` shows a message in the dialog `fromServerDialog` (rule 1, step 15).
  */
-import { videoManager } from '../core/PageObjects.js';
+import { videoManager, fromServerDialog } from '../core/PageObjects.js';
 import { statusWidget } from "../core/StatusWidget.js";
 import { loadTracks, loadTags, loadCSVFromRows } from './Load.js';
 import { classifyFilename } from '../codecs/CsvSchemas.js';

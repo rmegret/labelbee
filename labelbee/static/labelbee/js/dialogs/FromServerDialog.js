@@ -1,11 +1,11 @@
 /*jshint esversion: 6, asi: true */
-import { videoManager } from '../core/PageObjects.js';
+import { videoManager, setPageObject, fromServerDialog } from '../core/PageObjects.js';
 import { loadEventsFromServerByID, tagsFromServer } from '../commands/LoadFromServer.js';
 import { url_for } from '../core/Utils.js';
 import { typesetAjaxError } from '../core/Alerts.js';
 import { getVideoInfo } from '../video/VideoInfo.js';
 // The dialog that lists the annotation files of the database (recent events or tags, advanced search, metadata) and loads one (ES module, refactor slice 8 step 13c, ADR 0015), moved unchanged from AnnotationIO.js.
-// The instance is `window.fromServerDialog` (read by commands/LoadFromServer.js, core/Alerts.js, video/VideoControl.js, video/VideoList.js, the
+// The instance is `fromServerDialog` of core/PageObjects.js (on `window` for the inline handlers) (read by commands/LoadFromServer.js, core/Alerts.js, video/VideoControl.js, video/VideoList.js, the
 // page and the dialogs it builds from inline handlers), built by `initFromServerDialog`.
 
 // Formerly implicit globals (temporaries of the callbacks), module scope as before
@@ -290,5 +290,5 @@ function FromServerDialog() {
 }
 
 export function initFromServerDialog() {
-  window.fromServerDialog = new FromServerDialog();
+  setPageObject("fromServerDialog", new FromServerDialog());
 }

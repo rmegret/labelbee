@@ -5,6 +5,7 @@
 // stay in js/SelectionControl.js, which draws on this module (`updateSelectionPanels`), never the other way.
 // This module owns `labelButtonsArray`, the labels of the toggle panel (dialogs/LabelListFromServerDialog.js sets it through `setLabelButtons`);
 // `labelListDialog` (the inline handler of the page) stays a page global. The functions are installed on window by labelbeeBridge.js; the entry points of the refresh are wrapped at the end.
+import { setPageObject } from '../core/PageObjects.js';
 import { instrument } from "../core/RefreshInstrumentBridge.js";
 import { has as hasLabel } from "../annotation/Labels.js";
 import * as Labels from "../annotation/Labels.js";
@@ -24,7 +25,6 @@ export let labelButtonsArray; // [{label, description, ...}], set by initSelecti
 export function setLabelButtons(items) {
   labelButtonsArray = items;
 }
-window.labelListDialog = undefined; // LabelListDialog, built by initSelectionControl
 
 export function initSelectionControl() {
   function aux(label, description, iconHtml) {
@@ -87,7 +87,7 @@ export function initSelectionControl() {
     }
   });
 
-  labelListDialog = new LabelListDialog();
+  setPageObject("labelListDialog", new LabelListDialog());
 }
 
 export function hardRefreshLabelTogglePanel() {

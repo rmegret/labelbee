@@ -1,10 +1,11 @@
 /*jshint esversion: 6, asi: true */
+import { setPageObject } from '../core/PageObjects.js';
 import { url_for } from "../core/Utils.js"
 import { hardRefreshLabelTogglePanel, setLabelButtons } from "../form/Form.js"
 import { showAjaxError, typesetAjaxError } from "../core/Alerts.js"
 
 // The dialog that lists the label lists of the server and loads one (`/rest/config/labellist/`) (ES module, refactor slice 8 step 13c, ADR 0015), moved unchanged from AnnotationIO.js.
-// The instance is `window.labelListFromServerDialog` (the button of the page and the dialogs it builds call its methods from inline handlers),
+// The instance is `labelListFromServerDialog` of core/PageObjects.js, on `window` because the button of the page and the dialogs it builds call its methods from inline handlers,
 // built by `initLabelListFromServerDialog`. Sets the labels of form/Form.js (`setLabelButtons`).
 
 // Formerly implicit globals (temporaries of the callbacks), module scope as before
@@ -202,5 +203,5 @@ function labelListFromServer(url) {
 }
 
 export function initLabelListFromServerDialog() {
-  window.labelListFromServerDialog = new LabelListFromServerDialog();
+  setPageObject("labelListFromServerDialog", new LabelListFromServerDialog());
 }

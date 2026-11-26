@@ -4,9 +4,17 @@
  * inline handlers only. This module imports nothing, so the data layer can import it without loading a view (Node tests).
  */
 export let videoManager;              // video/VideoList.js, built by init()
+export let fromServerDialog;          // dialogs/FromServerDialog.js
+export let labelListDialog;           // form/Form.js
+export let labelListFromServerDialog; // dialogs/LabelListFromServerDialog.js
+export let pickEventsCSVDialog;       // dialogs/EventsCSVManualFilePicker.js
 
 const setters = {
   videoManager: (v) => { videoManager = v; },
+  fromServerDialog: (v) => { fromServerDialog = v; },
+  labelListDialog: (v) => { labelListDialog = v; },
+  labelListFromServerDialog: (v) => { labelListFromServerDialog = v; },
+  pickEventsCSVDialog: (v) => { pickEventsCSVDialog = v; },
 };
 const values = {};
 let observer = null;

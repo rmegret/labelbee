@@ -3,7 +3,7 @@
 // ## VideoControl
 // Video Control: frame/time conversion, seek
 
-import { videoManager } from '../core/PageObjects.js';
+import { videoManager, fromServerDialog } from '../core/PageObjects.js';
 import { statusWidget } from "../core/StatusWidget.js";
 import { instrument } from "../core/RefreshInstrumentBridge.js";
 import { VideoCache } from "./VideoCache.js";

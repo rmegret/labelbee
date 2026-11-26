@@ -7,6 +7,7 @@
  * DEBT: globals read at call time: `$`, `fromServerDialog` (the load error goes to its message area while it is open).
  */
 
+import { fromServerDialog } from './PageObjects.js';
 export function mainAlert(text) {
   var modal = $("#mainAlertDialog");
   var bs = modal.data("bs.modal");
