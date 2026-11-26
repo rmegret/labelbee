@@ -1,9 +1,9 @@
 /*jshint esversion: 6, asi: true */
 // Data of the chronogram (ES module, refactor slice 8 step 8d): from the stored events to `chronoState` (flat tracks, tag
 // intervals, ...), the motion direction and the removal of obsolete events. Part of the former ChronoControl.js (now Chrono.js).
-// It reads `chronoState`, `chrono.config` and the page globals at call time.
+// It reads `chronoState` and `chrono.config` at call time.
 
-import { videoControl } from '../core/PageObjects.js';
+import { videoControl, chrono } from '../core/PageObjects.js';
 import { instrument } from "../core/RefreshInstrumentBridge.js"
 import { contains as containsLabel, has as hasLabel } from "../annotation/Labels.js"
 import * as Labels from "../annotation/Labels.js"

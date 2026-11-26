@@ -1,10 +1,10 @@
 /*jshint esversion: 6, asi: true */
 // ## Auxiliary display
 // The zoom view: zoom on the selected bee or tag, tag image and tag fixes, parts (keypoints) editor. ES module (refactor slice 8
-// step 10b, ADR 0015), moved from js/ZoomView.js. Page globals (`overlay`, `videoControl`, `events`, `refresh`, `zoomOverlay`...)
-// are read at call time; the bridge installs `initZoomView` for `init()` of labelBee.js.
+// step 10b, ADR 0015), moved from js/ZoomView.js. The page objects come from core/PageObjects.js;
+// the bridge installs `initZoomView` for `init()` of labelBee.js.
 
-import { videoControl, overlay, setPageObject, zoomOverlay } from '../core/PageObjects.js';
+import { videoControl, overlay, setPageObject, zoomOverlay, chrono } from '../core/PageObjects.js';
 import { instrument } from "../core/RefreshInstrumentBridge.js"
 import { has as hasLabel } from "../annotation/Labels.js"
 import { deepcopy, getIdsInFocus } from "../annotation/Model.js"

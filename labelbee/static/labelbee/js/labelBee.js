@@ -3,10 +3,10 @@
 ////////////////////////////////////////////////////////////////////////////////
 // ES module (refactor slice 8 step 12, ADR 0015): the page globals `canvas`, `canvas1`, `ctx`, `ctx2`, `vid`, `radius`, `dragging`,
 // `final_id`, `x`, `y`, `cx`, `cy`, `width`, `height` declared here had no reader (the `radius` of TimelinePicker.js is now its own).
-// Page globals (`overlay`, `videoControl`, `events`, `refresh`...) are read at call time; the ones this file builds are assigned on `window`.
+// The objects it builds go to core/PageObjects.js (`setPageObject`); the bridge copies them to `window`.
 // Installed by labelbeeBridge.js (`init`, `toggleFullScreen`, `onKeyDown_*`).
 
-import { videoManager, setPageObject, videoControl, overlay, zoomOverlay } from './core/PageObjects.js';
+import { videoManager, setPageObject, videoControl, overlay, zoomOverlay, chrono } from './core/PageObjects.js';
 import { initEventsNotes } from "./form/EventsNotes.js"
 import { initFileImport } from "./commands/LoadFromFile.js"
 import { initLogin } from "./session/Login.js"
@@ -63,7 +63,7 @@ export function init(videoID, tagID) {
 
   // import * from "ChronoControl.js";
   //initChrono();
-  window.chrono = new Chronogram(); // TODO: fix direct access to #chronoTab, #chronoDiv, #svgVisualize
+  setPageObject("chrono", new Chronogram()); // TODO: fix direct access to #chronoTab, #chronoDiv, #svgVisualize
   initRegionFilters(); // ROI and exclude rects inputs (chrono/ChronoControlInteraction.js)
 
   initFileImport();

@@ -1,9 +1,9 @@
 /*
  * Bridge between the classic scripts and the ES module Refresh.js (refactor slice 6, ADR 0009 section 0): builds the page's
- * `window.refresh`. The steps are looked up at each call (they are classic globals, some wrapped by the refresh log).
+ * `window.refresh`. The steps are looked up at each call: they use the page objects (core/PageObjects.js), built after this module runs.
  * The audit is attached from the start: `refresh.unrefreshed` lists the store writes with no refresh call after them.
  */
-import { videoControl, overlay, zoomOverlay } from '../core/PageObjects.js';
+import { videoControl, overlay, zoomOverlay, chrono, labelForm } from '../core/PageObjects.js';
 import { Refresh } from './Refresh.js';
 import { activateSelection } from '../SelectionControl.js';
 import { events } from './AnnotationStore.js';

@@ -50,7 +50,7 @@ import {
 import { newRectForCurrentTag } from './overlay/Mouse.js';
 import './overlay/Drawing.js';
 import { labelForm } from './form/Form.js';
-import { observePageObjects, videoControl } from './core/PageObjects.js';
+import { observePageObjects, setPageObject, videoControl } from './core/PageObjects.js';
 import { swapID_callback, deleteSelected, undoAction, modifyCurrentObsSpan } from './SelectionControl.js';
 import './chrono/ChronoControlInteraction.js';
 import './chrono/Chrono.js';
@@ -93,9 +93,6 @@ $(function () {
 // The entry (labelBee.js): `page.init` is called by `window.onload` of the page, `page.toggleFullScreen` by an inline handler.
 window.page = { init, toggleFullScreen };
 
-// The form of the selected annotation (form/Form.js): inline handlers; also read by annotation/RefreshBridge.js. The
-// chronogram's handlers are namespaces of `chrono`, which chrono/Chrono.js and labelBee.js create.
-window.labelForm = labelForm;
 
 // Inline handlers of labelbee_page.html, the "Selected" tab and the ID fields: what edits the annotations of the current frame
 window.editor = {
@@ -105,6 +102,7 @@ window.editor = {
 
 // The objects built later (core/PageObjects.js): on window for the inline handlers; modules import them
 observePageObjects((name, value) => { window[name] = value; });
+setPageObject('labelForm', labelForm);
 
 // Console only, off until called: `debug_modules()` returns every module of the page, by file name. It installs nothing;
 // page code and tests must not use it (they import the module).

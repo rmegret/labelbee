@@ -1,7 +1,7 @@
 /*jshint esversion: 6, asi: true */
 // The fabric rectangles of the overlay: the class `fabric.BeeRect`, their creation from observations and tracks, their update from
 // the observation and back, their lookup. ES module (refactor slice 8 step 11c3, ADR 0015), cut from overlay/Overlay.js as it was.
-// Page globals (`overlay`, `selection`, `fabric`...) are read at call time.
+// The page objects come from core/PageObjects.js.
 
 import { videoControl, overlay, zoomOverlay } from '../core/PageObjects.js';
 import { identifyBeeRect, rotatedRectGeometry } from "./Drawing.js"

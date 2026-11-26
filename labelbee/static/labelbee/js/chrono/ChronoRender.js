@@ -1,9 +1,9 @@
 /*jshint esversion: 6, asi: true */
 // What the chronogram draws (ES module, refactor slice 8 step 8d): the axes (layout, resizing, domains), the time marks, the
 // video span and the track window, the refresh (`refreshChronogram`, `drawChrono`, `updateChrono`), the intervals and the
-// obs table. Part of the former ChronoControl.js. It reads `chrono`, `chronoState` and the page globals at call time.
+// obs table. Part of the former ChronoControl.js. It reads `chrono` and `chronoState` at call time.
 
-import { videoControl } from '../core/PageObjects.js';
+import { videoControl, chrono } from '../core/PageObjects.js';
 import { instrument } from "../core/RefreshInstrumentBridge.js"
 import { debouncer, format_HMS } from "./ChronoUtils.js"
 import { updateChronoData, updateFlatTracks, updateTagIntervals } from "./ChronoData.js"

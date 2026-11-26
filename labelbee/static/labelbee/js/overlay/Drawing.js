@@ -1,5 +1,5 @@
 /*jshint esversion: 6, asi: true */
-import { videoControl, overlay } from '../core/PageObjects.js';
+import { videoControl, overlay, chrono } from '../core/PageObjects.js';
 import { has as hasLabel } from '../annotation/Labels.js'
 import * as Labels from '../annotation/Labels.js'
 import { getObsHandle, getValidIDsForFrames } from '../annotation/Model.js'
@@ -10,8 +10,8 @@ import { selection } from '../annotation/SelectionModelBridge.js'
 import { AnnotationStore } from '../annotation/AnnotationStore.js'
 
 // The drawing of the overlay on its canvas: bee IDs and event tracks, tags and tag tracks, ROI and exclude rects. ES module (refactor
-// slice 8 step 11c4, ADR 0015), cut from overlay/Overlay.js as it was. Page globals (`overlay`, `chrono`, `videoControl`,
-// `selection`...) are read at call time.
+// slice 8 step 11c4, ADR 0015), cut from overlay/Overlay.js as it was. `overlay`, `chrono` and `videoControl` come
+// from core/PageObjects.js.
 
 // Geometry of a fabric rotated rect (center, corners, unrotated box, angle), in canvas pixels; read by `fabric.BeeRect` and the plots
 export function rotatedRectGeometry(rect) {

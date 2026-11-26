@@ -3,7 +3,7 @@
 // It owns the toggle buttons `.overlayOpts-<name>`, the ID/label parameters, the angle switch, the observation and tag display
 // checkboxes and the tag marker. Moved as it is out of OverlayControl.js (page globals `showObs`... and `overlay.guiAngle`
 // became fields). Built by the overlay constructor, `OverlayOptions` is installed on window by labelbeeBridge.js.
-// Page globals (`videoControl`, `overlay`) are read at call time.
+// `videoControl` and `overlay` come from core/PageObjects.js.
 import { videoControl } from '../core/PageObjects.js';
 
 function selectboxSetOptions(selectbox, options, names) {

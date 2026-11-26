@@ -11,6 +11,9 @@ export let pickEventsCSVDialog;       // dialogs/EventsCSVManualFilePicker.js
 export let videoControl;              // video/VideoControl.js, built by init()
 export let overlay;                   // overlay/Overlay.js, built by init()
 export let zoomOverlay;               // zoom/ZoomView.js, built by initZoomView()
+export let chrono;                    // chrono/Chrono.js, built by init()
+export let videoCacheStatus;          // chrono/Chrono.js
+export let labelForm;                 // form/Form.js, set by the bridge (a constant of Form.js: no view import for the data layer)
 
 const setters = {
   videoManager: (v) => { videoManager = v; },
@@ -21,6 +24,9 @@ const setters = {
   pickEventsCSVDialog: (v) => { pickEventsCSVDialog = v; },
   overlay: (v) => { overlay = v; },
   zoomOverlay: (v) => { zoomOverlay = v; },
+  chrono: (v) => { chrono = v; },
+  videoCacheStatus: (v) => { videoCacheStatus = v; },
+  labelForm: (v) => { labelForm = v; },
 };
 const values = {};
 let observer = null;

@@ -4,7 +4,7 @@
 // annotation statistics. Part of the former SelectionControl.js; the selection itself, the undo stack and the span edits
 // stay in js/SelectionControl.js, which draws on this module (`updateSelectionPanels`), never the other way.
 // This module owns `labelButtonsArray`, the labels of the toggle panel (dialogs/LabelListFromServerDialog.js sets it through `setLabelButtons`);
-// `labelListDialog` (the inline handler of the page) stays a page global. The functions are installed on window by labelbeeBridge.js; the entry points of the refresh are wrapped at the end.
+// `labelListDialog` is a page object (core/PageObjects.js). The functions are installed on window by labelbeeBridge.js; the entry points of the refresh are wrapped at the end.
 import { setPageObject, videoControl, overlay, zoomOverlay } from '../core/PageObjects.js';
 import { instrument } from "../core/RefreshInstrumentBridge.js";
 import { has as hasLabel } from "../annotation/Labels.js";
@@ -397,7 +397,8 @@ export function updateEventTree(obs) {
 }
 
 /* Update form rectangle data from activeObject */
-/** The form of the page, for the layers that must not import it: the page global `labelForm` (installed by the bridge).
+/** The form of the page, for the layers that must not import it: they import `labelForm` of core/PageObjects.js (set by the bridge,
+ * which also puts it on `window` for the inline handlers).
  * Not `form`: in an inline handler that name is the `.form` of the element. */
 export const labelForm = {             // the form of the selected annotation, as the data layer and the inline handlers reach it
   update: (activeObject) => updateForm(activeObject),

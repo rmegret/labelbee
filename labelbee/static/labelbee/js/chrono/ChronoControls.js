@@ -1,9 +1,9 @@
 /*jshint esversion: 6, asi: true */
 // What the user operates on the chronogram (ES module, refactor slice 8 step 8d): the toolbar toggles, the mousewheel mode,
 // the parameters, the filter (restrict and exclude ID, hide invalid and flowers) and the axes buttons (`chronoAdjust`,
-// `scaleTimeDomain`, `shiftTimeDomain`). Part of the former ChronoControl.js. It reads `chrono` and the page globals at call time.
+// `scaleTimeDomain`, `shiftTimeDomain`). Part of the former ChronoControl.js. It reads `chrono` at call time.
 
-import { videoControl } from '../core/PageObjects.js';
+import { videoControl, chrono } from '../core/PageObjects.js';
 import { onClickFocusVideo } from "./ChronoControlInteraction.js"
 import { adjustChronogramHeight, getWindow, refreshChronogram, sortIds } from "./ChronoRender.js"
 import { debouncer } from "./ChronoUtils.js"

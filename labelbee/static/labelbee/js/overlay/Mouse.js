@@ -1,9 +1,9 @@
 /*jshint esversion: 6, asi: true */
 // The mouse and fabric events of the overlay: creation of rectangles by click and drag, selection, pan and zoom of the canvas, fabric
 // events (selected, moving, modified). ES module (refactor slice 8 step 11c5, ADR 0015), cut from overlay/Overlay.js as it was.
-// Page globals (`overlay`, `chrono`, `selection`, `videoControl`...) are read at call time.
+// `overlay`, `chrono` and `videoControl` come from core/PageObjects.js.
 
-import { videoControl, overlay } from '../core/PageObjects.js';
+import { videoControl, overlay, chrono } from '../core/PageObjects.js';
 import { addDraftRect, createRect, rectToGeometry, updateRectObsGeometry } from "./BeeRect.js"
 import { tagAngle } from "./Drawing.js"
 import { getObsHandle } from "../annotation/Model.js"

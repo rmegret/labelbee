@@ -5,7 +5,7 @@
 // ###########################################################
 // CHRONOGRAM
 
-import { videoControl } from '../core/PageObjects.js';
+import { videoControl, chrono, setPageObject, videoCacheStatus } from '../core/PageObjects.js';
 import * as ChronoDragControl from "./ChronoDragControl.js"
 import { adjustChronogramHeight, getWindow, ChronoIntervals, getChronoItemHeight, initTrackWindowSpan, initVideoSpan, previewBar, refreshChronoLayout, refreshChronogram, updatePreviewTimeMark, updateTimeMark } from "./ChronoRender.js"
 import { filters, chronoTagControls } from "./ChronoData.js"
@@ -21,10 +21,8 @@ import { chronoState } from "./ChronoState.js"
 // The derived data shared by the chrono files is `chronoState` (chrono/ChronoState.js), the options are `chrono.config`,
 // the d3 elements `chrono.axes` and `chrono.layers`. TODO: move the remaining singletons inside Chrono
 
-// Page globals: assigned here (and `chrono` by labelBee.js), read by the other files and the page. Created on window
-// so that the bare names resolve inside this module.
-window.chrono = undefined
-window.videoCacheStatus = undefined // instance of VideoCacheStatus.VideoCacheStatus (ADR 0012)
+// `chrono` (set here and by labelBee.js) and `videoCacheStatus` (VideoCacheStatus.VideoCacheStatus, ADR 0012) are page objects
+// of core/PageObjects.js.
 export class Chronogram {
   // What the other layers ask of the chronogram: they reach it through the page's `chrono`, with no import of the view
   getWindow() { return getWindow() }
@@ -33,7 +31,7 @@ export class Chronogram {
 
   constructor() {
     //const chrono = this
-    chrono = this // TODO: fix back to normal local variable once all encapsulation is done properly
+    setPageObject("chrono", this) // TODO: fix back to normal local variable once all encapsulation is done properly
     const config = {}
     chrono.config = config
     chrono.filters = filters          // tag filters of ChronoData.js (created at module load, see there)
@@ -336,9 +334,9 @@ function initChrono() {
   // Video cache status strip under the frame axis (ADR 0012), toggled by Options/Chronogram. Off by default.
   {
     if (videoCacheStatus) videoCacheStatus.destroy();
-    videoCacheStatus = new VideoCacheStatus(chrono.axes, videoControl.videoCache, function () {
+    setPageObject("videoCacheStatus", new VideoCacheStatus(chrono.axes, videoControl.videoCache, function () {
       return { url: videoControl.video.src, frameOffset: getVideoInfo().frameoffset };
-    });
+    }));
     videoCacheStatus.setEnabled($("#showVideoCacheStatus").prop("checked"));
   }
 

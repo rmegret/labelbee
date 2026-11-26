@@ -4,10 +4,10 @@
  * bridge (labelbeeBridge.js) installs them on `window` for the classic scripts and the inline handlers of the page.
  * The track window (state `chrono.config.trackWindow`, handlers, Follow lock) joined it in step 11b3b2.
  * The region filters (ROI, exclude rects: buttons and dialog) joined it in step 11b3c.
- * Still read as page globals: chrono, selection, videoControl, overlay, ...
+ * The page objects (`chrono`, `videoControl`, `overlay`) come from core/PageObjects.js.
  */
 
-import { videoControl, overlay } from '../core/PageObjects.js';
+import { videoControl, overlay, chrono } from '../core/PageObjects.js';
 import { ROIChanged, excludeRectsChanged } from "./ChronoData.js"
 import { getObsHandle } from "../annotation/Model.js"
 import { autoCentering } from "../overlay/Mouse.js"

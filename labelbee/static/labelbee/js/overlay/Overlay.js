@@ -2,8 +2,8 @@
 // The overlay: the canvas over the video, the fabric rectangles of the observations, the drawing of IDs, tags and tracks, the
 // ID prediction, the mouse and fabric events. ES module (refactor slice 8 step 11c1, ADR 0015), moved as it is from
 // js/OverlayControl.js (a classic script). `OverlayControl` and the 11 functions that other files still call are installed on
-// window by labelbeeBridge.js; the other functions are module-local. Page globals (`overlay`, `chrono`, `videoControl`,
-// `selection`, `events`, `fabric`...) are read at call time.
+// window by labelbeeBridge.js; the other functions are module-local. The page objects come from
+// core/PageObjects.js.
 
 import { videoControl, overlay } from '../core/PageObjects.js';
 import { instrument } from "../core/RefreshInstrumentBridge.js"
