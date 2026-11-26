@@ -147,7 +147,7 @@ async function loadIoEnv() {
         },
       },
       // the views are refreshed through the page's `refresh` (RefreshBridge.js); the steps are recorded under the names of the page
-      refresh: { chrono: () => fx('refreshChronogram'), frame: () => fx('onFrameChanged') },
+      refresh: { chrono: () => fx('refreshChronogram'), chronoHeight: () => fx('adjustChronogramHeight'), frame: () => fx('onFrameChanged') },
       videoManager: { loadVideoManual: (u) => fx('loadVideoManual', u) },
       statusWidget: {
         statusRequest: (...a) => fx('statusRequest', ...a),
@@ -158,7 +158,6 @@ async function loadIoEnv() {
         get: () => undefined, set: (v) => fx('basedOn', v), enumerable: true,
       }),
       theDialog: {},
-      adjustChronogramHeight: () => fx('adjustChronogramHeight'),
     };
     CODEC_FUNCTIONS.forEach((n) => { sandbox[n] = codec[n]; });
     sandbox.classifyFilename = classifyFilename;

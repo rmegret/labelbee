@@ -107,9 +107,6 @@ import {
   shiftTimeDomain,
 } from './chrono/ChronoControls.js';
 import {
-  adjustChronogramHeight,
-} from './chrono/ChronoRender.js';
-import {
   cleanObsoleteEventsCB,
   onTagsParametersChanged,
   chronoFilter,
@@ -194,10 +191,6 @@ installGlobals({
 
 // The chronogram view (chrono/Chrono.js and the modules split from it, ADR 0015 step 8d), the 38 names other files use. The singletons `chrono`, `chronoDragControl`,
 // `videoKeyframes` and `videoCacheStatus` are created on window by the module itself (labelBee.js also assigns `chrono`).
-// Class and layout, used by labelBee.js, ChronoLayout.js, FitControls.js, OverlayControl.js
-installGlobals({
-  adjustChronogramHeight,
-});
 // Inline handlers of labelbee_page.html (chronogram toggles, filters, axes)
 installGlobals({
   onToggleButton_showPartsOnChrono, onToggleButton_showIndividualEvents, onToggleButton_showSpans,

@@ -6,7 +6,7 @@
 // CHRONOGRAM
 
 import * as ChronoDragControl from "./ChronoDragControl.js"
-import { getWindow, ChronoIntervals, getChronoItemHeight, initTrackWindowSpan, initVideoSpan, previewBar, refreshChronoLayout, refreshChronogram, updatePreviewTimeMark, updateTimeMark } from "./ChronoRender.js"
+import { adjustChronogramHeight, getWindow, ChronoIntervals, getChronoItemHeight, initTrackWindowSpan, initVideoSpan, previewBar, refreshChronoLayout, refreshChronogram, updatePreviewTimeMark, updateTimeMark } from "./ChronoRender.js"
 import { filters } from "./ChronoData.js"
 import { debouncer, flash } from "./ChronoUtils.js"
 import { VideoCacheStatus } from "./VideoCacheStatus.js"
@@ -30,6 +30,7 @@ export class Chronogram {
   // What the other layers ask of the chronogram: they reach it through the page's `chrono`, with no import of the view
   getWindow() { return getWindow() }
   refresh() { refreshChronogram() }
+  adjustHeight(itemHeight) { return adjustChronogramHeight(itemHeight) }
 
   constructor() {
     //const chrono = this

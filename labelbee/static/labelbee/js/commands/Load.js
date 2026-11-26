@@ -11,7 +11,7 @@
  *
  * `eraseEvents` and `eraseTags` (the confirm dialogs of the template buttons) are here too: an erase is a load of nothing.
  *
- * DEBT: globals read at call time, set by the page and not yet modules: `db`, `adjustChronogramHeight`.
+ * DEBT: globals read at call time, set by the page and not yet modules: `db`.
  */
 import * as codec from '../codecs/AnnotationCodec.js';
 import { decodeCSVRows, decodeDBEvents } from '../codecs/Decode.js';
@@ -65,7 +65,7 @@ export function loadTags(obj) {
   AnnotationStore.replaceTags(decoded.data, decoded.info);
 
   refresh.chrono();
-  adjustChronogramHeight();
+  refresh.chronoHeight();
   refresh.frame();
   return true;
 }

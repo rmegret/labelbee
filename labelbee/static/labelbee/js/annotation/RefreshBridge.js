@@ -9,6 +9,7 @@ import { events } from './AnnotationStore.js';
 
 export const refresh = new Refresh({
   chrono: () => chrono.refresh(),
+  chronoHeight: () => chrono.adjustHeight(),
   overlayRebuild: () => videoControl.refresh(),
   overlayUpdate: () => overlay.refreshOverlay(),
   form: () => updateForm(overlay.getActiveRect()),
