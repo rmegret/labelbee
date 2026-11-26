@@ -82,6 +82,8 @@ class App:
     def open(self, hash="#video_id=1", wait_video=True):
         self.page.goto(f"{self.base}/labelbee/gui{hash}", wait_until="load")
         self.page.wait_for_function("window.AnnotationStore && window.videoControl && window.videoManager")
+        # the dirty-write detector attaches by import() (dirty_writes.js): no test action may run before it does
+        self.page.wait_for_function("!window.__dirtyWritesInstalled || window.__dirtyWritesAttached === true")
         if wait_video:
             self.wait_video()
         return self

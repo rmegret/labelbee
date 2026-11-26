@@ -138,6 +138,11 @@ def ui(page, server, saved_dir, tmp_path, request):
     a = App(page, server, tmp_path)
     yield a
     if detector:
+        try:                                   # a detector that did not attach would report nothing: fail instead
+            unattached = page.evaluate("""!!document.querySelector('script[src$="labelbeeBridge.js"]') && !window.__dirtyWritesAttached""")
+        except Exception:
+            unattached = False
+        assert not unattached, "the dirty-write detector (dirty_writes.js) did not attach to the store of this page"
         try:
             found = page.evaluate("window.__dirtyWrites || {}")
             api = page.evaluate("window.__dirtyApi || {}")
