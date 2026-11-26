@@ -50,6 +50,7 @@ import {
 import { newRectForCurrentTag } from './overlay/Mouse.js';
 import './overlay/Drawing.js';
 import { labelForm } from './form/Form.js';
+import { observePageObjects } from './core/PageObjects.js';
 import { swapID_callback, deleteSelected, undoAction, modifyCurrentObsSpan } from './SelectionControl.js';
 import './chrono/ChronoControlInteraction.js';
 import './chrono/Chrono.js';
@@ -101,6 +102,9 @@ window.editor = {
   newRectForCurrentTag, deleteSelected, undo: undoAction, swapID: swapID_callback, modifySpan: modifyCurrentObsSpan,
   onIDKey: onKeyDown_IDEdit, onNewIDKey: onKeyDown_NewIDEdit,
 };
+
+// The objects built later (core/PageObjects.js): on window for the inline handlers; modules import them
+observePageObjects((name, value) => { window[name] = value; });
 
 // Console only, off until called: `debug_modules()` returns every module of the page, by file name. It installs nothing;
 // page code and tests must not use it (they import the module).

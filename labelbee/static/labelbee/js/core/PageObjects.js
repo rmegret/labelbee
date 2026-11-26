@@ -1,0 +1,25 @@
+/*
+ * The objects of the page that `init()` and the `init*` functions build (refactor slice 8 step 16i, ADR 0017): modules import
+ * them from here, as live bindings. Whoever builds one calls `setPageObject`; the bridge copies each to `window`, for the
+ * inline handlers only. This module imports nothing, so the data layer can import it without loading a view (Node tests).
+ */
+export let videoManager;              // video/VideoList.js, built by init()
+
+const setters = {
+  videoManager: (v) => { videoManager = v; },
+};
+const values = {};
+let observer = null;
+
+export function setPageObject(name, value) {
+  if (!Object.hasOwn(setters, name)) throw new Error('unknown page object: ' + name);
+  setters[name](value);
+  values[name] = value;
+  if (observer) observer(name, value);
+}
+
+/** `fn(name, value)` for the objects already set and for each later `setPageObject` (the bridge only). */
+export function observePageObjects(fn) {
+  observer = fn;
+  for (const [name, value] of Object.entries(values)) fn(name, value);
+}

@@ -1,4 +1,5 @@
 /*jshint esversion: 6, asi: true */
+import { videoManager } from '../core/PageObjects.js';
 import { loadEventsFromServerByID, tagsFromServer } from '../commands/LoadFromServer.js';
 import { url_for } from '../core/Utils.js';
 import { typesetAjaxError } from '../core/Alerts.js';

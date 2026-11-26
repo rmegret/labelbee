@@ -4,8 +4,9 @@
  * request is io/ServerIO.js; the success alert and the error display stay here until step 15. `eventsToServer` is installed as a global
  * by labelbeeBridge.js (the template button `eventsToServerV2`).
  *
- * DEBT: globals read at call time: `videoManager` (`currentVideoID`). `eventsToServer(format)` ignores `format` (always V2).
+ * DEBT: `eventsToServer(format)` ignores `format` (always V2).
  */
+import { videoManager } from '../core/PageObjects.js';
 import { exportTracks } from '../codecs/Export.js';
 import { ajaxPostJSON } from '../io/ServerIO.js';
 import { AnnotationStore } from '../annotation/AnnotationStore.js';

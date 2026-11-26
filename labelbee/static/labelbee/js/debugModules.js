@@ -27,6 +27,7 @@ import * as ChronoUtils from './chrono/ChronoUtils.js';
 import * as ListenerBag from './chrono/ListenerBag.js';
 import * as VideoCacheStatus from './chrono/VideoCacheStatus.js';
 import * as VideoKeyframes from './chrono/VideoKeyframes.js';
+import * as PageObjects from './core/PageObjects.js';
 import * as AnnotationCodec from './codecs/AnnotationCodec.js';
 import * as CsvSchemas from './codecs/CsvSchemas.js';
 import * as Decode from './codecs/Decode.js';
@@ -81,7 +82,7 @@ export const DEBUG_MODULES = Object.freeze({
   AnnotationStore, AnnotationStoreBridge, DebugGlobals, Events, Labels, Model, Refresh, RefreshBridge, SelectionModel,
   SelectionModelBridge, WrongId, Chrono, ChronoAxes, ChronoControlInteraction, ChronoControls, ChronoData,
   ChronoDragControl, ChronoRender, ChronoState, ChronoUtils, ListenerBag, VideoCacheStatus, VideoKeyframes,
-  AnnotationCodec, CsvSchemas, Decode, Export, EditActions, Load, LoadFromFile, LoadFromServer, SaveToFile,
+  PageObjects, AnnotationCodec, CsvSchemas, Decode, Export, EditActions, Load, LoadFromFile, LoadFromServer, SaveToFile,
   SaveToServer, Alerts, HashState, Notifier, RefreshInstrumentBridge, StatusWidget, Utils, EventsCSVManualFilePicker,
   FilePickerFromServerDialog, FromServerDialog, LabelListFromServerDialog, EventsNotes, EventTree, Form, VisitControl,
   LocalFile, ServerIO, labelBee, ChronoLayout, FitControls, NavMenu, PanelRows, SplitLayout, TouchResize,

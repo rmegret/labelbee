@@ -6,6 +6,7 @@
 // Page globals (`overlay`, `videoControl`, `events`, `refresh`...) are read at call time; the ones this file builds are assigned on `window`.
 // Installed by labelbeeBridge.js (`init`, `toggleFullScreen`, `onKeyDown_*`).
 
+import { videoManager, setPageObject } from './core/PageObjects.js';
 import { initEventsNotes } from "./form/EventsNotes.js"
 import { initFileImport } from "./commands/LoadFromFile.js"
 import { initLogin } from "./session/Login.js"
@@ -52,7 +53,7 @@ export function init(videoID, tagID) {
   }
 
   // import * from "VideoList.js";
-  window.videoManager = new VideoManager();
+  setPageObject("videoManager", new VideoManager());
 
   // import * from "VideoNavigation";
   window.videoControl = new VideoControl("video"); // Attach control to #video
