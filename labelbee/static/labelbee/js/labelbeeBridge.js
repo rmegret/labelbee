@@ -20,7 +20,6 @@ import { AnnotationStore } from './annotation/AnnotationStore.js';
 import { registerDebugGlobal } from './annotation/DebugGlobals.js';
 import './annotation/RefreshBridge.js'; // window.refresh (needs window.events)
 import './annotation/SelectionModelBridge.js'; // window.selection (needs window.events)
-import * as Labels from './annotation/Labels.js';
 import './annotation/WrongId.js';
 import './codecs/CsvSchemas.js';
 import './form/EventTree.js';
@@ -128,8 +127,6 @@ function installGlobals(fns) {
 // ---- legacy globals still read by classic scripts ------------------------------------------------------------------
 window.logging = logging; // debug-level flags (`logging.io = true` from the console), same object the modules use
 window.refreshLog = refreshLog; // read from the console and the tests; filled by core/RefreshInstrumentBridge.js
-
-window.getLabels = (obs) => Labels.toArray(obs.labels);
 
 // New observations of the page's store use the imported class (annotation/Model.js); this replaces the factory of
 // AnnotationStoreBridge.js, which looks `Observation` up on the target the golden tests give it.

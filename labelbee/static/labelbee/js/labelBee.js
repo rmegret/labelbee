@@ -25,6 +25,7 @@ import { loadEventsFromServerByID } from "./commands/LoadFromServer.js";
 import { loadTracks } from "./commands/Load.js";
 import * as WrongId from "./annotation/WrongId.js";
 import { logging } from "./core/Notifier.js";
+import { hashState } from "./core/HashState.js";
 import { refresh } from "./annotation/RefreshBridge.js";
 import { selection } from "./annotation/SelectionModelBridge.js";
 import { printMessage } from "./core/Alerts.js";
@@ -233,15 +234,13 @@ export function init(videoID, tagID) {
 
 /* ROUTER */
 
-window.lasthash = ""
-
 addEventListener("hashchange", onhashchange);
 window.onhashchange = async function(event) {
   let newhash = location.hash
   console.log('onhashchange: current hash=',newhash)
   if (!newhash) return
-  if (newhash == lasthash) {
-    console.log('onhashchange: ABORT, newhash same as last registered hash', lasthash)
+  if (newhash == hashState.lasthash) {
+    console.log('onhashchange: ABORT, newhash same as last registered hash', hashState.lasthash)
   }
   const parsedHash0 = new URLSearchParams(
     location.hash.substring(1) // foo=bar&baz=qux&val=val+has+spaces

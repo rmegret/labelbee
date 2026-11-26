@@ -1,0 +1,8 @@
+/*jshint esversion: 6, asi: true */
+/*
+ * State of the URL hash router (refactor slice 8 step 16e, ADR 0017), shared by the router (`onhashchange`, labelBee.js) and
+ * video/VideoControl.js, which removes `#frame=` from the hash.
+ */
+export const hashState = {
+  lasthash: "", // last hash registered by VideoControl, to tell whether the hash really changed
+};

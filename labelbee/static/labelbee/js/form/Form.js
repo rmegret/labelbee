@@ -451,7 +451,7 @@ export function updateForm(activeObject) {
     if (typeof obs.notes === "undefined") $("#notes").prop("value", "");
     else $("#notes").prop("value", obs.notes);
 
-    $("#labels").val(getLabels(obs).join(","));
+    $("#labels").val(Labels.toArray(obs.labels).join(","));
 
     for (var labelItem of labelButtonsArray) {
       updateButtonsForLabel(obs, labelItem.label);

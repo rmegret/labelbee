@@ -15,7 +15,7 @@ import { logging } from "../core/Notifier.js";
 import { selection } from "../annotation/SelectionModelBridge.js";
 import { printMessage } from "../core/Alerts.js";
 
-// `lasthash` (page global, shared with labelBee.js:onhashchange) is created by labelBee.js, which runs first
+import { hashState } from "../core/HashState.js";
 
 //import {VideoFrame} from "extern/VideoFrame.js";
 //var LRUCache = require("extern/lru_cache-master/index").LRUCache
@@ -515,7 +515,7 @@ VideoControl.prototype.onFrameChanged = function (event) {
         removeEventListener("hashchange", onhashchange);
         console.log('videoControl.onFrameChanged: remove hash #frame=xxx due to frame change')
         parsedHash.delete("frame")
-        lasthash = String(parsedHash) // Save to check manually when hash really changed
+        hashState.lasthash = String(parsedHash) // Save to check manually when hash really changed
         location.hash = parsedHash
         addEventListener("hashchange", onhashchange);
       }
