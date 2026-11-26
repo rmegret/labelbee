@@ -49,22 +49,12 @@ import {
 } from './labelBee.js';
 import { newRectForCurrentTag } from './overlay/Mouse.js';
 import './overlay/Drawing.js';
-import {
-  labelForm,
-} from './form/Form.js';
-import {
-  swapID_callback,
-  deleteSelected,
-  undoAction,
-  modifyCurrentObsSpan,
-} from './SelectionControl.js';
-import {
-} from './chrono/ChronoControlInteraction.js';
+import { labelForm } from './form/Form.js';
+import { swapID_callback, deleteSelected, undoAction, modifyCurrentObsSpan } from './SelectionControl.js';
+import './chrono/ChronoControlInteraction.js';
 import './chrono/Chrono.js';
-import {
-} from './chrono/ChronoControls.js';
-import {
-} from './chrono/ChronoData.js';
+import './chrono/ChronoControls.js';
+import './chrono/ChronoData.js';
 import { DEBUG_MODULES } from './debugModules.js'; // last: keeps the evaluation order above
 
 // Installs the given functions on window under their own names, for the classic scripts and the inline handlers of the page.
@@ -100,11 +90,6 @@ install(LoadFromServer, [
 ]);
 install(SaveToServer, ["eventsToServer"]); // template button
 
-// overlay/Drawing.js
-installGlobals({
-  newRectForCurrentTag,
-});
-
 // The page layout (layout/): patches and widgets that only touch the DOM, started once (they were classic scripts whose own
 // `$(function)` did the same). `initTouchResize` patches jQuery UI before any `.resizable()` (made by `init()` on window.onload).
 initTouchResize();
@@ -117,30 +102,20 @@ $(function () {
   initVideoSettings();
 });
 
-// The entry (labelBee.js): `init` is called by `window.onload` of the page, the others by inline handlers.
+// The entry (labelBee.js): `init` is called by `window.onload` of the page, `toggleFullScreen` by an inline handler.
 installGlobals({
-  init, toggleFullScreen, onKeyDown_IDEdit, onKeyDown_NewIDEdit,
+  init, toggleFullScreen,
 });
 
-// The form and the selection (Form.js, SelectionControl.js, from the former SelectionControl.js): called by the classic scripts, the
-// inline handlers of the page and the tests. The entry points of the refresh are already wrapped by `instrument` in their module.
-installGlobals({
-  labelForm,
-});
-installGlobals({
-  swapID_callback, deleteSelected, undoAction,
-  modifyCurrentObsSpan,
-});
+// The form of the selected annotation (form/Form.js): inline handlers; also read by annotation/RefreshBridge.js. The
+// chronogram's handlers are namespaces of `chrono`, which chrono/Chrono.js and labelBee.js create.
+window.labelForm = labelForm;
 
-// Inline handlers of labelbee_page.html (navigation and seek buttons)
-installGlobals({
-});
-
-// The chronogram view (chrono/Chrono.js and the modules split from it, ADR 0015 step 8d), the 38 names other files use. The singletons `chrono` and
-// `videoCacheStatus` is created on window by the module itself (labelBee.js also assigns `chrono`).
-// Inline handlers of labelbee_page.html (chronogram toggles, filters, axes)
-installGlobals({
-});
+// Inline handlers of labelbee_page.html, the "Selected" tab and the ID fields: what edits the annotations of the current frame
+window.editor = {
+  newRectForCurrentTag, deleteSelected, undo: undoAction, swapID: swapID_callback, modifySpan: modifyCurrentObsSpan,
+  onIDKey: onKeyDown_IDEdit, onNewIDKey: onKeyDown_NewIDEdit,
+};
 
 // Console only, off until called: `debug_modules()` returns every module of the page, by file name. It installs nothing;
 // page code and tests must not use it (they import the module).

@@ -10,6 +10,7 @@
 import { ROIChanged, excludeRectsChanged } from "./ChronoData.js"
 import { getObsHandle } from "../annotation/Model.js"
 import { autoCentering } from "../overlay/Mouse.js"
+import { deleteSelected } from "../SelectionControl.js"
 import { refreshChronogram, updateChrono, updateChronoXDomainFromVideo, validVisibleTagIdsDomain } from "./ChronoRender.js"
 import { setRestrictID } from "./ChronoControls.js"
 import { logging } from "../core/Notifier.js"

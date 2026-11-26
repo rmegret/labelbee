@@ -9,6 +9,7 @@ import { instrument } from "../core/RefreshInstrumentBridge.js";
 import { has as hasLabel } from "../annotation/Labels.js";
 import * as Labels from "../annotation/Labels.js";
 import { getCurrentTag } from "../SelectionControl.js";
+import { newRectForCurrentTag } from "../overlay/Mouse.js";
 import { rotatedRectGeometry, tagAngle } from "../overlay/Drawing.js";
 import { storeUnit } from "../commands/EditActions.js";
 import { updateChronoSelection } from "../chrono/ChronoRender.js";

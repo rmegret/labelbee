@@ -52,11 +52,11 @@ def test_f1_extend_the_span_of_the_selected_observation(ui, sample_dir):
     ui.click_box("1")
     start = ui.mod("chrono/ChronoState.js", "M.chronoState.flatTracksAll.find(t => t.obs.frame === 0 && String(t.obs.ID) === '1').span")
     assert "span" not in ui.tracks()["0"]["1"]                       # nothing stored until the first edit
-    ui.page.click("button[onclick=\"modifyCurrentObsSpan('extendright')\"]")
+    ui.page.click("button[onclick=\"editor.modifySpan('extendright')\"]")
     assert ui.tracks()["0"]["1"]["span"] == {"f1": start["f1"], "f2": start["f2"] + 10}
-    ui.page.click("button[onclick=\"modifyCurrentObsSpan('extendleft')\"]")     # clamped at frame 0
+    ui.page.click("button[onclick=\"editor.modifySpan('extendleft')\"]")     # clamped at frame 0
     assert ui.tracks()["0"]["1"]["span"] == {"f1": 0, "f2": start["f2"] + 10}
-    ui.page.click("button[onclick=\"modifyCurrentObsSpan('restrictright')\"]")
+    ui.page.click("button[onclick=\"editor.modifySpan('restrictright')\"]")
     assert ui.tracks()["0"]["1"]["span"]["f2"] == start["f2"]
 
 
@@ -65,7 +65,7 @@ def test_f2_pick_frame_sets_the_span_start_and_end(ui, sample_dir):
     load(ui, sample_dir / "events_v2.json")
     show_tabs(ui, "#showSelected", "#showPickFrame")
     ui.click_box("1")
-    ui.page.click("button[onclick=\"modifyCurrentObsSpan('setspan')\"]")
+    ui.page.click("button[onclick=\"editor.modifySpan('setspan')\"]")
     ui.page.wait_for_selector("#pickframediv button:has-text('Set End')")
     assert ui.js("overlay.interaction.mode") == "pick-frame"
     ui.goto_frame(7)
@@ -85,7 +85,7 @@ def test_f2a_pick_frame_show_timeline_draws_the_frames_around_the_current_one(ui
     assert ui.js("Object.keys(overlay.modes).sort().join()") == "edit-visit,pick-frame"
     show_tabs(ui, "#showSelected", "#showPickFrame")
     ui.click_box("1")
-    ui.page.click("button[onclick=\"modifyCurrentObsSpan('setspan')\"]")
+    ui.page.click("button[onclick=\"editor.modifySpan('setspan')\"]")
     ui.page.wait_for_selector("#pickframediv button:has-text('Show Timeline')")
     ui.page.click("#pickframediv button:has-text('Show Timeline')")
     ui.wait_js("document.querySelectorAll('#pick-frame-timeline div.timeline').length == 7")  # timelineMaxDelta 3
@@ -100,7 +100,7 @@ def test_f2b_pick_frame_default_span_is_written_at_entry_not_by_a_refresh(ui, sa
     show_tabs(ui, "#showSelected", "#showPickFrame")
     ui.click_box("1")
     assert "span" not in ui.tracks()["0"]["1"]
-    ui.page.click("button[onclick=\"modifyCurrentObsSpan('setspan')\"]")
+    ui.page.click("button[onclick=\"editor.modifySpan('setspan')\"]")
     ui.page.wait_for_selector("#pickframediv button:has-text('Set End')")
     assert ui.tracks()["0"]["1"]["span"] == {"f1": 0, "f2": 0}
     ui.js("(() => { window.__n = 0; events.subscribe(() => { window.__n++ }); overlay.hardRefresh(); return 0 })()")
@@ -252,7 +252,7 @@ def test_f9_pick_flower_sets_the_visit_of_the_observation(ui):
     # finding F8 (browser README): the page's VideoCache never answers here, so the frame crop is stubbed with a 1x1 image
     ui.js("videoControl.videoCache.getFrameCropDataURL = async () => 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='")
     ui.click_box("1")
-    ui.page.click("button[onclick=\"modifyCurrentObsSpan('setspan')\"]")
+    ui.page.click("button[onclick=\"editor.modifySpan('setspan')\"]")
     ui.page.wait_for_selector("#pickframediv button:has-text('Pick Flower')")
     ui.page.click("#pickframediv button:has-text('Pick Flower')")
     ui.page.wait_for_selector("#pickflowerdiv canvas")
