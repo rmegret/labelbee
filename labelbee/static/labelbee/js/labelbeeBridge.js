@@ -50,12 +50,7 @@ import {
 import { newRectForCurrentTag } from './overlay/Mouse.js';
 import './overlay/Drawing.js';
 import {
-  onSelectIDChanged,
   labelForm,
-  onLabelToggled,
-  updateAnnotationStatistics,
-  onClickResetAngle,
-  onClickAngleFromTag,
 } from './form/Form.js';
 import {
   swapID_callback,
@@ -130,9 +125,7 @@ installGlobals({
 // The form and the selection (Form.js, SelectionControl.js, from the former SelectionControl.js): called by the classic scripts, the
 // inline handlers of the page and the tests. The entry points of the refresh are already wrapped by `instrument` in their module.
 installGlobals({
-  onSelectIDChanged, labelForm,
-  onLabelToggled, updateAnnotationStatistics,
-  onClickResetAngle, onClickAngleFromTag,
+  labelForm,
 });
 installGlobals({
   swapID_callback, deleteSelected, undoAction,

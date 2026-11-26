@@ -300,7 +300,7 @@ def test_j10b_reset_angle_writes_the_angle_alone(ui, sample_dir):
     ui.drag(handle, {"x": c["x"] + 80, "y": c["y"]})
     rotated = ui.tracks()["5"]["1"]
     assert rotated["angle"] != 0
-    ui.js("onClickResetAngle()")
+    ui.js("labelForm.resetAngle()")
     after = ui.tracks()["5"]["1"]
     assert after["angle"] == 0
     assert {k: v for k, v in after.items() if k != "angle"} == {k: v for k, v in rotated.items() if k != "angle"}
@@ -319,7 +319,7 @@ def test_j10c_angle_from_tag_writes_the_angle_of_the_tag_alone(ui, sample_dir):
     before = select_at(ui, 0, "1")
     expected = ui.mods({"D": "overlay/Drawing.js", "S": "SelectionControl.js"}, "D.tagAngle(S.getCurrentTag())")
     assert expected is not None and expected != before["angle"]
-    ui.js("onClickAngleFromTag()")
+    ui.js("labelForm.angleFromTag()")
     after = ui.tracks()["0"]["1"]
     assert abs(after["angle"] - expected) < 1e-6
     assert {k: v for k, v in after.items() if k not in ("angle", "tag")} == {k: v for k, v in before.items() if k not in ("angle", "tag")}

@@ -388,7 +388,7 @@
                   <div class="block-header small">Selected</div>
                   
                   <span class="block-content">
-                    <input type="text" value="" size="6" id="selectID" onchange="onSelectIDChanged(event)"
+                    <input type="text" value="" size="6" id="selectID" onchange="labelForm.onSelectID(event)"
                       class="small btn-green-border">
 
                     <button id="prevIDButton" onclick="chrono.nav.gotoPrevID()" type="button"
@@ -750,7 +750,7 @@
                       <br>
                       <small style="color:blue">newID<input type="text" size="6" value="" id="newid"
                           onkeypress="onKeyDown_NewIDEdit(event)""></input></small>
-                        <button onclick=" onLabelToggled(event)" type="button"
+                        <button onclick=" labelForm.onLabelToggled(event)" type="button"
                           class="btn btn-green-toggle btn-sm labeltoggle wrongid" thelabel="wrongid"
                           title="Toogle WrongID label: when a tag is detected but decoded with an incorrect ID">wrongID
                         <span class="glyphicon glyphicon-remove small blue"></span></button>
@@ -764,33 +764,33 @@
                     <label>Labels</label>
                     <div>
                       <div id="labeltoggle-panel">
-                        <button onclick="onLabelToggled(event)" type="button"
+                        <button onclick="labelForm.onLabelToggled(event)" type="button"
                           class="btn btn-green-toggle btn-xs labeltoggle fanning" thelabel="fanning"
                           title="Toogle label">fanning</button>
-                        <button onclick="onLabelToggled(event)" type="button"
+                        <button onclick="labelForm.onLabelToggled(event)" type="button"
                           class="btn btn-green-toggle btn-xs labeltoggle pollen" thelabel="pollen"
                           title="Toogle label">pollen <span class="glyphicon glyphicon-pollen small"></span></button>
                         <br>
-                        <button onclick="onLabelToggled(event)" type="button"
+                        <button onclick="labelForm.onLabelToggled(event)" type="button"
                           class="btn btn-green-toggle btn-xs labeltoggle entering" thelabel="entering"
                           title="Toogle label">entering <span class="glyphicon glyphicon-arrow-up small"
                             style="color:magenta"></span></button>
-                        <button onclick="onLabelToggled(event)" type="button"
+                        <button onclick="labelForm.onLabelToggled(event)" type="button"
                           class="btn btn-green-toggle btn-xs labeltoggle leaving" thelabel="leaving"
                           title="Toogle label">leaving <span class="glyphicon glyphicon-arrow-down small"
                             style="color:green"></span></button>
                         <br>
-                        <button onclick="onLabelToggled(event)" type="button"
+                        <button onclick="labelForm.onLabelToggled(event)" type="button"
                           class="btn btn-green-toggle btn-xs labeltoggle walking" thelabel="walking"
                           title="Toogle label">walking <span class="glyphicon glyphicon-repeat small"></span></button>
-                        <button onclick="onLabelToggled(event)" type="button"
+                        <button onclick="labelForm.onLabelToggled(event)" type="button"
                           class="btn btn-green-toggle btn-xs labeltoggle expulsed" thelabel="expulsed"
                           title="Toogle label Expulsed: when a bee is rejected/expelled from the colony">expulsed</button>
                         <br>
-                        <button onclick="onLabelToggled(event)" type="button"
+                        <button onclick="labelForm.onLabelToggled(event)" type="button"
                           class="btn btn-green-toggle btn-xs labeltoggle expulsing" thelabel="expulsing"
                           title="Toogle label Expulsion: when a bee is rejecting/expelling another individual from the colony">expulsing</button>
-                        <button onclick="onLabelToggled(event)" type="button"
+                        <button onclick="labelForm.onLabelToggled(event)" type="button"
                           class="btn btn-green-toggle btn-xs labeltoggle falsealarm" thelabel="falsealarm"
                           title="Toogle FalseAlarm label: when a tag detection is not a tag">falsealarm <span
                             class="glyphicon glyphicon-remove small red"></span></button>
@@ -827,10 +827,10 @@
                         class="guiAngle-disableAngle btn btn-pink-toggle btn-xs"
                         title="Does not allow event to have angle by default">
                       <br>
-                      <button value="Reset to 0" onclick="onClickResetAngle()" type="button"
+                      <button value="Reset to 0" onclick="labelForm.resetAngle()" type="button"
                         class="btn btn-default btn-xs" title="Reset event angle to 0">Reset angle to 0</button>
                       <br>
-                      <button value="Set from tag" onclick="onClickAngleFromTag()" type="button"
+                      <button value="Set from tag" onclick="labelForm.angleFromTag()" type="button"
                         class="btn btn-default btn-xs" title="Set Event angle from associated tag">Angle from tag</button>
                     </div>
                   </div>
@@ -885,7 +885,7 @@
                       <p>Selected event:</p>
                       <div id="event-tree" class="event-tree">No event selected</div>
 
-                      <input onclick="updateAnnotationStatistics();" type="button" value="Update Statistics"
+                      <input onclick="labelForm.updateStatistics();" type="button" value="Update Statistics"
                       class="btn btn-s" title="Update Annotation Statistics">
                       
                       <div id="annotation-statistics">

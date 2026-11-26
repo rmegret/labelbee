@@ -104,7 +104,7 @@ export function hardRefreshLabelTogglePanel() {
     }
 
     let button = $(
-      '<button onclick="onLabelToggled(event)" type="button" class="btn btn-green-toggle btn-xs labeltoggle"/>'
+      '<button onclick="labelForm.onLabelToggled(event)" type="button" class="btn btn-green-toggle btn-xs labeltoggle"/>'
     )
       .html(content)
       .attr("thelabel", item.label)
@@ -398,8 +398,11 @@ export function updateEventTree(obs) {
 /* Update form rectangle data from activeObject */
 /** The form of the page, for the layers that must not import it: the page global `labelForm` (installed by the bridge).
  * Not `form`: in an inline handler that name is the `.form` of the element. */
-export const labelForm = {
+export const labelForm = {             // the form of the selected annotation, as the data layer and the inline handlers reach it
   update: (activeObject) => updateForm(activeObject),
+  onSelectID: onSelectIDChanged, onLabelToggled,
+  updateStatistics: updateAnnotationStatistics,
+  resetAngle: onClickResetAngle, angleFromTag: onClickAngleFromTag,
 };
 
 /* CAUTION: use updateForm(null) for empty form */
