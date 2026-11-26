@@ -189,8 +189,8 @@ installGlobals({
   onClickExcludeRectDelete, onClickExcludeRectNext, onClickExcludeRectParams,
 });
 
-// The chronogram view (chrono/Chrono.js and the modules split from it, ADR 0015 step 8d), the 38 names other files use. The singletons `chrono`, `chronoDragControl`,
-// `videoKeyframes` and `videoCacheStatus` are created on window by the module itself (labelBee.js also assigns `chrono`).
+// The chronogram view (chrono/Chrono.js and the modules split from it, ADR 0015 step 8d), the 38 names other files use. The singletons `chrono` and
+// `videoCacheStatus` is created on window by the module itself (labelBee.js also assigns `chrono`).
 // Inline handlers of labelbee_page.html (chronogram toggles, filters, axes)
 installGlobals({
   onToggleButton_showPartsOnChrono, onToggleButton_showIndividualEvents, onToggleButton_showSpans,

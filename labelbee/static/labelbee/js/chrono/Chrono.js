@@ -23,8 +23,6 @@ import { chronoState } from "./ChronoState.js"
 // Page globals: assigned here (and `chrono` by labelBee.js), read by the other files and the page. Created on window
 // so that the bare names resolve inside this module.
 window.chrono = undefined
-window.chronoDragControl = undefined // instance of ChronoDragControl.DragControl (ADR 0011)
-window.videoKeyframes = undefined // instance of VideoKeyframes.VideoKeyframes, keyframes of the video from its packets sidecar (ADR 0014)
 window.videoCacheStatus = undefined // instance of VideoCacheStatus.VideoCacheStatus (ADR 0012)
 export class Chronogram {
   // What the other layers ask of the chronogram: they reach it through the page's `chrono`, with no import of the view
@@ -316,8 +314,8 @@ function initChrono() {
 
   // Drag modes of the chronogram (ADR 0011)
   {
-    if (chronoDragControl) chronoDragControl.destroy();
-    chronoDragControl = new ChronoDragControl.DragControl(
+    if (chrono.dragControl) chrono.dragControl.destroy();
+    chrono.dragControl = new ChronoDragControl.DragControl(
       chrono.axes.dragTarget,
       [new ChronoDragControl.PanMode(), new ChronoDragControl.IgnoreMode(), new ChronoDragControl.PreviewMode()],
       { initial: "pan" }
@@ -336,11 +334,11 @@ function initChrono() {
 
   // Keyframes of the video, from <video>.packets.csv when it exists (ADR 0014); "Preview Keyframes Only" in the Drag menu
   {
-    videoKeyframes = new VideoKeyframes();
+    chrono.keyframes = new VideoKeyframes();
     function loadKeyframes() {
       var url = videoControl.video.src;
       if (!url) return;
-      videoKeyframes.load(url).then(syncKeyframesOption);
+      chrono.keyframes.load(url).then(syncKeyframesOption);
       syncKeyframesOption(); // keyframes of the previous video are gone
     }
     $(videoControl).off("video:loaded.keyframes").on("video:loaded.keyframes", loadKeyframes);
@@ -349,7 +347,7 @@ function initChrono() {
   // Checkbox enabled only when the video has keyframes; the hover snaps to them while it is checked
   function syncKeyframesOption() {
     var $box = $("#chrono-drag-keyframes");
-    var available = !!videoKeyframes && videoKeyframes.available;
+    var available = !!chrono.keyframes && chrono.keyframes.available;
     $box.prop("disabled", !available);
     if (!available) $box.prop("checked", false);
     $("#chrono-drag-keyframes-label").attr("title", available
@@ -357,7 +355,7 @@ function initChrono() {
       : "No <video>.packets.csv next to the video: keyframes unknown");
     videoControl.hover.snap = available && $box.prop("checked")
       ? function (frame) {
-          return videoKeyframes.nearest(frame + getVideoInfo().frameoffset) - getVideoInfo().frameoffset;
+          return chrono.keyframes.nearest(frame + getVideoInfo().frameoffset) - getVideoInfo().frameoffset;
         }
       : null;
   }
@@ -377,13 +375,13 @@ function initChrono() {
       $menu.css({ left: left, top: top });
     }
     function sync() {
-      $menu.find("input[value=" + chronoDragControl.mode + "]").prop("checked", true);
-      $button.attr("title", "Drag on the chronogram: " + chronoDragControl.current.label);
+      $menu.find("input[value=" + chrono.dragControl.mode + "]").prop("checked", true);
+      $button.attr("title", "Drag on the chronogram: " + chrono.dragControl.current.label);
     }
-    chronoDragControl.onChange(sync);
+    chrono.dragControl.onChange(sync);
     sync();
     $menu.off("change.drag").on("change.drag", "input[name=chronoDrag]", function () {
-      chronoDragControl.setMode(this.value);
+      chrono.dragControl.setMode(this.value);
       $menu.hide();
     });
     $button.off("click.drag").on("click.drag", function (e) {

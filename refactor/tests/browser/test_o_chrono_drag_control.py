@@ -14,7 +14,7 @@ def _start(ui, sample_dir):
     ui.open()
     ui.load_events(sample_dir / "events_v2.json")
     ui.wait_tracks()
-    ui.page.wait_for_function("typeof chronoDragControl !== 'undefined' && chronoDragControl !== null")
+    ui.page.wait_for_function("!!(window.chrono && chrono.dragControl)")
     ui.js(COUNT)
 
 
@@ -44,9 +44,9 @@ def _ptr(ui, type_, pid, x, y, kind="touch"):
 def test_o1_instance_is_created_from_the_imported_namespace(ui, sample_dir):
     _start(ui, sample_dir)
     assert ui.mod("chrono/ChronoDragControl.js", "typeof M.DragControl") == "function"
-    assert ui.js("chronoDragControl.mode") == "pan"
-    assert ui.js("Object.keys(chronoDragControl.modes).sort()") == ["ignore", "pan", "preview"]
-    assert ui.js("chronoDragControl.target === chrono.axes.dragTarget") is True
+    assert ui.js("chrono.dragControl.mode") == "pan"
+    assert ui.js("Object.keys(chrono.dragControl.modes).sort()") == ["ignore", "pan", "preview"]
+    assert ui.js("chrono.dragControl.target === chrono.axes.dragTarget") is True
 
 
 def test_o2_target_hit_inside_and_outside_the_plot(ui, sample_dir):
@@ -82,7 +82,7 @@ def test_o4_pan_mode_drag_pans_and_does_not_preview(ui, sample_dir):
 
 def test_o5_preview_mode_drag_previews_and_does_not_pan_nor_click(ui, sample_dir):
     _start(ui, sample_dir)
-    ui.js("chronoDragControl.setMode('preview')")
+    ui.js("chrono.dragControl.setMode('preview')")
     ui.js("chrono.axes.zoom.scaleBy(chrono.axes.chronoGroup, 4)")
     before = ui.js(DOMAIN)
     _drag(ui)
@@ -94,7 +94,7 @@ def test_o5_preview_mode_drag_previews_and_does_not_pan_nor_click(ui, sample_dir
 
 def test_o6_preview_mode_plain_click_seeks_without_preview(ui, sample_dir):
     _start(ui, sample_dir)
-    ui.js("chronoDragControl.setMode('preview')")
+    ui.js("chrono.dragControl.setMode('preview')")
     x, y = _pt(ui)
     ui.page.mouse.click(x, y)
     assert ui.js("window.__pv") == {"move": 0, "end": 0, "click": 1}
@@ -103,7 +103,7 @@ def test_o6_preview_mode_plain_click_seeks_without_preview(ui, sample_dir):
 @pytest.mark.parametrize("mode", ["pan", "ignore", "preview"])
 def test_o7_ctrl_hover_previews_in_every_mode_and_release_ends_it(ui, sample_dir, mode):
     _start(ui, sample_dir)
-    ui.js(f"chronoDragControl.setMode('{mode}')")
+    ui.js(f"chrono.dragControl.setMode('{mode}')")
     x, y = _pt(ui)
     ui.page.mouse.move(x, y)
     ui.page.mouse.move(x + 10, y)                                   # no Ctrl: nothing
@@ -117,7 +117,7 @@ def test_o7_ctrl_hover_previews_in_every_mode_and_release_ends_it(ui, sample_dir
 
 def test_o8_touch_drag_previews_and_a_second_finger_ends_it(ui, sample_dir):
     _start(ui, sample_dir)
-    ui.js("chronoDragControl.setMode('preview')")
+    ui.js("chrono.dragControl.setMode('preview')")
     x, y = _pt(ui)
     _ptr(ui, "pointerdown", 1, x, y)
     _ptr(ui, "pointermove", 1, x + 20, y)
@@ -134,7 +134,7 @@ def test_o8_touch_drag_previews_and_a_second_finger_ends_it(ui, sample_dir):
 
 def test_o9_ignore_mode_drag_does_nothing_but_click_still_seeks(ui, sample_dir):
     _start(ui, sample_dir)
-    ui.js("chronoDragControl.setMode('ignore')")
+    ui.js("chrono.dragControl.setMode('ignore')")
     ui.js("chrono.axes.zoom.scaleBy(chrono.axes.chronoGroup, 4)")
     before = ui.js(DOMAIN)
     _drag(ui)
@@ -147,15 +147,15 @@ def test_o9_ignore_mode_drag_does_nothing_but_click_still_seeks(ui, sample_dir):
 
 def test_o10_switching_mode_during_a_preview_ends_it_and_leaves_no_listener(ui, sample_dir):
     _start(ui, sample_dir)
-    ui.js("chronoDragControl.setMode('preview')")
+    ui.js("chrono.dragControl.setMode('preview')")
     x, y = _pt(ui)
     ui.page.mouse.move(x, y)
     ui.page.mouse.down()
     ui.page.mouse.move(x + 30, y, steps=3)
     assert ui.js("window.__pv.move") >= 1
-    ui.js("chronoDragControl.setMode('pan')")                       # mid-drag
+    ui.js("chrono.dragControl.setMode('pan')")                       # mid-drag
     assert ui.js("window.__pv.end") == 1
-    assert ui.js("chronoDragControl.modes.preview.bag.size") == 0
+    assert ui.js("chrono.dragControl.modes.preview.bag.size") == 0
     moves = ui.js("window.__pv.move")
     ui.page.mouse.move(x + 60, y)
     ui.page.mouse.up()
@@ -194,12 +194,12 @@ def test_o11_drag_button_menu_switches_mode(ui, sample_dir):
     assert ui.page.is_visible("#chrono-drag-menu")
     assert ui.page.is_checked("#chrono-drag-menu input[value=pan]")
     ui.page.click("#chrono-drag-menu input[value=preview]")
-    assert ui.js("chronoDragControl.mode") == "preview"
+    assert ui.js("chrono.dragControl.mode") == "preview"
     assert ui.page.is_hidden("#chrono-drag-menu")
     ui.page.click("#chrono-drag-button")
     ui.page.mouse.click(5, 5)                                       # outside: closes
     assert ui.page.is_hidden("#chrono-drag-menu")
-    assert ui.js("chronoDragControl.mode") == "preview"
+    assert ui.js("chrono.dragControl.mode") == "preview"
 
 
 def test_o14_preview_mode_takes_the_touch_from_the_browser_and_gives_it_back(ui, sample_dir):
@@ -207,7 +207,7 @@ def test_o14_preview_mode_takes_the_touch_from_the_browser_and_gives_it_back(ui,
     _start(ui, sample_dir)
     get = "() => chrono.axes.chronoGroup.node().ownerSVGElement.style.touchAction"
     before = ui.js(get)
-    ui.js("chronoDragControl.setMode('preview')")
+    ui.js("chrono.dragControl.setMode('preview')")
     assert ui.js(get) == "none"
-    ui.js("chronoDragControl.setMode('pan')")
+    ui.js("chrono.dragControl.setMode('pan')")
     assert ui.js(get) == before

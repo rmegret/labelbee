@@ -12,30 +12,30 @@ def _start(ui, sample_dir, packets=PACKETS):
     ui.open()
     ui.load_events(sample_dir / "events_v2.json")
     ui.wait_tracks()
-    ui.page.wait_for_function("typeof chronoDragControl !== 'undefined' && chronoDragControl !== null"
-                              " && typeof videoKeyframes !== 'undefined' && videoKeyframes !== null")
+    ui.page.wait_for_function("!!(window.chrono && chrono.dragControl)"
+                              " && !!(window.chrono && chrono.keyframes)")
 
 
 def test_r1_keyframes_are_read_from_the_sidecar_and_enable_the_option(ui, sample_dir):
     _start(ui, sample_dir)
-    ui.page.wait_for_function("videoKeyframes.available")
-    assert ui.js("videoKeyframes.keyframes") == [0, 10, 20, 30]
+    ui.page.wait_for_function("chrono.keyframes.available")
+    assert ui.js("chrono.keyframes.keyframes") == [0, 10, 20, 30]
     assert ui.js(f"document.querySelector('{BOX}').disabled") is False
-    assert ui.js("[videoKeyframes.nearest(4), videoKeyframes.nearest(5), videoKeyframes.nearest(26), videoKeyframes.isKeyframe(20)]") == [0, 0, 30, True]
+    assert ui.js("[chrono.keyframes.nearest(4), chrono.keyframes.nearest(5), chrono.keyframes.nearest(26), chrono.keyframes.isKeyframe(20)]") == [0, 0, 30, True]
 
 
 def test_r2_no_sidecar_leaves_the_option_disabled_and_the_hover_untouched(ui, sample_dir):
     ui.page.route("**/*.packets.csv", lambda r: r.fulfill(status=404, body="nope"))
     _start(ui, sample_dir, packets=None)
     ui.page.wait_for_timeout(300)
-    assert ui.js("videoKeyframes.available") is False
+    assert ui.js("chrono.keyframes.available") is False
     assert ui.js(f"document.querySelector('{BOX}').disabled") is True
     assert ui.js("videoControl.hover.snap") is None
 
 
 def test_r3_checking_the_option_snaps_the_hover_to_the_nearest_keyframe(ui, sample_dir):
     _start(ui, sample_dir)
-    ui.page.wait_for_function("videoKeyframes.available")
+    ui.page.wait_for_function("chrono.keyframes.available")
     ui.js("document.querySelector('#chrono-drag-keyframes').click()")     # the menu is closed: toggle through the DOM
     assert ui.js("typeof videoControl.hover.snap") == "function"
     ui.js("() => { window.__snap = [3, 7, 15, 26, 39].map(f => videoControl.hover.snap(f)); }")
@@ -46,14 +46,14 @@ def test_r3_checking_the_option_snaps_the_hover_to_the_nearest_keyframe(ui, samp
 
 def test_r4_checkbox_does_not_change_the_drag_mode(ui, sample_dir):
     _start(ui, sample_dir)
-    ui.page.wait_for_function("videoKeyframes.available")
+    ui.page.wait_for_function("chrono.keyframes.available")
     ui.js("document.querySelector('#chrono-drag-keyframes').click()")
-    assert ui.js("chronoDragControl.mode") == "pan"
+    assert ui.js("chrono.dragControl.mode") == "pan"
 
 
 def test_r5_hover_on_a_non_keyframe_asks_for_the_keyframe_and_the_next_hover_in_the_interval_is_the_same_query(ui, sample_dir):
     _start(ui, sample_dir)
-    ui.page.wait_for_function("videoKeyframes.available")
+    ui.page.wait_for_function("chrono.keyframes.available")
     ui.js("document.querySelector('#chrono-drag-keyframes').click()")
     ui.js("""async () => { window.__asked = []; const vc = videoControl.videoCache;
       const orig = vc.enqueueFramePriority.bind(vc), __off = (await import(new URL('js/video/VideoInfo.js', document.baseURI).href)).getVideoInfo().frameoffset;
@@ -64,7 +64,7 @@ def test_r5_hover_on_a_non_keyframe_asks_for_the_keyframe_and_the_next_hover_in_
 
 def test_r6_menu_checkbox_clicked_with_the_mouse_keeps_the_menu_open_and_snaps(ui, sample_dir):
     _start(ui, sample_dir)
-    ui.page.wait_for_function("videoKeyframes.available")
+    ui.page.wait_for_function("chrono.keyframes.available")
     ui.js("document.getElementById('chrono-drag-button').click()")
     ui.page.wait_for_selector("#chrono-drag-menu", state="visible")
     ui.page.click("#chrono-drag-keyframes")
