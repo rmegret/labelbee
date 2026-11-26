@@ -226,13 +226,22 @@ function matrix() {
     if (i === j) s += `<text x="${x + 15}" y="${yy + 19}" text-anchor="middle" style="fill:var(--ink);font-size:10px">${nFiles(a)}f</text>`;
     else if (w) {
       const names = [...new Set(E.filter((e) => folder(e.a) === a && folder(e.b) === b).flatMap(namesOf))];
-      s += `<g><title>${a} uses ${b}: ${esc(names.join(", "))}</title><rect x="${x}" y="${yy}" width="${c - 1}" height="${c - 1}" style="fill:${rev ? "var(--red)" : "var(--ink)"};opacity:${rev ? 0.25 + 0.2 * Math.min(1, w / 5) : 0.08 + 0.3 * Math.sqrt(w / 25)}"/><text x="${x + 15}" y="${yy + 19}" text-anchor="middle" style="fill:var(--ink);font-weight:${rev ? 700 : 400}">${w}</text></g>`;
+      s += `<g class="cell" data-a="${a}" data-b="${b}"${rev ? " data-rev" : ""} tabindex="0" role="button"><title>${a} uses ${b}: ${esc(names.join(", "))}</title><rect x="${x}" y="${yy}" width="${c - 1}" height="${c - 1}" style="fill:${rev ? "var(--red)" : "var(--ink)"};opacity:${rev ? 0.25 + 0.2 * Math.min(1, w / 5) : 0.08 + 0.3 * Math.sqrt(w / 25)}"/><text x="${x + 15}" y="${yy + 19}" text-anchor="middle" style="fill:var(--ink);font-weight:${rev ? 700 : 400}">${w}</text></g>`;
     }
   }));
   const W = lx + n * c + 70, H = ly + n * c + 40;
   s += `<text x="${lx}" y="${H - 14}" style="fill:var(--dim)">row uses column. Below the diagonal (red) = reverse.</text>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Folder dependency matrix in layer order"><style>${SVG_STYLE}</style>${s}</svg>`;
 }
+
+// the lines of the box that a click on a matrix cell opens (index.html only): [using file, name, used file, through PageObjects]
+const cellDeps = {};
+for (const e of E) {
+  if (folder(e.a) === folder(e.b)) continue;
+  const list = (cellDeps[folder(e.a) + ">" + folder(e.b)] ||= []);
+  for (const [set, viaPage] of [[e.names, 0], [e.page, 1]]) for (const n of set) list.push([e.a, n, e.b, viaPage]);
+}
+for (const list of Object.values(cellDeps)) list.sort((p, q) => p[0].localeCompare(q[0]) || p[2].localeCompare(q[2]) || p[1].localeCompare(q[1]));
 
 // view 3: every cross-folder reverse edge, by cause, files only
 function reverseView(ids) {
@@ -303,6 +312,11 @@ nav a{padding:7px 14px;color:var(--mut);text-decoration:none;border-bottom:3px s
 :root[data-theme="light"] .scroll svg{--ink:#1c2430;--dim:#7a8494;--box:#f4f6f9;--line:#aab4c3;--red:#c22f2f;--bg:#fff}
 table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}td,th{border-bottom:1px solid var(--rule);padding:5px 10px;text-align:left;vertical-align:top}
 b.r{color:var(--red)}
+.cell{cursor:pointer}.cell:hover rect,.cell:focus-visible rect,.cell.open rect{stroke:var(--fg);stroke-width:2}.cell:focus{outline:none}
+#deps{position:absolute;z-index:5;box-sizing:border-box;max-width:calc(100% - 24px);width:max-content;max-height:60vh;overflow:auto;background:var(--panel);border:1px solid var(--fg);border-radius:4px;box-shadow:0 6px 24px rgba(0,0,0,.3);font:12px/1.7 ui-monospace,Menlo,Consolas,monospace}
+#deps header{position:sticky;top:0;left:0;display:flex;justify-content:space-between;gap:16px;align-items:center;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--rule);font-weight:700}
+#deps header.rev{color:var(--red)}#deps button{font:inherit;color:var(--fg);background:none;border:1px solid var(--rule);border-radius:3px;cursor:pointer}
+#deps ul{list-style:none;margin:0;padding:6px 10px}#deps li{white-space:nowrap}#deps li span{color:var(--mut)}#deps em{font-style:normal;color:var(--mut);border-bottom:1px dashed var(--mut)}
 </style>
 <h1>LabelBee module layers</h1>
 <p>${stats.files} frontend modules, ${stats.pairs} file-to-file dependencies (${stats.names} imported names). In the best layer order found,
@@ -320,7 +334,8 @@ ${fig("1-overview", "Folders that call each other heavily are merged. Gray width
 <table><tr><th>ID</th><th>Cause</th><th>Dependencies</th><th>Names</th></tr>
 ${byCause.map((c) => `<tr><td>${c.id}</td><td>${c.title}</td><td>${c.pairs}</td><td>${c.names}</td></tr>`).join("\n")}</table>
 </section>
-<section id="v-matrix">${fig("2-folder-matrix", "All folder-to-folder dependencies. The number is how many names the row uses from the column; the diagonal gives the file count.")}</section>
+<section id="v-matrix">${fig("2-folder-matrix", "All folder-to-folder dependencies. The number is how many names the row uses from the column; the diagonal gives the file count. Click a number to list its dependencies, one per line: using file, name, used file.").replace(/(<g class="cell"[^>]*>)<title>[\s\S]*?<\/title>/g, "$1")}
+<div id="deps" role="dialog" aria-label="Dependencies of the cell" hidden></div></section>
 <section id="v-reverse">
 <h2>Lay1 and Lay2: refresh mediator, panel updates</h2>${fig("3a-reverse-refresh-and-panels", "RefreshBridge, in annotation/, reaches every view. Overlay and selection code call form functions.")}
 <h2>Lay3 and Lay4: video drives its consumers, low layers reach dialogs</h2>${fig("3b-reverse-video-and-dialogs", "video/ is used by nearly everything, yet calls chrono, commands, overlay and dialogs.")}
@@ -338,6 +353,26 @@ Not visible to this scan: callbacks passed at run time, event subscriptions, han
 const names=${JSON.stringify(tabs.map((t) => t[0]))};
 function show(){const h=location.hash.slice(1),cur=names.includes(h)?h:names[0];for(const n of names){document.getElementById("v-"+n).hidden=n!==cur;document.querySelector('nav a[href="#'+n+'"]').classList.toggle("on",n===cur)}}
 addEventListener("hashchange",show);show();
+const DEPS=${JSON.stringify(cellDeps)},box=document.getElementById("deps");let open=null;
+const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n};
+function closeBox(){if(open)open.classList.remove("open");open=null;box.hidden=true}
+function openBox(cell){
+  if(open===cell)return closeBox();
+  closeBox();open=cell;cell.classList.add("open");
+  const {a,b}=cell.dataset,list=DEPS[a+">"+b],head=el("header"),close=el("button","close"),ul=el("ul");
+  head.className=cell.hasAttribute("data-rev")?"rev":"";close.type="button";close.onclick=closeBox;
+  head.append(el("div",a+" uses "+b+": "+list.length+(head.className?" (reverse)":"")),close);
+  for(const [from,name,to,viaPage] of list){const li=el("li"),n=el(viaPage?"em":"strong",name);if(viaPage)n.title="through core/PageObjects.js";li.append(from,el("span","  \u2192  "),n,el("span","  \u2192  "),to);ul.append(li)}
+  box.replaceChildren(head,ul);
+  if(list.some(d=>d[3]))ul.append(Object.assign(el("li"),{innerHTML:"<span>dashed underline: through core/PageObjects.js</span>"}));
+  box.hidden=false;box.scrollTop=0;
+  const r=cell.getBoundingClientRect(),W=document.documentElement.clientWidth;
+  box.style.left=Math.max(12,Math.min(r.left,W-box.offsetWidth-12))+scrollX+"px";
+  box.style.top=r.bottom+6+scrollY+"px";
+}
+document.addEventListener("click",e=>{const c=e.target.closest(".cell");if(c)openBox(c);else if(!box.contains(e.target))closeBox()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeBox();else if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("cell")){e.preventDefault();openBox(e.target)}});
+addEventListener("hashchange",closeBox);
 </script>`;
 write("index.html", html);
 console.log(JSON.stringify(stats, null, 1));
