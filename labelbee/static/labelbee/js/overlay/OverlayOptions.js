@@ -4,6 +4,7 @@
 // checkboxes and the tag marker. Moved as it is out of OverlayControl.js (page globals `showObs`... and `overlay.guiAngle`
 // became fields). Built by the overlay constructor, `OverlayOptions` is installed on window by labelbeeBridge.js.
 // Page globals (`videoControl`, `overlay`) are read at call time.
+import { videoControl } from '../core/PageObjects.js';
 
 function selectboxSetOptions(selectbox, options, names) {
   selectbox.find("option").remove();

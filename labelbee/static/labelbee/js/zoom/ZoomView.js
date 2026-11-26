@@ -4,6 +4,7 @@
 // step 10b, ADR 0015), moved from js/ZoomView.js. Page globals (`overlay`, `videoControl`, `events`, `refresh`, `zoomOverlay`...)
 // are read at call time; the bridge installs `initZoomView` for `init()` of labelBee.js.
 
+import { videoControl } from '../core/PageObjects.js';
 import { instrument } from "../core/RefreshInstrumentBridge.js"
 import { has as hasLabel } from "../annotation/Labels.js"
 import { deepcopy, getIdsInFocus } from "../annotation/Model.js"

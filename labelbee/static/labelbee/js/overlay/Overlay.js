@@ -5,6 +5,7 @@
 // window by labelbeeBridge.js; the other functions are module-local. Page globals (`overlay`, `chrono`, `videoControl`,
 // `selection`, `events`, `fabric`...) are read at call time.
 
+import { videoControl } from '../core/PageObjects.js';
 import { instrument } from "../core/RefreshInstrumentBridge.js"
 import {
   addDraftRect, createRect, createRectsFromTracks, findRect, rectToGeometry, refreshRectFromObs, updateRectObsGeometry,

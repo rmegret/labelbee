@@ -5,6 +5,7 @@
 // ###########################################################
 // CHRONOGRAM
 
+import { videoControl } from '../core/PageObjects.js';
 import * as ChronoDragControl from "./ChronoDragControl.js"
 import { adjustChronogramHeight, getWindow, ChronoIntervals, getChronoItemHeight, initTrackWindowSpan, initVideoSpan, previewBar, refreshChronoLayout, refreshChronogram, updatePreviewTimeMark, updateTimeMark } from "./ChronoRender.js"
 import { filters, chronoTagControls } from "./ChronoData.js"

@@ -11,6 +11,7 @@
  * at call time; they become imports when those owners move. `cacheTags` and `getTags(frame, id)` are dead
  * code: their only caller is `computeMotionDirection` (chrono/ChronoData.js), which nobody calls.
  */
+import { videoControl } from '../core/PageObjects.js';
 import { AnnotationStore } from './AnnotationStore.js';
 import { logging } from '../core/Notifier.js';
 import { getVideoInfo } from '../video/VideoInfo.js';

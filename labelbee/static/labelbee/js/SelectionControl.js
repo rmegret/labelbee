@@ -2,6 +2,7 @@
 // The selection and its actions (ES module, refactor slice 8 step 9c, ADR 0015): select, activate and deselect a bee, swap ID,
 // delete, the undo stack and the edit of the span of the current observation. Part of the former SelectionControl.js; the
 // form and the panels are in Form.js. The functions are installed on window by labelbeeBridge.js.
+import { videoControl } from './core/PageObjects.js';
 import { instrument } from "./core/RefreshInstrumentBridge.js";
 import { updateSelectionPanels } from "./form/Form.js";
 import { addRectFromObs } from "./overlay/BeeRect.js";

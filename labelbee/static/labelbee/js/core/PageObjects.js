@@ -8,9 +8,11 @@ export let fromServerDialog;          // dialogs/FromServerDialog.js
 export let labelListDialog;           // form/Form.js
 export let labelListFromServerDialog; // dialogs/LabelListFromServerDialog.js
 export let pickEventsCSVDialog;       // dialogs/EventsCSVManualFilePicker.js
+export let videoControl;              // video/VideoControl.js, built by init()
 
 const setters = {
   videoManager: (v) => { videoManager = v; },
+  videoControl: (v) => { videoControl = v; },
   fromServerDialog: (v) => { fromServerDialog = v; },
   labelListDialog: (v) => { labelListDialog = v; },
   labelListFromServerDialog: (v) => { labelListFromServerDialog = v; },

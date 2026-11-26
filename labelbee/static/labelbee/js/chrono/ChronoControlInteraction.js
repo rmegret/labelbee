@@ -7,6 +7,7 @@
  * Still read as page globals: chrono, selection, videoControl, overlay, ...
  */
 
+import { videoControl } from '../core/PageObjects.js';
 import { ROIChanged, excludeRectsChanged } from "./ChronoData.js"
 import { getObsHandle } from "../annotation/Model.js"
 import { autoCentering } from "../overlay/Mouse.js"

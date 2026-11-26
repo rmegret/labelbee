@@ -50,7 +50,7 @@ import {
 import { newRectForCurrentTag } from './overlay/Mouse.js';
 import './overlay/Drawing.js';
 import { labelForm } from './form/Form.js';
-import { observePageObjects } from './core/PageObjects.js';
+import { observePageObjects, videoControl } from './core/PageObjects.js';
 import { swapID_callback, deleteSelected, undoAction, modifyCurrentObsSpan } from './SelectionControl.js';
 import './chrono/ChronoControlInteraction.js';
 import './chrono/Chrono.js';
@@ -111,4 +111,4 @@ observePageObjects((name, value) => { window[name] = value; });
 window.debug_modules = () => DEBUG_MODULES;
 
 // Console only (`installDebugGlobals()` or `?debug_globals`): the cache of the video, `videoControl.videoCache`
-registerDebugGlobal("videoCache", () => window.videoControl.videoCache, "videoControl.videoCache");
+registerDebugGlobal("videoCache", () => videoControl.videoCache, "videoControl.videoCache");

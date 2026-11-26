@@ -1,4 +1,5 @@
 /*jshint esversion: 6, asi: true */
+import { videoControl } from '../core/PageObjects.js';
 import { has as hasLabel } from '../annotation/Labels.js'
 import * as Labels from '../annotation/Labels.js'
 import { getObsHandle, getValidIDsForFrames } from '../annotation/Model.js'

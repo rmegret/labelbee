@@ -3,6 +3,7 @@
 // video span and the track window, the refresh (`refreshChronogram`, `drawChrono`, `updateChrono`), the intervals and the
 // obs table. Part of the former ChronoControl.js. It reads `chrono`, `chronoState` and the page globals at call time.
 
+import { videoControl } from '../core/PageObjects.js';
 import { instrument } from "../core/RefreshInstrumentBridge.js"
 import { debouncer, format_HMS } from "./ChronoUtils.js"
 import { updateChronoData, updateFlatTracks, updateTagIntervals } from "./ChronoData.js"
