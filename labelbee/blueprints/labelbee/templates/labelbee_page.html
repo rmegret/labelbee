@@ -1156,7 +1156,7 @@
                       <button id="buttonShowParts" onclick="zoomOverlay.onToggleButtonShowOnVideo(event)" type="button"
                         class="btn btn-green-toggle btn-xs" title="Show/Hide parts on video canvas">Show on
                         Video</button>
-                      <button onclick="onToggleButton_showPartsOnChrono(event)" type="button"
+                      <button onclick="chrono.display.toggleParts(event)" type="button"
                         class="buttonShowPartsOnChrono btn btn-green-toggle btn-xs"
                         title="Show/Hide events with parts">Show on Chrono</button>
                     </div>
@@ -1190,7 +1190,7 @@
                 <div>
                   <div class="checkbox">
                     <label><input type="checkbox" checked="false" id="mousewheelMode"
-                        onclick="onMousewheelModeToggled()" class='btn-sm'>Zoom in Chrono needs shift+mousewheel</label>
+                        onclick="chrono.display.onMousewheelToggled()" class='btn-sm'>Zoom in Chrono needs shift+mousewheel</label>
                   </div>
 
                   <!-- #### FEATURES ####-->
@@ -1306,23 +1306,23 @@
                     <div>
                       <div class="checkbox">
                         <label><input type="checkbox" checked="true" id="showObsChrono"
-                            onclick="onChronoParametersChanged()" />Show Events</label>
+                            onclick="chrono.display.onChanged()" />Show Events</label>
                       </div>
                       <div class="checkbox">
                         <label><input type="checkbox" checked="false" class="button_showIndividualEvents"
-                            onclick="onToggleButton_showIndividualEvents(event)">Show Individual Events</label>
+                            onclick="chrono.display.toggleEvents(event)">Show Individual Events</label>
                       </div>
                       <div class="checkbox">
                         <label><input type="checkbox" checked="false" class="button_showSpans"
-                            onclick="onToggleButton_showSpans(event)">Show spans</label>
+                            onclick="chrono.display.toggleSpans(event)">Show spans</label>
                       </div>
                       <div class="checkbox">
                         <label><input type="checkbox" checked="false" class="button_showPartsOnChrono"
-                            onclick="onToggleButton_showPartsOnChrono(event)">Highlight events with parts</label>
+                            onclick="chrono.display.toggleParts(event)">Highlight events with parts</label>
                       </div>
                       <div class="checkbox">
                         <label><input type="checkbox" checked="true" id="showTagsChrono"
-                            onclick="onChronoParametersChanged()" />Show Tags</label>
+                            onclick="chrono.display.onChanged()" />Show Tags</label>
                       </div>
                       <div class="checkbox">
                         <label><input type="checkbox" id="showVideoCacheStatus"

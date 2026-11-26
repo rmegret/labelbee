@@ -67,11 +67,6 @@ import {
 } from './chrono/ChronoControlInteraction.js';
 import './chrono/Chrono.js';
 import {
-  onToggleButton_showPartsOnChrono,
-  onToggleButton_showIndividualEvents,
-  onToggleButton_showSpans,
-  onChronoParametersChanged,
-  onMousewheelModeToggled,
   restrictIDFromSelection,
   restrictIDFromWindow,
   click_restrictID,
@@ -163,8 +158,7 @@ installGlobals({
 // `videoCacheStatus` is created on window by the module itself (labelBee.js also assigns `chrono`).
 // Inline handlers of labelbee_page.html (chronogram toggles, filters, axes)
 installGlobals({
-  onToggleButton_showPartsOnChrono, onToggleButton_showIndividualEvents, onToggleButton_showSpans,
-  onChronoParametersChanged, onMousewheelModeToggled, restrictIDFromSelection, restrictIDFromWindow,
+  restrictIDFromSelection, restrictIDFromWindow,
   click_restrictID, onRestrictIDChanged, click_excludeID, onExcludeIDChanged, click_hideInvalid, click_hideFlowers,
   cleanObsoleteEventsCB,
   onTagsParametersChanged, chronoFilter,

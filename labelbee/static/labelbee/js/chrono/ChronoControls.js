@@ -278,3 +278,9 @@ export function shiftTimeDomain(factor) {
 export const chronoView = {            // chrono.view: zoom, pan and size of the chronogram
   scale: scaleTimeDomain, shift: shiftTimeDomain, focusVideo: onClickFocusVideo, adjustSize: chronoAdjust,
 }
+
+export const chronoDisplayControls = {  // chrono.display: what the chronogram draws (state: chrono.config.chronoDisplay) and the mouse wheel
+  toggleParts: onToggleButton_showPartsOnChrono, toggleEvents: onToggleButton_showIndividualEvents,
+  toggleSpans: onToggleButton_showSpans, onChanged: onChronoParametersChanged,
+  onMousewheelToggled: onMousewheelModeToggled,
+}
