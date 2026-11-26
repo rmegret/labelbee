@@ -46,6 +46,8 @@
 
   <script type="text/javascript" src="js/extern/perspective-transform/perspective-transform.js"></script>
 
+  <meta name="http-script-name" content="{{ http_script_name }}">
+
   <!-- The one ES module entry (deferred, runs after the classic scripts, before window.onload): imports the modules and
        installs the globals: `logging` (core/Notifier.js), `AnnotationStore` and `events` (the
        stored events; no data globals: Tracks, Tags, ... are console-only debug views, see annotation/DebugGlobals.js),
@@ -1668,8 +1670,6 @@
       }
     }
   })
-
-  var http_script_name_0 = '{{ http_script_name }}';
 </script>
 
 </body>

@@ -32,6 +32,7 @@ import { refresh } from "./annotation/RefreshBridge.js";
 import { selection } from "./annotation/SelectionModelBridge.js";
 import { printMessage } from "./core/Alerts.js";
 import { toggleHidden } from './layout/ShowHide.js';
+import { setScriptName } from './core/Utils.js';
 
 //var vis;
 
@@ -47,11 +48,7 @@ export function init(videoID, tagID) {
   console.log("init()", videoID, tagID)
 
   // Parameter passed through HTML Jinja template
-  if (http_script_name_0) {
-    window.http_script_name = http_script_name_0;
-  } else {
-    window.http_script_name = "/";
-  }
+  setScriptName($('meta[name=http-script-name]').attr('content') || "/");
 
   // import * from "VideoList.js";
   setPageObject("videoManager", new VideoManager());

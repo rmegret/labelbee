@@ -3,7 +3,7 @@
  * no behavior change. `url_for` and `htmlCheckmark` are installed as globals by labelbeeBridge.js for the classic
  * scripts that still call them; `pathJoin` has no caller left.
  *
- * DEBT: `url_for` reads the page's global `http_script_name` (set by `init()` in labelBee.js), at call time.
+ * `url_for` prefixes the script name of the server, given by `init()` in labelBee.js through `setScriptName`.
  */
 
 export function htmlCheckmark(flag) {
@@ -29,6 +29,11 @@ export var pathJoin = function (pathArr) {
     })
     .join("/");
 };
+
+let http_script_name;
+export function setScriptName(name) {
+  http_script_name = name;
+}
 
 export function url_for(path) {
   if (path[0] == "/") path = path.slice(1);
