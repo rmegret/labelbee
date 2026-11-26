@@ -7,6 +7,7 @@ import { identifyBeeRect, rotatedRectGeometry } from "./Drawing.js"
 import { getObsHandle, getValidIDsForFrame } from "../annotation/Model.js"
 import { logging } from "../core/Notifier.js"
 import { events } from "../annotation/AnnotationStore.js"
+import { printMessage } from "../core/Alerts.js";
 
 // #MARK # FABRICJS RECTS MANAGEMENT
 

@@ -8,6 +8,7 @@ import { selectBeeByIDandFrame } from '../SelectionControl.js'
 import { deleteEvent } from '../commands/EditActions.js'
 import { refresh } from '../annotation/RefreshBridge.js'
 import { events } from '../annotation/AnnotationStore.js'
+import { printMessage } from "../core/Alerts.js";
 
 let default_id
 

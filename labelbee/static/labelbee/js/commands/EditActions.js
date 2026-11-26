@@ -3,14 +3,12 @@
  * Moved as is from SelectionControl.js (`deleteEvent`, `storeUnit`, `submitDraft`); no behavior change. They are
  * installed as globals by labelbeeBridge.js for the classic scripts that still call them (OverlayControl.js, ZoomView.js,
  * VisitControl.js, labelBee.js, SelectionControl.js).
- *
- * DEBT: `submitDraft` calls the classic global `printMessage` (labelBee.js) at call time; it becomes an import when
- * the status widget moves.
  */
 import { AnnotationStore } from '../annotation/AnnotationStore.js';
 import { refresh } from '../annotation/RefreshBridge.js';
 import { selection } from '../annotation/SelectionModelBridge.js';
 import { deepcopy, getObsHandle, obsDoesExist } from '../annotation/Model.js';
+import { printMessage } from "../core/Alerts.js";
 
 const events = AnnotationStore.events;
 

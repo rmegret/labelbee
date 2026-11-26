@@ -13,6 +13,7 @@ import { getVideoInfo } from "../video/VideoInfo.js"
 import { logging } from "../core/Notifier.js"
 import { refresh } from "../annotation/RefreshBridge.js"
 import { selection } from "../annotation/SelectionModelBridge.js"
+import { printMessage } from "../core/Alerts.js";
 
 // #MARK # LOW-LEVEL MOUSE EVENTS
 

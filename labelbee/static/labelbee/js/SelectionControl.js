@@ -12,6 +12,7 @@ import { chronoState } from "./chrono/ChronoState.js";
 import { refresh } from "./annotation/RefreshBridge.js";
 import { selection } from "./annotation/SelectionModelBridge.js";
 import { AnnotationStore, events } from "./annotation/AnnotationStore.js";
+import { printMessage } from "./core/Alerts.js";
 
 function swapID_findAll(ID) {
     let frames = getFramesWithID([videoControl.getCurrentFrame(),-1],ID)

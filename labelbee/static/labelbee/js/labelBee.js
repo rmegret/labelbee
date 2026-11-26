@@ -4,7 +4,7 @@
 // ES module (refactor slice 8 step 12, ADR 0015): the page globals `canvas`, `canvas1`, `ctx`, `ctx2`, `vid`, `radius`, `dragging`,
 // `final_id`, `x`, `y`, `cx`, `cy`, `width`, `height` declared here had no reader (the `radius` of TimelinePicker.js is now its own).
 // Page globals (`overlay`, `videoControl`, `events`, `refresh`...) are read at call time; the ones this file builds are assigned on `window`.
-// Installed by labelbeeBridge.js (`init`, `printMessage`, `toggleFullScreen`, `onKeyDown_*`).
+// Installed by labelbeeBridge.js (`init`, `toggleFullScreen`, `onKeyDown_*`).
 
 import { initEventsNotes } from "./form/EventsNotes.js"
 import { initFileImport } from "./commands/LoadFromFile.js"
@@ -27,6 +27,7 @@ import * as WrongId from "./annotation/WrongId.js";
 import { logging } from "./core/Notifier.js";
 import { refresh } from "./annotation/RefreshBridge.js";
 import { selection } from "./annotation/SelectionModelBridge.js";
+import { printMessage } from "./core/Alerts.js";
 
 //var vis;
 
@@ -311,15 +312,6 @@ window.onhashchange = async function(event) {
 }
 
 /* MISC */
-
-export function printMessage(html, color) {
-  if (typeof color === "undefined") color = "black";
-
-  $("#alerttext").html(html);
-  $("#alerttext").css("color", color);
-
-  if (html !== "") console.log("MESSAGE: %c" + html, "color:" + color);
-}
 
 export function toggleFullScreen() {
   var main = $(".container.main")[0];

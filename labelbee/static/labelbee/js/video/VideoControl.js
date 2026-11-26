@@ -13,6 +13,7 @@ import { updateChronoXDomainFromVideo } from "../chrono/ChronoRender.js";
 import { tagsFromServer } from "../commands/LoadFromServer.js";
 import { logging } from "../core/Notifier.js";
 import { selection } from "../annotation/SelectionModelBridge.js";
+import { printMessage } from "../core/Alerts.js";
 
 // `lasthash` (page global, shared with labelBee.js:onhashchange) is created by labelBee.js, which runs first
 

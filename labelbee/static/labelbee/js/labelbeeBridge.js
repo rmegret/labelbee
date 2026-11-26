@@ -46,7 +46,7 @@ import { initFitControls } from './layout/FitControls.js';
 import { initVideoSettings } from './layout/VideoSettings.js';
 import { initPanelRows } from './layout/PanelRows.js';
 import {
-  init, printMessage, toggleFullScreen, onKeyDown_IDEdit, onKeyDown_NewIDEdit,
+  init, toggleFullScreen, onKeyDown_IDEdit, onKeyDown_NewIDEdit,
 } from './labelBee.js';
 import { newRectForCurrentTag } from './overlay/Mouse.js';
 import './overlay/Drawing.js';
@@ -171,10 +171,9 @@ $(function () {
   initVideoSettings();
 });
 
-// The entry (labelBee.js): `init` is called by `window.onload` of the page, `printMessage` by many modules
-// and by dialogs/, the others by inline handlers.
+// The entry (labelBee.js): `init` is called by `window.onload` of the page, the others by inline handlers.
 installGlobals({
-  init, printMessage, toggleFullScreen, onKeyDown_IDEdit, onKeyDown_NewIDEdit,
+  init, toggleFullScreen, onKeyDown_IDEdit, onKeyDown_NewIDEdit,
 });
 
 // The form and the selection (Form.js, SelectionControl.js, from the former SelectionControl.js): called by the classic scripts, the
