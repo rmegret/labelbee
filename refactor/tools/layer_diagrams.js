@@ -58,8 +58,9 @@ function addEdge(a, b, name, kind) {
   if (!edges.has(k)) edges.set(k, { a, b, names: new Set(), page: new Set() });
   edges.get(k)[kind].add(name);
 }
+const target = (i) => (known.has(i.to) ? i.to : path.posix.join(path.posix.dirname(i.from), i.to));
 for (const i of facts.imports) {
-  const to = known.has(i.to) ? i.to : path.posix.join(path.posix.dirname(i.from), i.to);
+  const to = target(i);
   if (LEFT_OUT.test(i.from) || LEFT_OUT.test(to)) continue;
   for (const n of i.names) {
     if (to === "core/PageObjects.js" && PAGE_OBJECTS[n]) addEdge(i.from, PAGE_OBJECTS[n], n, "page");
@@ -234,12 +235,44 @@ function matrix() {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Folder dependency matrix in layer order"><style>${SVG_STYLE}</style>${s}</svg>`;
 }
 
-// the lines of the box that a click on a matrix cell opens (index.html only): [using file, name, used file, through PageObjects]
+// the local names under which the file of an edge imports a name of that edge
+function localsOf(e, name, viaPage) {
+  const from = viaPage ? "core/PageObjects.js" : e.b;
+  return facts.imports.filter((i) => i.from === e.a && target(i) === from).flatMap((i) => i.locals.filter((_, k) => i.names[k] === name));
+}
+
+// who uses a name in a file: [[calling function, its line, [[mode, expression, [lines]]]]], in file order
+function usesOf(file, locals) {
+  const callers = new Map();
+  for (const u of facts.units) {
+    if (u.file !== file) continue;
+    for (const local of locals) for (const [line, mode, chain, inner, keys] of (Object.hasOwn(u.refs, local) ? u.refs[local].sites : [])) {
+      const own = u.kind === "toplevel" ? "top-level code" : u.kind === "var" ? (u.names && u.names.length > 1 ? "{ " + u.names.join(", ") + " }" : u.name) + " (top-level value)" : u.kind === "class" ? "class " + u.name : u.name + "()";
+      const who = [own, ...inner].join(" \u203a ");
+      if (!callers.has(who)) callers.set(who, { line: u.line, accesses: new Map() });
+      const parts = chain ? chain.split(".") : [];
+      const expr = local + parts.map((p) => (p === "[]" ? "[\u2026]" : "." + p)).join("") + (mode === "call" ? "()" : "") + (keys ? " \u2192 unpacks { " + keys.join(", ") + " }" : "");
+      const key = mode + " " + expr, acc = callers.get(who).accesses;
+      if (!acc.has(key)) acc.set(key, { mode, expr, lines: new Set() });
+      acc.get(key).lines.add(line);
+    }
+  }
+  const first = (a) => Math.min(...a[2]);
+  return [...callers].map(([who, c]) => [who, c.line, [...c.accesses.values()].map((a) => [a.mode, a.expr, [...a.lines].sort((x, y) => x - y)]).sort((a, b) => first(a) - first(b))])
+    .sort((a, b) => first(a[2][0]) - first(b[2][0]));
+}
+
+// the lines of the box that a click on a matrix cell opens, and of the details under the matrix (index.html only):
+// [using file, name, used file, through PageObjects, uses]
 const cellDeps = {};
 for (const e of E) {
   if (folder(e.a) === folder(e.b)) continue;
   const list = (cellDeps[folder(e.a) + ">" + folder(e.b)] ||= []);
-  for (const [set, viaPage] of [[e.names, 0], [e.page, 1]]) for (const n of set) list.push([e.a, n, e.b, viaPage]);
+  for (const [set, viaPage] of [[e.names, 0], [e.page, 1]]) for (const n of set) {
+    const locals = localsOf(e, n, viaPage);
+    // a whole-module import is shown under its local name, not as "*"
+    list.push([e.a, n === "*" ? "* as " + locals.join(", ") : n, e.b, viaPage, usesOf(e.a, locals)]);
+  }
 }
 for (const list of Object.values(cellDeps)) list.sort((p, q) => p[0].localeCompare(q[0]) || p[2].localeCompare(q[2]) || p[1].localeCompare(q[1]));
 
@@ -315,8 +348,21 @@ b.r{color:var(--red)}
 .cell{cursor:pointer}.cell:hover rect,.cell:focus-visible rect,.cell.open rect{stroke:var(--fg);stroke-width:2}.cell:focus{outline:none}
 #deps{position:absolute;z-index:5;box-sizing:border-box;max-width:calc(100% - 24px);width:max-content;max-height:60vh;overflow:auto;background:var(--panel);border:1px solid var(--fg);border-radius:4px;box-shadow:0 6px 24px rgba(0,0,0,.3);font:12px/1.7 ui-monospace,Menlo,Consolas,monospace}
 #deps header{position:sticky;top:0;left:0;display:flex;justify-content:space-between;gap:16px;align-items:center;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--rule);font-weight:700}
-#deps header.rev{color:var(--red)}#deps button{font:inherit;color:var(--fg);background:none;border:1px solid var(--rule);border-radius:3px;cursor:pointer}
+#deps header.rev{color:var(--red)}#deps header span{display:flex;gap:6px}#deps button,#details button{font:inherit;color:var(--fg);background:none;border:1px solid var(--rule);border-radius:3px;cursor:pointer}
 #deps ul{list-style:none;margin:0;padding:6px 10px}#deps li{white-space:nowrap}#deps li span{color:var(--mut)}#deps em{font-style:normal;color:var(--mut);border-bottom:1px dashed var(--mut)}
+#details{margin:0 0 30px;scroll-margin-top:12px}#details>header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between;border-bottom:2px solid var(--fg);padding-bottom:6px}
+#details h2{margin:0}#details h2.rev{color:var(--red)}#details>header span{display:flex;gap:6px;font:12px ui-monospace,Menlo,Consolas,monospace}#details button{padding:3px 8px}
+#details h3{font:700 13px ui-monospace,Menlo,Consolas,monospace;margin:18px 0 6px;overflow-wrap:anywhere}#details h3 span,#details summary span{font-weight:400;color:var(--mut)}
+details.dep{border:1px solid var(--rule);border-radius:4px;margin:0 0 6px 14px}
+details.dep summary{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;padding:6px 10px;cursor:pointer;background:var(--panel);font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+details.dep summary::before{content:"\\25B8";color:var(--mut)}details.dep[open] summary::before{content:"\\25BE"}details.dep summary::-webkit-details-marker{display:none}
+details.dep summary .count{margin-left:auto;font-size:12px}
+details.dep summary .members{order:1;flex-basis:100%;padding-left:20px;font-size:12px;color:var(--fg)}details.dep[open] summary .members{display:none}
+.fn{margin:8px 10px 10px 14px;border-left:2px solid var(--rule);padding-left:12px}.fn>div{font:700 13px/1.6 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}.fn>div span,.none{font-weight:400;color:var(--mut);font-size:12px}.none{margin:8px 14px}
+.fn ul{list-style:none;margin:2px 0 0;padding:0}.fn li{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,max-content);gap:0 10px;align-items:baseline;padding:2px 0;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+.fn li code{font:inherit;overflow-wrap:anywhere}.fn li small{color:var(--mut);font-size:11.5px;text-align:right;max-width:22ch}
+.kind{font-size:10.5px;text-align:center;border:1px solid var(--rule);border-radius:3px;color:var(--mut)}.kind.call{background:var(--fg);border-color:var(--fg);color:var(--bg)}.kind.write{border-color:var(--fg);color:var(--fg);font-weight:700}
+@media (max-width:560px){details.dep{margin-left:0}.fn{margin-left:4px;padding-left:8px}.fn li{grid-template-columns:44px minmax(0,1fr)}.fn li small{grid-column:2;text-align:left;max-width:none}}
 </style>
 <h1>LabelBee module layers</h1>
 <p>${stats.files} frontend modules, ${stats.pairs} file-to-file dependencies (${stats.names} imported names). In the best layer order found,
@@ -334,8 +380,8 @@ ${fig("1-overview", "Folders that call each other heavily are merged. Gray width
 <table><tr><th>ID</th><th>Cause</th><th>Dependencies</th><th>Names</th></tr>
 ${byCause.map((c) => `<tr><td>${c.id}</td><td>${c.title}</td><td>${c.pairs}</td><td>${c.names}</td></tr>`).join("\n")}</table>
 </section>
-<section id="v-matrix">${fig("2-folder-matrix", "All folder-to-folder dependencies. The number is how many names the row uses from the column; the diagonal gives the file count. Click a number to list its dependencies, one per line: using file, name, used file.").replace(/(<g class="cell"[^>]*>)<title>[\s\S]*?<\/title>/g, "$1")}
-<div id="deps" role="dialog" aria-label="Dependencies of the cell" hidden></div></section>
+<section id="v-matrix">${fig("2-folder-matrix", "All folder-to-folder dependencies. The number is how many names the row uses from the column; the diagonal gives the file count. Click a number to list its dependencies, one per line: using file, name, used file. Details, in that list, shows below the table which function uses what.").replace(/(<g class="cell"[^>]*>)<title>[\s\S]*?<\/title>/g, "$1")}
+<div id="deps" role="dialog" aria-label="Dependencies of the cell" hidden></div>\n<div id="details" hidden></div></section>
 <section id="v-reverse">
 <h2>Lay1 and Lay2: refresh mediator, panel updates</h2>${fig("3a-reverse-refresh-and-panels", "RefreshBridge, in annotation/, reaches every view. Overlay and selection code call form functions.")}
 <h2>Lay3 and Lay4: video drives its consumers, low layers reach dialogs</h2>${fig("3b-reverse-video-and-dialogs", "video/ is used by nearly everything, yet calls chrono, commands, overlay and dialogs.")}
@@ -361,7 +407,8 @@ function openBox(cell){
   closeBox();open=cell;cell.classList.add("open");
   const {a,b}=cell.dataset,list=DEPS[a+">"+b],head=el("header"),close=el("button","close"),ul=el("ul");
   head.className=cell.hasAttribute("data-rev")?"rev":"";close.type="button";close.onclick=closeBox;
-  head.append(el("div",a+" uses "+b+": "+list.length+(head.className?" (reverse)":"")),close);
+  const more=el("button","Details"),buttons=el("span"),rev=!!head.className;more.type="button";more.onclick=()=>{closeBox();showDetails(a,b,rev,list)};buttons.append(more,close);
+  head.append(el("div",a+" uses "+b+": "+list.length+(rev?" (reverse)":"")),buttons);
   for(const [from,name,to,viaPage] of list){const li=el("li"),n=el(viaPage?"em":"strong",name);if(viaPage)n.title="through core/PageObjects.js";li.append(from,el("span","  \u2192  "),n,el("span","  \u2192  "),to);ul.append(li)}
   box.replaceChildren(head,ul);
   if(list.some(d=>d[3]))ul.append(Object.assign(el("li"),{innerHTML:"<span>dashed underline: through core/PageObjects.js</span>"}));
@@ -370,6 +417,37 @@ function openBox(cell){
   box.style.left=Math.max(12,Math.min(r.left,W-box.offsetWidth-12))+scrollX+"px";
   box.style.top=r.bottom+6+scrollY+"px";
 }
+const details=document.getElementById("details");
+const tag=(name,cls,text)=>{const n=el(name,text);n.className=cls;return n};
+const plural=(n,w,many=w+"s")=>n+" "+(n>1?many:w);
+function button(text,run){const b=el("button",text);b.type="button";b.onclick=run;return b}
+function depSection(name,to,viaPage,uses,single){
+  const d=tag("details","dep"),sum=el("summary"),n={call:0,write:0,read:0};d.open=single;
+  for(const u of uses)for(const [mode,,lines] of u[2])n[mode]+=lines.length;
+  const what=el(viaPage?"em":"strong",name);if(viaPage)what.title="through core/PageObjects.js";
+  const counts=Object.entries(n).filter(([,c])=>c).map(([m,c])=>plural(c,m));
+  sum.append(what,el("span","from "+to+(viaPage?" (page object)":"")),tag("span","count",uses.length?counts.join(", ")+" \u00b7 in "+plural(uses.length,"function"):"no use found"));
+  const members=[...new Set(uses.flatMap(u=>u[2].map(x=>x[1])))],alias=name.startsWith("* as ")?name.slice(5):name;
+  if(members.some(m=>m!==alias&&m!==alias+"()"))sum.append(tag("span","members",members.slice(0,6).join("  \u00b7  ")+(members.length>6?"  \u00b7  +"+(members.length-6)+" more":"")));
+  d.append(sum);
+  if(!uses.length)d.append(tag("p","none","The scan finds no use of this name in a function (imported only, or passed on by an export)."));
+  for(const [who,defined,accesses] of uses){
+    const fn=tag("div","fn"),title=el("div",who),ul=el("ul");title.append(el("span",(who.includes(" \u203a ")?"  outer function at line ":"  starts at line ")+defined));
+    for(const [mode,expr,lines] of accesses){const li=el("li");li.append(tag("span","kind "+mode,mode),el("code",expr),el("small",(lines.length>1?"lines ":"line ")+lines.join(", ")));ul.append(li)}
+    fn.append(title,ul);d.append(fn);
+  }
+  return d;
+}
+function showDetails(a,b,rev,list){
+  const head=el("header"),title=tag("h2",rev?"rev":"",a+" uses "+b+": "+plural(list.length,"dependency","dependencies")+(rev?" (reverse)":"")),tools=el("span");
+  const all=(v)=>()=>details.querySelectorAll("details").forEach(d=>d.open=v);
+  tools.append(button("Expand all",all(true)),button("Collapse all",all(false)),button("Close details",hideDetails));head.append(title,tools);
+  details.replaceChildren(head,el("p","By using file, then dependency, then calling function. Line numbers are in the using file. A member that is only stored or passed on shows as read: what happens to it later is not followed."));
+  const files=list.reduce((m,d)=>m.set(d[0],[...(m.get(d[0])||[]),d]),new Map());
+  for(const [file,deps] of files){const h=el("h3",file);h.append(el("span","  "+plural(deps.length,"dependency","dependencies")));details.append(h);for(const [,name,to,viaPage,uses] of deps)details.append(depSection(name,to,viaPage,uses,list.length===1))}
+  details.hidden=false;details.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function hideDetails(){details.hidden=true;details.replaceChildren()}
 document.addEventListener("click",e=>{const c=e.target.closest(".cell");if(c)openBox(c);else if(!box.contains(e.target))closeBox()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeBox();else if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("cell")){e.preventDefault();openBox(e.target)}});
 addEventListener("hashchange",closeBox);

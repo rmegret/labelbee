@@ -9,7 +9,7 @@ Every reverse edge with its names: [module-layers/edges.md](module-layers/edges.
 | View | Files (`module-layers/`) | Shows |
 |---|---|---|
 | 1 Overview | `1-overview.svg` | 8 boxes, tightly coupled folders merged; red arrows with names |
-| 2 Folders | `2-folder-matrix.svg` | every folder-to-folder dependency, 15 x 15, with name counts |
+| 2 Folders | `2-folder-matrix.svg` | every folder-to-folder dependency, 15 x 15, with name counts; in `index.html` a cell lists its names, and Details gives the calling functions, members used and lines |
 | 3 Reverse edges | `3a`, `3b`, `3c` | each cross-folder reverse edge between files, grouped by cause |
 | 4 Files | `4a` ... `4f` | all dependencies inside a group, with the files at the other end of its red arrows |
 
