@@ -69,9 +69,6 @@ import './chrono/Chrono.js';
 import {
 } from './chrono/ChronoControls.js';
 import {
-  cleanObsoleteEventsCB,
-  onTagsParametersChanged,
-  chronoFilter,
 } from './chrono/ChronoData.js';
 import { DEBUG_MODULES } from './debugModules.js'; // last: keeps the evaluation order above
 
@@ -150,8 +147,6 @@ installGlobals({
 // `videoCacheStatus` is created on window by the module itself (labelBee.js also assigns `chrono`).
 // Inline handlers of labelbee_page.html (chronogram toggles, filters, axes)
 installGlobals({
-  cleanObsoleteEventsCB,
-  onTagsParametersChanged, chronoFilter,
 });
 
 // Console only, off until called: `debug_modules()` returns every module of the page, by file name. It installs nothing;

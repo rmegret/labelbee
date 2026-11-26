@@ -93,11 +93,11 @@ def test_a10_tag_filters_are_rebuilt_from_the_buttons_and_the_inputs_of_the_tags
     ui.open()
     ui.js("window.t0 = {c: [1, 1], hamming: 0, dm: 60}; window.t2 = {c: [1, 1], hamming: 2, dm: 30}")
     assert ui.js("chrono.filters.sample(t0) && chrono.filters.sample(t2)") is True
-    ui.js("chronoFilter('H0')")
+    ui.js("chrono.tags.setHammingFilter('H0')")
     assert ui.js("[chrono.filters.sample(t0), chrono.filters.sample(t2)]") == [True, False]
-    ui.js("chronoFilter('H2')")
+    ui.js("chrono.tags.setHammingFilter('H2')")
     assert ui.js("[chrono.filters.sample(t0), chrono.filters.sample(t2)]") == [True, True]
-    ui.js("chronoFilter('Hall'); $('#tagsIntervalFilterMinLength').val(5); onTagsParametersChanged()")
+    ui.js("chrono.tags.setHammingFilter('Hall'); $('#tagsIntervalFilterMinLength').val(5); chrono.tags.onParamsChanged()")
     assert ui.js("[chrono.filters.interval({begin: 0, end: 3}), chrono.filters.interval({begin: 0, end: 9})]") == [False, True]
 
 

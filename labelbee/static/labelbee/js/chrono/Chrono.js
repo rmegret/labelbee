@@ -7,7 +7,7 @@
 
 import * as ChronoDragControl from "./ChronoDragControl.js"
 import { adjustChronogramHeight, getWindow, ChronoIntervals, getChronoItemHeight, initTrackWindowSpan, initVideoSpan, previewBar, refreshChronoLayout, refreshChronogram, updatePreviewTimeMark, updateTimeMark } from "./ChronoRender.js"
-import { filters } from "./ChronoData.js"
+import { filters, chronoTagControls } from "./ChronoData.js"
 import { debouncer, flash } from "./ChronoUtils.js"
 import { VideoCacheStatus } from "./VideoCacheStatus.js"
 import { VideoKeyframes } from "./VideoKeyframes.js"
@@ -44,6 +44,7 @@ export class Chronogram {
     chrono.excludeRects = chronoExcludeRects
     chrono.display = chronoDisplayControls
     chrono.idFilter = chronoIdFilter
+    chrono.tags = chronoTagControls
     // Options, grouped by role (ADR 0015 step 7c); the names inside the groups are the former globals
     config.filter = {                // which observations the chronogram, its table and the navigation consider
       frameFilter: { active: false,

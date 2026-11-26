@@ -1400,33 +1400,33 @@
                       <div class="inline-block">
                         Hamming:
                         <div class="inline-block">
-                          <button value="H0" onclick="chronoFilter('H0')" type="button" class="btn btn-info btn-xs"
+                          <button value="H0" onclick="chrono.tags.setHammingFilter('H0')" type="button" class="btn btn-info btn-xs"
                             title="Show only tags with Hamming==0">H0</button>
-                          <button value="H1" onclick="chronoFilter('H1')" type="button" class="btn btn-info  btn-xs"
+                          <button value="H1" onclick="chrono.tags.setHammingFilter('H1')" type="button" class="btn btn-info  btn-xs"
                             title="Show only tags with Hamming<=1">H1</button>
-                          <button value="H2" onclick="chronoFilter('H2')" type="button" class="btn btn-info btn-xs"
+                          <button value="H2" onclick="chrono.tags.setHammingFilter('H2')" type="button" class="btn btn-info btn-xs"
                             title="Show only tags with Hamming<=2">H2</button>
-                          <button value="H&infin;" onclick="chronoFilter('Hall')" type="button"
+                          <button value="H&infin;" onclick="chrono.tags.setHammingFilter('Hall')" type="button"
                             class="btn btn-info btn-xs" title="Show all tags, including virtual ones">all</button>
                         </div>
                       </div>
 
                       <div class="inline-block">
                         &Delta;<input type="text" value="0" size="2" id="tagsIntervalFilterMinLength"
-                          onchange="onTagsParametersChanged(event)">
+                          onchange="chrono.tags.onParamsChanged(event)">
                       </div>
 
                       <div class="requireDM inline-block">
                         DM min<input type="text" value="20" size="2" id="tagsMinDM"
-                          onchange="onTagsParametersChanged(event)" class="requireDM">
+                          onchange="chrono.tags.onParamsChanged(event)" class="requireDM">
                       </div>
 
                       <div class="requireRGB inline-block">
                         RGB:
-                        <input type="button" id="tagsUseRgbFilter" onclick="chronoFilter('RGB')"
+                        <input type="button" id="tagsUseRgbFilter" onclick="chrono.tags.setHammingFilter('RGB')"
                           class="btn btn-xs requireRGB btn-orange-toggle" title="Show only tags with no blue background"
                           value="No blue" />
-                        <input type="button" id="tagsUseRgbFilterContrast" onclick="chronoFilter('RGB_contrast')"
+                        <input type="button" id="tagsUseRgbFilterContrast" onclick="chrono.tags.setHammingFilter('RGB_contrast')"
                           class="btn btn-xs requireRGB btn-orange-toggle disabled"
                           title="Show only tags with high contrast" value="High contrast" />
                       </div>
@@ -1474,20 +1474,20 @@
                       <div class="inline-block">
                         Tags sample filter:
                         <input type="text" value="return true" id="tagsSampleFilter"
-                          onchange="onTagsParametersChanged(event)">
+                          onchange="chrono.tags.onParamsChanged(event)">
                       </div>
                       <div class="text">
                         Tags interval filter:
                         <input type="text" value="return true" id="tagsIntervalFilter"
-                          onchange="onTagsParametersChanged(event)">
+                          onchange="chrono.tags.onParamsChanged(event)">
                       </div>
                       <div class="text">
                         Tags ID filter:
                         <input type="text" value="return true" id="tagsIDFilter"
-                          onchange="onTagsParametersChanged(event)">
+                          onchange="chrono.tags.onParamsChanged(event)">
                       </div>
 
-                      <button id="cleanObsoleteEventsButton" onclick="cleanObsoleteEventsCB()" type="button"
+                      <button id="cleanObsoleteEventsButton" onclick="chrono.tags.cleanObsoleteEvents()" type="button"
                         class="btn btn-default btn-xs"
                         title="Delete obsolete events: no associated tag or low DM or inside excludeRects">Clean
                         obsolete Events</button>

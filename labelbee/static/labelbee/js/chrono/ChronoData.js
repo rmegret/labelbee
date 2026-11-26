@@ -974,3 +974,7 @@ export function excludeRectsChanged() {
 
 updateChronoData = instrument("derived", "updateChronoData", updateChronoData)
 updateTagIntervals = instrument("chrono", "updateTagIntervals", updateTagIntervals)
+
+export const chronoTagControls = {     // chrono.tags: the controls of the tag filters (the filters themselves: chrono.filters)
+  setHammingFilter: chronoFilter, onParamsChanged: onTagsParametersChanged, cleanObsoleteEvents: cleanObsoleteEventsCB,
+}
