@@ -241,37 +241,100 @@ function localsOf(e, name, viaPage) {
   return facts.imports.filter((i) => i.from === e.a && target(i) === from).flatMap((i) => i.locals.filter((_, k) => i.names[k] === name));
 }
 
-// who uses a name in a file: [[calling function, its line, [[mode, expression, [lines]]]]], in file order
-function usesOf(file, locals) {
-  const callers = new Map();
-  for (const u of facts.units) {
-    if (u.file !== file) continue;
-    for (const local of locals) for (const [line, mode, chain, inner, keys] of (Object.hasOwn(u.refs, local) ? u.refs[local].sites : [])) {
-      const own = u.kind === "toplevel" ? "top-level code" : u.kind === "var" ? (u.names && u.names.length > 1 ? "{ " + u.names.join(", ") + " }" : u.name) + " (top-level value)" : u.kind === "class" ? "class " + u.name : u.name + "()";
-      const who = [own, ...inner].join(" \u203a ");
-      if (!callers.has(who)) callers.set(who, { line: u.line, accesses: new Map() });
-      const parts = chain ? chain.split(".") : [];
-      const expr = local + parts.map((p) => (p === "[]" ? "[\u2026]" : "." + p)).join("") + (mode === "call" ? "()" : "") + (keys ? " \u2192 unpacks { " + keys.join(", ") + " }" : "");
-      const key = mode + " " + expr, acc = callers.get(who).accesses;
-      if (!acc.has(key)) acc.set(key, { mode, expr, lines: new Set() });
-      acc.get(key).lines.add(line);
-    }
+// where a call really lands, for the stand-ins of the page: page objects, instances built by a bridge, aliases
+const SRC = new Map(FILES.map((f) => [f, fs.readFileSync(path.join(ROOT, "labelbee/static/labelbee/js", f), "utf8")]));
+const allSources = [...SRC.values()].join("\n");
+const classUnit = (cls) => facts.units.find((u) => u.name === cls && !u.owner && (u.kind === "class" || facts.units.some((m) => m.owner === cls && m.file === u.file)));
+// member chain `rest` of an instance of class `cls`: {file, name} of its definition, or null when it cannot be followed
+function inClass(cls, rest) {
+  const c = classUnit(cls);
+  if (!c) return null;
+  if (!rest.length) return { file: c.file, name: cls };
+  const [m, ...more] = rest;
+  const own = facts.units.filter((u) => u.owner === cls);
+  const fieldClass = own.concat(c).flatMap((u) => u.news).find((n) => n.startsWith("this." + m + "="))?.split("=")[1];
+  if (more.length) { const r = fieldClass && inClass(fieldClass, more); return r || null; }
+  const method = facts.units.find((u) => u.name === cls + "." + m);
+  if (method) return { file: method.file, name: cls + "." + m };
+  const writer = own.concat(c).find((u) => u.thisWrites?.[m]);
+  if (writer) return { file: writer.file, name: cls + "." + m };
+  // methods added to the class: Object.assign(Class.prototype, methods) with `methods.name = function`
+  for (const [, mixin] of allSources.matchAll(new RegExp("Object\\.assign\\(" + cls + "\\.prototype, (\\w+)\\)", "g"))) {
+    const found = FILES.find((f) => new RegExp("^" + mixin + "\\." + m + " =", "m").test(SRC.get(f)));
+    if (found) return { file: found, name: mixin + "." + m };
   }
-  const first = (a) => Math.min(...a[2]);
-  return [...callers].map(([who, c]) => [who, c.line, [...c.accesses.values()].map((a) => [a.mode, a.expr, [...a.lines].sort((x, y) => x - y)]).sort((a, b) => first(a) - first(b))])
-    .sort((a, b) => first(a[2][0]) - first(b[2][0]));
+  return c.extends ? inClass(c.extends, rest) : null;
+}
+// the same for a name of a file: parts = [name, member, ...]
+function definition(file, parts) {
+  const [name, ...rest] = parts;
+  const pageClass = allSources.match(new RegExp("setPageObject\\([\"']" + name + "[\"'], new (\\w+)"))?.[1];
+  if (pageClass) return inClass(pageClass, rest);
+  const unit = facts.units.find((u) => u.file === file && !u.owner && (u.name === name || u.names?.includes(name)));
+  if (!unit) {
+    const i = facts.imports.find((x) => x.from === file && x.locals.includes(name));
+    return i ? definition(target(i), [i.names[i.locals.indexOf(name)], ...rest]) : null;
+  }
+  if (unit.instanceOf) return inClass(unit.instanceOf, rest);
+  const alias = SRC.get(file).match(new RegExp("^(?:export )?const " + name + " = ([A-Za-z_]\\w*(?:\\.\\w+)+);", "m"))?.[1];
+  if (alias) return definition(file, [...alias.split("."), ...rest]);
+  const bodyOf = (u) => SRC.get(file).split("\n").slice(u.line - 1, u.end).join("\n");
+  // a property of an object literal that only forwards to a function: `key: (a) => fn(a)`, `key: fn` or `{ fn }`
+  if (rest.length === 1 && !unit.initCall && new RegExp("const " + name + " = \\{").test(bodyOf(unit))) {
+    const body = bodyOf(unit).replace(/\/\/.*$/gm, ""), key = rest[0];
+    const to = body.match(new RegExp("[{,]\\s*" + key + "\\s*:\\s*(?:(?:\\([^()]*\\)|\\w+)\\s*=>\\s*(\\w+)\\(|(\\w+)\\s*[,}])"));
+    const shorthand = new RegExp("[{,]\\s*" + key + "\\s*[,}]").test(body);
+    const fn = to ? to[1] || to[2] : shorthand && key;
+    const real = fn && definition(file, [fn]);
+    if (real) return { ...real, forwarded: true };
+  }
+  // a member of what a factory returns, built inside the factory with `const member = new Class()`
+  const factory = unit.initCall && facts.units.find((u) => u.file === file && u.name === unit.initCall);
+  if (factory && rest.length) {
+    const built = bodyOf(factory).match(new RegExp("const " + rest[0] + " = new (\\w+)\\("))?.[1];
+    return built ? inClass(built, rest.slice(1)) : { file, name: parts.join(".") };
+  }
+  return rest.length ? null : { file, name };
+}
+// the steps of a use after its caller: [[file, name]], with a middle step when the call goes through a stand-in;
+// a third element false: the definition could not be followed
+function route(e, what, parts, viaPage) {
+  const through = viaPage ? "core/PageObjects.js" : e.b;
+  const def = parts.length && definition(e.b, parts);
+  if (viaPage) return [[through, what], def ? [def.file, def.name] : [e.b, what, false]];
+  return def && (def.file !== e.b || def.forwarded) ? [[through, what], [def.file, def.name]] : [[through, what]];
 }
 
-// the lines of the box that a click on a matrix cell opens, and of the details under the matrix (index.html only):
-// [using file, name, used file, through PageObjects, uses]
+// who uses an imported name: [calling function, kind of use, number of occurrences, route]
+function usesOf(e, imported, local, viaPage) {
+  const found = new Map();
+  for (const u of facts.units) {
+    if (u.file !== e.a || !Object.hasOwn(u.refs, local)) continue;
+    for (const [, mode, chain, inner, keys] of u.refs[local].sites) { // in source order
+      const own = u.kind === "toplevel" ? "top-level code" : u.kind === "var" ? (u.names && u.names.length > 1 ? "{ " + u.names.join(", ") + " }" : u.name) + " (top-level value)" : u.kind === "class" ? "class " + u.name : u.name + "()";
+      const who = [own, ...inner].join(" › ");
+      // as the used file names it: no local alias, no module prefix of a whole-module import
+      const parts = [...(imported === "*" ? [] : [imported]), ...(chain ? chain.split(".") : [])];
+      const what = keys ? "{ " + keys.join(", ") + " }" : parts.join(".").replace(/\.?\[\]/g, "[…]") || "(the whole module)";
+      const key = who + " " + what + " " + mode;
+      if (!found.has(key)) found.set(key, [who, mode, 0, route(e, what, keys ? [] : parts, viaPage)]);
+      found.get(key)[2]++;
+    }
+  }
+  return [...found.values()];
+}
+
+// the box that a click on a matrix cell opens, and the details under the matrix (index.html only):
+// one [using file, name, used file, through PageObjects, uses] per dependency
 const cellDeps = {};
 for (const e of E) {
   if (folder(e.a) === folder(e.b)) continue;
   const list = (cellDeps[folder(e.a) + ">" + folder(e.b)] ||= []);
   for (const [set, viaPage] of [[e.names, 0], [e.page, 1]]) for (const n of set) {
-    const locals = localsOf(e, n, viaPage);
+    const from = viaPage ? "core/PageObjects.js" : e.b;
+    const locals = facts.imports.filter((i) => i.from === e.a && target(i) === from).flatMap((i) => i.locals.filter((_, k) => i.names[k] === n));
     // a whole-module import is shown under its local name, not as "*"
-    list.push([e.a, n === "*" ? "* as " + locals.join(", ") : n, e.b, viaPage, usesOf(e.a, locals)]);
+    list.push([e.a, n === "*" ? "* as " + locals.join(", ") : n, e.b, viaPage, locals.flatMap((local) => usesOf(e, n, local, viaPage))]);
   }
 }
 for (const list of Object.values(cellDeps)) list.sort((p, q) => p[0].localeCompare(q[0]) || p[2].localeCompare(q[2]) || p[1].localeCompare(q[1]));
@@ -349,20 +412,14 @@ b.r{color:var(--red)}
 #deps{position:absolute;z-index:5;box-sizing:border-box;max-width:calc(100% - 24px);width:max-content;max-height:60vh;overflow:auto;background:var(--panel);border:1px solid var(--fg);border-radius:4px;box-shadow:0 6px 24px rgba(0,0,0,.3);font:12px/1.7 ui-monospace,Menlo,Consolas,monospace}
 #deps header{position:sticky;top:0;left:0;display:flex;justify-content:space-between;gap:16px;align-items:center;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--rule);font-weight:700}
 #deps header.rev{color:var(--red)}#deps header span{display:flex;gap:6px}#deps button,#details button{font:inherit;color:var(--fg);background:none;border:1px solid var(--rule);border-radius:3px;cursor:pointer}
-#deps ul{list-style:none;margin:0;padding:6px 10px}#deps li{white-space:nowrap}#deps li span{color:var(--mut)}#deps em{font-style:normal;color:var(--mut);border-bottom:1px dashed var(--mut)}
-#details{margin:0 0 30px;scroll-margin-top:12px}#details>header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between;border-bottom:2px solid var(--fg);padding-bottom:6px}
+#deps ul{list-style:none;margin:0;padding:6px 10px}#deps li{white-space:nowrap}#deps li span,.dim{color:var(--mut)}#deps em{font-style:normal;text-decoration:underline dashed var(--mut);text-underline-offset:3px}
+#details{margin:0 0 30px;scroll-margin-top:12px}#details>header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between;border-bottom:2px solid var(--fg);padding-bottom:6px;margin-bottom:10px}
 #details h2{margin:0}#details h2.rev{color:var(--red)}#details>header span{display:flex;gap:6px;font:12px ui-monospace,Menlo,Consolas,monospace}#details button{padding:3px 8px}
-#details h3{font:700 13px ui-monospace,Menlo,Consolas,monospace;margin:18px 0 6px;overflow-wrap:anywhere}#details h3 span,#details summary span{font-weight:400;color:var(--mut)}
-details.dep{border:1px solid var(--rule);border-radius:4px;margin:0 0 6px 14px}
-details.dep summary{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;padding:6px 10px;cursor:pointer;background:var(--panel);font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
-details.dep summary::before{content:"\\25B8";color:var(--mut)}details.dep[open] summary::before{content:"\\25BE"}details.dep summary::-webkit-details-marker{display:none}
-details.dep summary .count{margin-left:auto;font-size:12px}
-details.dep summary .members{order:1;flex-basis:100%;padding-left:20px;font-size:12px;color:var(--fg)}details.dep[open] summary .members{display:none}
-.fn{margin:8px 10px 10px 14px;border-left:2px solid var(--rule);padding-left:12px}.fn>div{font:700 13px/1.6 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}.fn>div span,.none{font-weight:400;color:var(--mut);font-size:12px}.none{margin:8px 14px}
-.fn ul{list-style:none;margin:2px 0 0;padding:0}.fn li{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,max-content);gap:0 10px;align-items:baseline;padding:2px 0;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
-.fn li code{font:inherit;overflow-wrap:anywhere}.fn li small{color:var(--mut);font-size:11.5px;text-align:right;max-width:22ch}
-.kind{font-size:10.5px;text-align:center;border:1px solid var(--rule);border-radius:3px;color:var(--mut)}.kind.call{background:var(--fg);border-color:var(--fg);color:var(--bg)}.kind.write{border-color:var(--fg);color:var(--fg);font-weight:700}
-@media (max-width:560px){details.dep{margin-left:0}.fn{margin-left:4px;padding-left:8px}.fn li{grid-template-columns:44px minmax(0,1fr)}.fn li small{grid-column:2;text-align:left;max-width:none}}
+#details details{border:1px solid var(--rule);border-radius:4px;margin:0 0 6px;font:13px/1.65 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+#details summary{padding:6px 10px;cursor:pointer;background:var(--panel);font-weight:700}
+#details ul{list-style:none;margin:0;padding:0}#details li{padding:7px 10px 7px 24px;border-top:1px solid var(--rule)}
+#details li>div{padding-left:3ch;text-indent:-3ch}#details li>div+div{padding-left:6ch}#details .dim{font-weight:400}
+@media (max-width:560px){#details li{padding-left:8px;font-size:12px}#details li>div+div{padding-left:4ch}}
 </style>
 <h1>LabelBee module layers</h1>
 <p>${stats.files} frontend modules, ${stats.pairs} file-to-file dependencies (${stats.names} imported names). In the best layer order found,
@@ -380,7 +437,7 @@ ${fig("1-overview", "Folders that call each other heavily are merged. Gray width
 <table><tr><th>ID</th><th>Cause</th><th>Dependencies</th><th>Names</th></tr>
 ${byCause.map((c) => `<tr><td>${c.id}</td><td>${c.title}</td><td>${c.pairs}</td><td>${c.names}</td></tr>`).join("\n")}</table>
 </section>
-<section id="v-matrix">${fig("2-folder-matrix", "All folder-to-folder dependencies. The number is how many names the row uses from the column; the diagonal gives the file count. Click a number to list its dependencies, one per line: using file, name, used file. Details, in that list, shows below the table which function uses what.").replace(/(<g class="cell"[^>]*>)<title>[\s\S]*?<\/title>/g, "$1")}
+<section id="v-matrix">${fig("2-folder-matrix", "All folder-to-folder dependencies. The number is how many names the row uses from the column; the diagonal gives the file count. Click a number to list its dependencies, one per line: using file, name, used file. Details, in that list, shows below the table who calls what, by file pair, with a middle line when the call goes through a stand-in (page object, bridge, alias); \u00d7N is the number of places in that caller.").replace(/(<g class="cell"[^>]*>)<title>[\s\S]*?<\/title>/g, "$1")}
 <div id="deps" role="dialog" aria-label="Dependencies of the cell" hidden></div>\n<div id="details" hidden></div></section>
 <section id="v-reverse">
 <h2>Lay1 and Lay2: refresh mediator, panel updates</h2>${fig("3a-reverse-refresh-and-panels", "RefreshBridge, in annotation/, reaches every view. Overlay and selection code call form functions.")}
@@ -409,7 +466,7 @@ function openBox(cell){
   head.className=cell.hasAttribute("data-rev")?"rev":"";close.type="button";close.onclick=closeBox;
   const more=el("button","Details"),buttons=el("span"),rev=!!head.className;more.type="button";more.onclick=()=>{closeBox();showDetails(a,b,rev,list)};buttons.append(more,close);
   head.append(el("div",a+" uses "+b+": "+list.length+(rev?" (reverse)":"")),buttons);
-  for(const [from,name,to,viaPage] of list){const li=el("li"),n=el(viaPage?"em":"strong",name);if(viaPage)n.title="through core/PageObjects.js";li.append(from,el("span","  \u2192  "),n,el("span","  \u2192  "),to);ul.append(li)}
+  for(const [from,name,to,viaPage] of list){const li=el("li");li.append(from,el("span","  \u2192  "),to+":",named(name,viaPage));ul.append(li)}
   box.replaceChildren(head,ul);
   if(list.some(d=>d[3]))ul.append(Object.assign(el("li"),{innerHTML:"<span>dashed underline: through core/PageObjects.js</span>"}));
   box.hidden=false;box.scrollTop=0;
@@ -419,32 +476,40 @@ function openBox(cell){
 }
 const details=document.getElementById("details");
 const tag=(name,cls,text)=>{const n=el(name,text);n.className=cls;return n};
-const plural=(n,w,many=w+"s")=>n+" "+(n>1?many:w);
+function named(text,viaPage){const n=el(viaPage?"em":"strong",text);if(viaPage)n.title="through core/PageObjects.js";return n}
 function button(text,run){const b=el("button",text);b.type="button";b.onclick=run;return b}
-function depSection(name,to,viaPage,uses,single){
-  const d=tag("details","dep"),sum=el("summary"),n={call:0,write:0,read:0};d.open=single;
-  for(const u of uses)for(const [mode,,lines] of u[2])n[mode]+=lines.length;
-  const what=el(viaPage?"em":"strong",name);if(viaPage)what.title="through core/PageObjects.js";
-  const counts=Object.entries(n).filter(([,c])=>c).map(([m,c])=>plural(c,m));
-  sum.append(what,el("span","from "+to+(viaPage?" (page object)":"")),tag("span","count",uses.length?counts.join(", ")+" \u00b7 in "+plural(uses.length,"function"):"no use found"));
-  const members=[...new Set(uses.flatMap(u=>u[2].map(x=>x[1])))],alias=name.startsWith("* as ")?name.slice(5):name;
-  if(members.some(m=>m!==alias&&m!==alias+"()"))sum.append(tag("span","members",members.slice(0,6).join("  \u00b7  ")+(members.length>6?"  \u00b7  +"+(members.length-6)+" more":"")));
-  d.append(sum);
-  if(!uses.length)d.append(tag("p","none","The scan finds no use of this name in a function (imported only, or passed on by an export)."));
-  for(const [who,defined,accesses] of uses){
-    const fn=tag("div","fn"),title=el("div",who),ul=el("ul");title.append(el("span",(who.includes(" \u203a ")?"  outer function at line ":"  starts at line ")+defined));
-    for(const [mode,expr,lines] of accesses){const li=el("li");li.append(tag("span","kind "+mode,mode),el("code",expr),el("small",(lines.length>1?"lines ":"line ")+lines.join(", ")));ul.append(li)}
-    fn.append(title,ul);d.append(fn);
+// file pair, then one entry per use: the caller on the first line, what it calls on the second
+function fileSection(from,to,deps,single){
+  const d=el("details"),ul=el("ul"),rows=[];d.open=single;
+  for(const [,name,,viaPage,uses] of deps){
+    if(!uses.length)rows.push([name,viaPage,null]);
+    for(const u of uses)rows.push([name,viaPage,u]);
   }
-  return d;
+  rows.sort((p,q)=>String(p[2]&&p[2][0]).localeCompare(String(q[2]&&q[2][0])));
+  for(const [name,,u] of rows){
+    const li=el("li"),caller=el("div");
+    li.append(caller);
+    // one line per step: caller, the stand-in if any, then what is reached
+    const step=(file,...what)=>{const d=el("div");d.append("→ "+file+":",...what);li.append(d);return d};
+    if(u){const [who,mode,times,route]=u;
+      caller.append(from+":",el("strong",who));
+      route.forEach(([file,what,traced],k)=>{
+        const last=k===route.length-1,text=what+(mode==="call"?"()":""),d=step(file,last?el("strong",text):text);
+        if(traced===false)d.append(tag("span","dim","  (definition not traced)"));
+        if(last)d.append(mode==="call"?"":tag("span","dim","  ("+mode+")"),tag("span","dim","  ×"+times));
+      });
+    }else{caller.append(from+":",tag("span","dim","no use found"));step(to,el("strong",name))}
+    ul.append(li);
+  }
+  const sum=el("summary",from+" → "+to);sum.append(tag("span","dim","  ("+rows.length+")"));
+  d.append(sum,ul);return d;
 }
 function showDetails(a,b,rev,list){
-  const head=el("header"),title=tag("h2",rev?"rev":"",a+" uses "+b+": "+plural(list.length,"dependency","dependencies")+(rev?" (reverse)":"")),tools=el("span");
+  const head=el("header"),title=tag("h2",rev?"rev":"",a+" → "+b+(rev?" (reverse)":"")),tools=el("span");
   const all=(v)=>()=>details.querySelectorAll("details").forEach(d=>d.open=v);
   tools.append(button("Expand all",all(true)),button("Collapse all",all(false)),button("Close details",hideDetails));head.append(title,tools);
-  details.replaceChildren(head,el("p","By using file, then dependency, then calling function. Line numbers are in the using file. A member that is only stored or passed on shows as read: what happens to it later is not followed."));
-  const files=list.reduce((m,d)=>m.set(d[0],[...(m.get(d[0])||[]),d]),new Map());
-  for(const [file,deps] of files){const h=el("h3",file);h.append(el("span","  "+plural(deps.length,"dependency","dependencies")));details.append(h);for(const [,name,to,viaPage,uses] of deps)details.append(depSection(name,to,viaPage,uses,list.length===1))}
+  const pairs=new Map();for(const d of list){const k=d[0]+">"+d[2];if(!pairs.has(k))pairs.set(k,[]);pairs.get(k).push(d)}
+  details.replaceChildren(head,...[...pairs.values()].map(deps=>fileSection(deps[0][0],deps[0][2],deps,pairs.size===1)));
   details.hidden=false;details.scrollIntoView({behavior:"smooth",block:"start"});
 }
 function hideDetails(){details.hidden=true;details.replaceChildren()}
