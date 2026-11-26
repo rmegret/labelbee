@@ -1,0 +1,72 @@
+# 10 Module layers and cycles (slice 8)
+
+Question it answers: how well the page modules are layered, and which dependencies close the cycles.
+Diagrams: [module-layers/index.html](module-layers/index.html) (open in a browser; the same views as `module-layers/*.svg`).
+Every reverse edge with its names: [module-layers/edges.md](module-layers/edges.md), generated, do not edit.
+
+## Views
+
+| View | Files (`module-layers/`) | Shows |
+|---|---|---|
+| 1 Overview | `1-overview.svg` | 8 boxes, tightly coupled folders merged; red arrows with names |
+| 2 Folders | `2-folder-matrix.svg` | every folder-to-folder dependency, 15 x 15, with name counts |
+| 3 Reverse edges | `3a`, `3b`, `3c` | each cross-folder reverse edge between files, grouped by cause |
+| 4 Files | `4a` ... `4f` | all dependencies inside a group, with the files at the other end of its red arrows |
+
+## Method
+
+| Part | Evidence | How |
+|---|---|---|
+| Dependencies | [ran] | static imports (`refactor/tools/modularity_scan.js`), plus one edge per object imported from `core/PageObjects.js` to the module that builds it (dashed) |
+| Left out | [read] | `extern/`; the composition roots `labelbeeBridge.js`, `debugModules.js`; `SQLiteDB.js`, `DuckDB.js` (not loaded) |
+| Layer order | [ran] | exhaustive search over folder orders for the fewest names going upwards; ties exist; the order drawn is one optimum, checked at each run |
+| Causes | [read] | assigned by hand (`CAUSE_OF` in the generator); a new reverse edge without a cause stops the run |
+| Generator | [ran] | `node refactor/tools/layer_diagrams.js <facts.json>` (repo root) |
+
+## Figures
+
+75 modules, 324 file-to-file dependencies (442 names), 50 of them only through `core/PageObjects.js`.
+Against the layer order: 28 cross-folder dependencies (30 names), 12 more inside folders.
+
+| Graph | Dependency cycles (files in each) |
+|---|---|
+| Static imports only | 11 |
+| With page object dependencies | 25 |
+| Without all cross-folder reverse edges | 5 + 5 + 2 (inside `chrono/`, `overlay/`, `video/`) |
+
+## Findings
+
+| ID | Sev | Finding | Evidence |
+|---|---|---|---|
+| Lay1 | H | `annotation/RefreshBridge.js` builds `refresh` with steps that call chrono, overlay, form, zoom and selection (5 reverse dependencies). The other `annotation/` files have none | [ran] |
+| Lay2 | M | `overlay/` and `SelectionControl.js` call form functions (`updateSelectionPanels`, `updateForm`, `updateDeleteButton`, `VisitWidget`): 5 dependencies, 6 names | [ran] |
+| Lay3 | M | `video/`, used by 10 other folders, calls chrono drawing, the tags load command and the overlay: 4 dependencies, 5 names | [ran] |
+| Lay4 | M | `core/Alerts.js`, `video/` and `commands/LoadFromServer.js` reach into dialogs: 5 dependencies | [ran] |
+| Lay5 | M | Selection logic, overlay, zoom and chrono call each other: 6 dependencies | [ran] |
+| Lay6 | | Three single calls upwards (`selection`, `getTimestampNow`, `updateEventsNotes`) | [ran] |
+| Lay7 | M | Inside `chrono/`, `overlay/` and `video/`, files import back the folder's main object (`chrono`, `overlay`, `videoManager`) or each other: these three cycles remain without any cross-folder reverse edge | [ran] |
+| Lay8 | M | `codecs/AnnotationCodec.js:144` calls `alert()`: breaks rule 1 of [ADR 0016](../design/0016-annotation-layers.md) (nothing in `codecs/` shows a message) | [read] |
+| Lay9 | | The rest of ADR 0016 checked here holds: `io/` and `codecs/` import nothing from `commands/`, `dialogs/`, `form/`; only `commands/` calls `replaceTracks`/`replaceTags` | [ran] grep |
+| Lay10 | M | `core/PageObjects.js` imports nothing but stands for 11 modules: a static import graph alone hides 50 dependencies and shows a cycle of 11 files instead of 25 | [ran] |
+
+No single cause explains the 25-file cycle: removing one of Lay1-Lay6 alone leaves 22 to 25 files in it.
+Removing Lay1-Lay3 together splits it into 12 + 8.
+
+## Coupling between folders: which to merge in a view
+
+| Folders | Names each way | Reading |
+|---|---|---|
+| `overlay/`, `form/` | 5 / 5 | same traffic both ways: one editing group |
+| `overlay/`, `SelectionControl.js` | 5 / 2 | same group |
+| `form/`, `SelectionControl.js` | 2 / 1 | same group |
+| `overlay/`, `zoom/` | 1 / 4 | same group |
+| `video/`, `dialogs/` | 3 / 2 | not a merge: unrelated roles, the upward part is Lay4 |
+| `commands/`, `codecs/`, `io/` | one way | merged in view 1 only to save space |
+
+Treating `form/`, `zoom/`, `overlay/` and `SelectionControl.js` as one group makes 9 of the 30 reverse names internal to it.
+
+## Limits
+
+- Not seen: callbacks passed at run time, event subscriptions, handler names in HTML, dynamic keys.
+- Counts are names imported, not calls: one name called in many places counts once per file.
+- Lay2-Lay5 group edges by theme; a few edges could fit two groups.
