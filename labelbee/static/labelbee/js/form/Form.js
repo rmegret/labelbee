@@ -396,6 +396,12 @@ export function updateEventTree(obs) {
 }
 
 /* Update form rectangle data from activeObject */
+/** The form of the page, for the layers that must not import it: the page global `labelForm` (installed by the bridge).
+ * Not `form`: in an inline handler that name is the `.form` of the element. */
+export const labelForm = {
+  update: (activeObject) => updateForm(activeObject),
+};
+
 /* CAUTION: use updateForm(null) for empty form */
 export function updateForm(activeObject) {
   if (logging.form) {
