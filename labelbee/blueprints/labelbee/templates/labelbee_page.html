@@ -72,7 +72,7 @@
   }
 
   window.onload = () => {
-    init($_GET_PARAMETERS['video'], $_GET_PARAMETERS['video_data']);
+    page.init($_GET_PARAMETERS['video'], $_GET_PARAMETERS['video_data']);
   };
 </script>
 
@@ -101,7 +101,7 @@
             <rect class="chrono-rect" x="1.5" y="12.5" width="19" height="5" rx="1.5"></rect>
           </svg>
         </button>
-        <button type="button" id="fullscreen-button" class="topbar-icon" onclick="toggleFullScreen()"
+        <button type="button" id="fullscreen-button" class="topbar-icon" onclick="page.toggleFullScreen()"
           title="Fullscreen">
           <span class="glyphicon glyphicon-fullscreen" aria-hidden="true"></span>
         </button>

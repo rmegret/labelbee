@@ -57,12 +57,6 @@ import './chrono/ChronoControls.js';
 import './chrono/ChronoData.js';
 import { DEBUG_MODULES } from './debugModules.js'; // last: keeps the evaluation order above
 
-// Installs the given functions on window under their own names, for the classic scripts and the inline handlers of the page.
-// Nothing is implicit: each call site lists the names it installs (`installGlobals({ f, g })`).
-function installGlobals(fns) {
-  for (const name of Object.keys(fns)) window[name] = fns[name];
-}
-
 // ---- legacy globals still read by classic scripts ------------------------------------------------------------------
 window.logging = logging; // debug-level flags (`logging.io = true` from the console), same object the modules use
 window.refreshLog = refreshLog; // read from the console and the tests; filled by core/RefreshInstrumentBridge.js
@@ -95,10 +89,8 @@ $(function () {
   initVideoSettings();
 });
 
-// The entry (labelBee.js): `init` is called by `window.onload` of the page, `toggleFullScreen` by an inline handler.
-installGlobals({
-  init, toggleFullScreen,
-});
+// The entry (labelBee.js): `page.init` is called by `window.onload` of the page, `page.toggleFullScreen` by an inline handler.
+window.page = { init, toggleFullScreen };
 
 // The form of the selected annotation (form/Form.js): inline handlers; also read by annotation/RefreshBridge.js. The
 // chronogram's handlers are namespaces of `chrono`, which chrono/Chrono.js and labelBee.js create.
