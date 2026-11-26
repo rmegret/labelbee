@@ -5,8 +5,9 @@
  * reject. The success message of the dialog is shown by the dialog after the promise resolves (rule 1: a command shows no dialog message).
  * Installed as globals by labelbeeBridge.js (labelBee.js, VideoControl.js, tests).
  *
- * DEBT: globals read at call time: `statusWidget` and `fromServerDialog` (its message) in `tagsFromServer`, `videoManager` in `clickLoadTracksTaggedCSVFromServer`.
+ * DEBT: globals read at call time: `fromServerDialog` (its message) in `tagsFromServer`, `videoManager` in `clickLoadTracksTaggedCSVFromServer`.
  */
+import { statusWidget } from "../core/StatusWidget.js";
 import { loadTracks, loadTags, loadCSVFromRows } from './Load.js';
 import { classifyFilename } from '../codecs/CsvSchemas.js';
 import { ajaxGetJSON, getJSONPromise, fetchCSVRows } from '../io/ServerIO.js';

@@ -40,6 +40,7 @@ import * as SaveToServer from './commands/SaveToServer.js';
 import * as Alerts from './core/Alerts.js';
 import * as Notifier from './core/Notifier.js';
 import * as RefreshInstrumentBridge from './core/RefreshInstrumentBridge.js';
+import * as StatusWidget from './core/StatusWidget.js';
 import * as Utils from './core/Utils.js';
 import * as EventsCSVManualFilePicker from './dialogs/EventsCSVManualFilePicker.js';
 import * as FilePickerFromServerDialog from './dialogs/FilePickerFromServerDialog.js';
@@ -80,7 +81,7 @@ export const DEBUG_MODULES = Object.freeze({
   SelectionModelBridge, WrongId, Chrono, ChronoAxes, ChronoControlInteraction, ChronoControls, ChronoData,
   ChronoDragControl, ChronoRender, ChronoState, ChronoUtils, ListenerBag, VideoCacheStatus, VideoKeyframes,
   AnnotationCodec, CsvSchemas, Decode, Export, EditActions, Load, LoadFromFile, LoadFromServer, SaveToFile,
-  SaveToServer, Alerts, Notifier, RefreshInstrumentBridge, Utils, EventsCSVManualFilePicker,
+  SaveToServer, Alerts, Notifier, RefreshInstrumentBridge, StatusWidget, Utils, EventsCSVManualFilePicker,
   FilePickerFromServerDialog, FromServerDialog, LabelListFromServerDialog, EventsNotes, EventTree, Form, VisitControl,
   LocalFile, ServerIO, labelBee, ChronoLayout, FitControls, NavMenu, PanelRows, SplitLayout, TouchResize,
   VideoSettings, BeeRect, Drawing, Mouse, Overlay, OverlayOptions, TimelinePicker, Transform, SelectionControl, Login,

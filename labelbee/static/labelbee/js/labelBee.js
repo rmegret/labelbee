@@ -14,7 +14,6 @@ import { initLabelListFromServerDialog } from "./dialogs/LabelListFromServerDial
 import { initEventsCSVManualFilePicker } from "./dialogs/EventsCSVManualFilePicker.js"
 import { Chronogram } from "./chrono/Chrono.js";
 import { changeObservationID } from "./annotation/Model.js";
-import { htmlCheckmark } from "./core/Utils.js";
 import { storeUnit, submitDraft } from "./commands/EditActions.js";
 import { initRegionFilters } from "./chrono/ChronoControlInteraction.js";
 import { initSelectionControl, labelsProcessKey, updateForm } from "./form/Form.js";
@@ -48,8 +47,6 @@ export function init(videoID, tagID) {
   } else {
     window.http_script_name = "/";
   }
-
-  window.statusWidget = new StatusWidget();
 
   // import * from "VideoList.js";
   window.videoManager = new VideoManager();
@@ -322,65 +319,6 @@ export function printMessage(html, color) {
   $("#alerttext").css("color", color);
 
   if (html !== "") console.log("MESSAGE: %c" + html, "color:" + color);
-}
-
-function StatusWidget() {
-  this.statusInfo = {};
-
-  this.statusRequest = function (type, info) {
-    var time = new Date();
-    function pad(n, k) {
-      var s = String(n);
-      while (s.length < (k || 2)) {
-        s = "0" + s;
-      }
-      return s;
-    }
-    var _hours = time.getHours();
-    var _minutes = time.getMinutes();
-    var _seconds = time.getSeconds();
-    var HMS = pad(_hours) + ":" + pad(_minutes) + ":" + pad(_seconds);
-    this.statusInfo[type] = { request: time, info: info };
-
-    //$(".status."+type).html(type+": Requested ["+HMS+"]")
-    $(".status." + type).html(
-      "<td>" +
-      type +
-      "</td><td class='tdspacing'>" +
-      htmlCheckmark("requested") +
-      "</td><td class='col_elapsed'>[@ " +
-      HMS +
-      "]</td>"
-    );
-  };
-  this.statusUpdate = function (type, success, info) {
-    var time = new Date();
-    this.statusInfo[type].done = time;
-    this.statusInfo[type].info2 = info;
-    var elapsed = (time - this.statusInfo[type].request) / 1000;
-
-    if (success) {
-      //$(".status."+type).html(type+": Success [elapsed "+elapsed+"s]")
-      $(".status." + type).html(
-        "<td>" +
-        type +
-        "</td><td class='tdspacing'>" +
-        htmlCheckmark(true) +
-        "</td><td class='col_elapsed' >[took  " +
-        elapsed +
-        "s]</td>"
-      );
-    } else {
-      //$(".status."+type).html(type+": FAILED [elapsed "+elapsed+"s]")
-      $(".status." + type).html(
-        "<td>" +
-        type +
-        "</td><td class='tdspacing'>" +
-        htmlCheckmark(false) +
-        "</td><td class='col_elapsed'></td>"
-      );
-    }
-  };
 }
 
 export function toggleFullScreen() {

@@ -3,6 +3,7 @@
 // ## VideoControl
 // Video Control: frame/time conversion, seek
 
+import { statusWidget } from "../core/StatusWidget.js";
 import { instrument } from "../core/RefreshInstrumentBridge.js";
 import { VideoCache } from "./VideoCache.js";
 import { HoverControl } from "./HoverControl.js";

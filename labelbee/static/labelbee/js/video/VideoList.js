@@ -11,6 +11,7 @@ let theManager;
 
 // The video metadata is owned by video/VideoInfo.js: `getVideoInfo()` and `setVideoInfoObject()` are installed by labelbeeBridge.js.
 
+import { statusWidget } from "../core/StatusWidget.js";
 import { getUserData } from "../session/Login.js";
 import { FilePickerFromServerDialog } from "../dialogs/FilePickerFromServerDialog.js";
 import { htmlCheckmark, url_for } from "../core/Utils.js";
