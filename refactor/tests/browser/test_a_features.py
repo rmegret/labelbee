@@ -142,7 +142,7 @@ def test_a10_roi_and_exclude_rects_switch_the_tag_filters_and_the_exclude_rects_
     ui.js("chrono.config.region.excludeRects = [{cx: 500, cy: 500, w: 20, h: 20}]")
     ui.js("$('#useExcludeRects').click()")
     assert ui.js("[chrono.filters.excludeRects(tIn), chrono.filters.excludeRects(tOut)]") == [True, False]
-    ui.js("onClickExcludeRectNext()")
+    ui.js("chrono.excludeRects.selectNext()")
     assert ui.js("chrono.config.region.excludeRectSelection") == 0
     ui.js("$('#excludeRectDeleteButton').click()")
     assert ui.js("[chrono.config.region.excludeRects.length, chrono.config.region.excludeRectSelection]") == [0, -1]

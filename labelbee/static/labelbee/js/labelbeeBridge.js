@@ -64,11 +64,6 @@ import {
   modifyCurrentObsSpan,
 } from './SelectionControl.js';
 import {
-  onClickExcludeRects,
-  onClickExcludeRectAdd,
-  onClickExcludeRectDelete,
-  onClickExcludeRectNext,
-  onClickExcludeRectParams,
 } from './chrono/ChronoControlInteraction.js';
 import './chrono/Chrono.js';
 import {
@@ -162,8 +157,6 @@ installGlobals({
 
 // Inline handlers of labelbee_page.html (navigation and seek buttons)
 installGlobals({
-  onClickExcludeRects, onClickExcludeRectAdd,
-  onClickExcludeRectDelete, onClickExcludeRectNext, onClickExcludeRectParams,
 });
 
 // The chronogram view (chrono/Chrono.js and the modules split from it, ADR 0015 step 8d), the 38 names other files use. The singletons `chrono` and

@@ -1445,15 +1445,15 @@
 
                       <div class="inline-block">
                         ExcludeRegions:
-                        <button onclick="onClickExcludeRectParams()" type="button" class="btn btn-info btn-xs"
+                        <button onclick="chrono.excludeRects.openParams()" type="button" class="btn btn-info btn-xs"
                           title="Edit exclude rects">...</button>
-                        <input id='useExcludeRects' value="ExcludeRects" onclick="onClickExcludeRects()" type="button"
+                        <input id='useExcludeRects' value="ExcludeRects" onclick="chrono.excludeRects.toggle()" type="button"
                           class="btn btn-orange-toggle btn-xs active" title="Show/Hide Tags in Exclusion Region">
-                        <button onclick="onClickExcludeRectAdd()" type="button" class="btn btn-success btn-xs"
+                        <button onclick="chrono.excludeRects.add()" type="button" class="btn btn-success btn-xs"
                           title="Add current Obs to exclude rects">+</button>
-                        <button onclick="onClickExcludeRectNext()" type="button" class="btn btn-info btn-xs"
+                        <button onclick="chrono.excludeRects.selectNext()" type="button" class="btn btn-info btn-xs"
                           title="Highlight next exclude rects">&#x21AA</button>
-                        <button id="excludeRectDeleteButton" onclick="onClickExcludeRectDelete()" type="button"
+                        <button id="excludeRectDeleteButton" onclick="chrono.excludeRects.remove()" type="button"
                           class="btn btn-red btn-xs disabled"
                           title="Delete currently highlighted exclude rects">-</button>
                       </div>

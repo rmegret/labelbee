@@ -776,3 +776,8 @@ export const chronoTrackWindow = {     // chrono.trackWindow: the track window a
 export const chronoRoi = {             // chrono.roi: the region-of-interest filter (state: chrono.config.region)
   toggle: onClickROI, setFromVideo: updateROIFromVideo, onTextChanged: onROITextChanged,
 }
+
+export const chronoExcludeRects = {    // chrono.excludeRects: the excluded-rectangles filter (state: chrono.config.region)
+  toggle: onClickExcludeRects, add: onClickExcludeRectAdd, remove: onClickExcludeRectDelete,
+  selectNext: onClickExcludeRectNext, openParams: onClickExcludeRectParams,
+}

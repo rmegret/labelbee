@@ -13,7 +13,7 @@ import { VideoCacheStatus } from "./VideoCacheStatus.js"
 import { VideoKeyframes } from "./VideoKeyframes.js"
 import { chronoView, updateButtons_showIndividualEvents, updateButtons_showPartsOnChrono, updateButtons_showSpans, updateChronoCheckboxes, updateMousewheelModeButton } from "./ChronoControls.js"
 import { ChronoAxes } from "./ChronoAxes.js"
-import { chronoNav, chronoTrackWindow, chronoRoi, onAxesChanged, onAxesClick, onAxesDblClick, onAxesMoved, updateEventSeekMode } from "./ChronoControlInteraction.js"
+import { chronoNav, chronoTrackWindow, chronoRoi, chronoExcludeRects, onAxesChanged, onAxesClick, onAxesDblClick, onAxesMoved, updateEventSeekMode } from "./ChronoControlInteraction.js"
 import { getVideoInfo } from "../video/VideoInfo.js"
 import { chronoState } from "./ChronoState.js"
 
@@ -41,6 +41,7 @@ export class Chronogram {
     chrono.trackWindow = chronoTrackWindow
     chrono.view = chronoView
     chrono.roi = chronoRoi
+    chrono.excludeRects = chronoExcludeRects
     // Options, grouped by role (ADR 0015 step 7c); the names inside the groups are the former globals
     config.filter = {                // which observations the chronogram, its table and the navigation consider
       frameFilter: { active: false,
