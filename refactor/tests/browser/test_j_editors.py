@@ -349,7 +349,7 @@ def test_j12_dragging_a_part_in_the_zoom_view_updates_the_parts_of_the_observati
     ui.open()
     ui.open_subpanel("Server storage")
     ui.prompt_answers.append("/data/sample/tracks.csv")
-    ui.page.click("a[onclick*='clickLoadTracksCSVFromServer']")
+    ui.page.click("a[onclick*='fileIO.loadTracksFromURI']")
     ui.wait_js("Object.keys(events.toObject()).length > 0")
     ui.open_panel("Annotations")
     before = ui.tracks()["0"]["1"]

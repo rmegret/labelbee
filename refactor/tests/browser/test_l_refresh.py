@@ -181,7 +181,7 @@ def test_l12_tracks_csv_from_a_uri(ui):
     ui.prompt_answers.append("/data/sample/tracks.csv")
 
     def act():
-        ui.page.click("a[onclick*='clickLoadTracksCSVFromServer']")
+        ui.page.click("a[onclick*='fileIO.loadTracksFromURI']")
         ui.wait_js("events.info && events.info.source.includes('CSV')")
 
     check("load_csv", run(ui, "load_csv", act))

@@ -921,13 +921,13 @@
                           Tags</label>
                         <input id="loadtags" type="file" style="display:none">
 
-                        <!-- <input id="savetags" onclick="saveTagsToFile('v1')" type="button" value="Save Tags"
+                        <!-- <input id="savetags" onclick="fileIO.saveTagsToFile('v1')" type="button" value="Save Tags"
                           class="btn btn-default btn-xs" title="Save raw JSON"> -->
 
-                        <input id="savetags" onclick="saveTagsToFile('v2')" type="button" value="Save Tags (v2)"
+                        <input id="savetags" onclick="fileIO.saveTagsToFile('v2')" type="button" value="Save Tags (v2)"
                           class="btn btn-default btn-xs" title="Save Tag JSON v2">
 
-                        <input id="eraseTags" onclick="eraseTags()" type="button" value="Erase Tags..."
+                        <input id="eraseTags" onclick="fileIO.eraseTags()" type="button" value="Erase Tags..."
                           class="btn btn-orange btn-xs">
 
                       </div>
@@ -940,19 +940,19 @@
                           Events</label>
                         <input id="load" type="file" style="display:none">
 
-                        <input id="erase" onclick="eraseEvents()" type="button" value="Erase Events..."
+                        <input id="erase" onclick="fileIO.eraseEvents()" type="button" value="Erase Events..."
                           class="btn btn-orange btn-xs">
 
-                        <input id="save" onclick="saveEventsToFile('v2')" type="button" value="Save Events (JSON v2)"
+                        <input id="save" onclick="fileIO.saveEventsToFile('v2')" type="button" value="Save Events (JSON v2)"
                           class="btn btn-success btn-sm" title="Save to new JSON format (Oct 2018)">
 
-                        <!-- <input id="save" onclick="saveEventsToFile('v1')" type="button" value="Save Events (v1)"
+                        <!-- <input id="save" onclick="fileIO.saveEventsToFile('v1')" type="button" value="Save Events (v1)"
                           class="btn btn-default btn-xs" title="Save to old JSON format (2017-2018)"> -->
 
-                        <input id="saveCSV" onclick="saveEventsToCSV()" type="button" value="Export Events (CSV)"
+                        <input id="saveCSV" onclick="fileIO.saveEventsToCSV()" type="button" value="Export Events (CSV)"
                           class="btn btn-default btn-xs">
 
-                        <input id="saveBBoxes" onclick="saveEventsToBBoxes()" type="button" value="Export Events (BBox)"
+                        <input id="saveBBoxes" onclick="fileIO.saveEventsToBBoxes()" type="button" value="Export Events (BBox)"
                           class="btn btn-default btn-xs">
                       </div>
 
@@ -972,9 +972,9 @@
                       <br>
                       <input id="tagsFromServer" onclick="fromServerDialog.openRecentLoadingDialog('event')" type="button" 
                         class="btn btn-default btn-sm" value="Load Events from DB">
-                      <a class="btn btn-xs btn-default" onclick="clickLoadTracksCSVFromServer()">from URI</a>
+                      <a class="btn btn-xs btn-default" onclick="fileIO.loadTracksFromURI()">from URI</a>
                       <a class="btn btn-xs btn-default" onclick="pickEventsCSVDialog.open()">from /data</a>
-                      <a class="btn btn-xs btn-default" onclick="clickLoadTracksTaggedCSVFromServer()">gurabo4 video+tracks_tagged</a>
+                      <a class="btn btn-xs btn-default" onclick="fileIO.loadTaggedTracksFromURI()">gurabo4 video+tracks_tagged</a>
                       <br>
                       <!-- <input id="tagsFromServerAdvanced" onclick="fromServerDialog.showAdvancedLoadingDialog(false)" type="button" value="Load Tags (Advanced)"
                       class="btn btn-default btn-xs">  
@@ -991,10 +991,10 @@
 
                       <label>Saving:</label>
                       <br>
-                      <input id="eventsToServerV2" onclick="eventsToServer('v2')" type="button"
+                      <input id="eventsToServerV2" onclick="fileIO.saveEventsToServer('v2')" type="button"
                         value="Save Events (JSON v2)" class="btn btn-success btn-sm require-server">
                       <!-- <br>
-                      <input id="eventsToServer" onclick="eventsToServer('v1')" type="button"
+                      <input id="eventsToServer" onclick="fileIO.saveEventsToServer('v1')" type="button"
                         value="Save Events (JSON v1)" class="btn btn-green-toggle btn-xs require-server"> -->
                     </div>
                   </div>

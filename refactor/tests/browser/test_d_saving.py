@@ -48,7 +48,7 @@ def test_d2_save_after_a_csv_import_works_and_history_is_an_array(ui):
     ui.open()
     ui.open_subpanel("Server storage")
     ui.prompt_answers.append("/data/sample/tracks.csv")
-    ui.page.click("a[onclick*='clickLoadTracksCSVFromServer']")
+    ui.page.click("a[onclick*='fileIO.loadTracksFromURI']")
     ui.wait_js("Object.keys(events.toObject()).length > 0")
     assert isinstance(ui.tracks_info()["history"], str)                  # an import keeps its history as a string in memory
     saved = ui.save_events_v2()                                          # it used to fail here (DEBT-706)
@@ -201,6 +201,6 @@ def test_d6_an_erase_clears_the_lineage(ui, saved_dir):
 def test_d7_an_unknown_format_or_version_throws(ui):
     """The exports raise instead of saving a file with null (slice 8 step 6a)."""
     ui.open()
-    for call, name in (('saveEventsToFile("v3")', "exportTracks"), ('saveTagsToFile("v3")', "exportTags")):
+    for call, name in (('fileIO.saveEventsToFile("v3")', "exportTracks"), ('fileIO.saveTagsToFile("v3")', "exportTags")):
         err = ui.js("(() => { try { %s; return null; } catch (e) { return e.message; } })()" % call)
         assert err and name in err and "'v3'" in err, (call, err)

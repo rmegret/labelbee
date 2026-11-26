@@ -74,7 +74,7 @@ def test_c10_opening_a_url_with_a_wrong_id_alerts(ui):
 def _tracks_csv_from_uri(ui, url):
     ui.open_subpanel("Server storage")
     ui.prompt_answers.append(url)
-    ui.page.click("a[onclick*='clickLoadTracksCSVFromServer']")            # "from URI" of the tracks CSV (not the video's)
+    ui.page.click("a[onclick*='fileIO.loadTracksFromURI']")            # "from URI" of the tracks CSV (not the video's)
 
 
 def test_c11_tracks_csv_from_a_uri(ui):
@@ -114,7 +114,7 @@ def test_c13_gurabo4_video_and_tracks_tagged(ui):
     ui.open()
     ui.open_subpanel("Server storage")
     ui.prompt_answers.append("test/v.mp4")
-    ui.page.click("a[onclick*='clickLoadTracksTaggedCSVFromServer']")
+    ui.page.click("a[onclick*='fileIO.loadTaggedTracksFromURI']")
     ui.wait_js("Object.keys(events.toObject()).length > 0")
     assert ui.js("videoControl.video.currentSrc").endswith("/datasets/gurabo4/mp4/test/v.mp4")
     ids = sorted(ui.tracks()["0"])

@@ -71,24 +71,17 @@ window.refreshLog = refreshLog; // read from the console and the tests; filled b
 // AnnotationStoreBridge.js, which looks `Observation` up on the target the golden tests give it.
 AnnotationStore.events.setObservationFactory((id) => new Observation(id));
 
-// What stays on window (ADR 0017): the names an inline handler or script of the page calls, the singletons, a few debug
-// names, and a handful still read by modules that cannot import them. Tests import the modules.
-function install(module, names) {
-  for (const name of names) {
-    if (!(name in module)) throw new Error("labelbeeBridge: '" + name + "' is not exported");
-    window[name] = module[name];
-  }
-}
-install(SaveToFile, [
-  "saveEventsToFile", "saveEventsToCSV", "saveEventsToBBoxes", "saveTagsToFile", // template buttons
-]);
-install(Load, [
-  "eraseEvents", "eraseTags", // template buttons
-]);
-install(LoadFromServer, [
-  "clickLoadTracksCSVFromServer", "clickLoadTracksTaggedCSVFromServer", // template buttons
-]);
-install(SaveToServer, ["eventsToServer"]); // template button
+// What stays on window (ADR 0017): the singletons and namespaces the inline handlers and scripts of the page name, and a
+// few debug names. Tests import the modules.
+// Inline handlers of labelbee_page.html, the file menus and buttons: save, erase, exchange with the server
+window.fileIO = {
+  saveEventsToFile: SaveToFile.saveEventsToFile, saveEventsToCSV: SaveToFile.saveEventsToCSV,
+  saveEventsToBBoxes: SaveToFile.saveEventsToBBoxes, saveTagsToFile: SaveToFile.saveTagsToFile,
+  eraseEvents: Load.eraseEvents, eraseTags: Load.eraseTags,
+  saveEventsToServer: SaveToServer.eventsToServer,
+  loadTracksFromURI: LoadFromServer.clickLoadTracksCSVFromServer,
+  loadTaggedTracksFromURI: LoadFromServer.clickLoadTracksTaggedCSVFromServer,
+};
 
 // The page layout (layout/): patches and widgets that only touch the DOM, started once (they were classic scripts whose own
 // `$(function)` did the same). `initTouchResize` patches jQuery UI before any `.resizable()` (made by `init()` on window.onload).
