@@ -184,7 +184,7 @@ and is its own commit series and review. The next slice is chosen after the prev
   - (16g) other non-handler globals off window [x] only debug ones left, 103 globals
   - (16h) handler functions in short namespaces [x] 42 globals; map in 0017-handler-name-map.md
   - (16i) page singletons reached by import [x] live bindings from `core/PageObjects.js`
-  - (16j) inline page scripts into modules [ ]
+  - (16j) inline page scripts into modules [x] no inline scripts left; `window` 42 → 34 names
   - (16k) table, new-global guard test, docs [ ]
   - (17) record [ ]
 

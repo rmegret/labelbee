@@ -75,7 +75,7 @@ for (const u of facts.units) for (const [n, r] of Object.entries(u.refs || {})) 
 const testFiles = walk(path.join(ROOT, "refactor/tests"), (n) => /\.(py|js)$/.test(n) && !/^generate|dirty_writes/.test(n));
 const testText = testFiles.map((f) => [f, fs.readFileSync(f, "utf8")]);
 
-const LIB = new Set(["$", "jQuery", "fabric", "d3", "DataTable", "jsGrid", "FrameRates", "LRUCache", "ResizeSensor", "numeric", "PerspT", "initSqlJs", "bootstrap", "DataTable", "$_GET_PARAMETERS"]);
+const LIB = new Set(["$", "jQuery", "fabric", "d3", "DataTable", "jsGrid", "FrameRates", "LRUCache", "ResizeSensor", "numeric", "PerspT", "initSqlJs", "bootstrap", "DataTable"]);
 const rows = dump.map((d) => {
   const n = d.name;
   const handlers = handlerRoots[n] || (handlerWords.has(n) ? 1 : 0);
