@@ -760,3 +760,10 @@ function initExcludeRectsDialog() {
     },
   });
 }
+
+// ---- the handler namespaces of the page (ADR 0017, step 16h), set on `chrono` by the Chronogram constructor ----
+export const chronoNav = {             // chrono.nav: navigation between events and between IDs
+  gotoFirstEvent, gotoLastEvent, gotoNextEvent, gotoPreviousEvent,
+  gotoNextID: onClickNextID, gotoPrevID: onClickPrevID,
+  toggleAutoEvent: onAutoEventButtonClick, setSeekMode: eventSeekModeClicked,
+}

@@ -391,10 +391,10 @@
                     <input type="text" value="" size="6" id="selectID" onchange="onSelectIDChanged(event)"
                       class="small btn-green-border">
 
-                    <button id="prevIDButton" onclick="onClickPrevID()" type="button"
+                    <button id="prevIDButton" onclick="chrono.nav.gotoPrevID()" type="button"
                       class="btn btn-default btn-xs btn-green-border" title="Select Previous Bee">PrevID <span
                         class="glyphicon glyphicon-arrow-up small"></span></button>
-                    <button id="nextIDButton" onclick="onClickNextID()" type="button"
+                    <button id="nextIDButton" onclick="chrono.nav.gotoNextID()" type="button"
                       class="btn btn-default btn-xs btn-green-border" title="Select Next Bee">NextID <span
                         class="glyphicon glyphicon-arrow-down small"></span></button>
 
@@ -424,29 +424,29 @@
                   <div class="block-header small">Events</div>
                   
                   <span class="block-content">
-                    <button id="autoEventButton" onclick="onAutoEventButtonClick()" type="button"
+                    <button id="autoEventButton" onclick="chrono.nav.toggleAutoEvent()" type="button"
                       class="btn btn-xs btn-green-toggle" title="Toggle Auto Seek Event Mode">AutoSeek <span
                         class="glyphicon glyphicon-arrow-down small"></span><span
                         class="glyphicon glyphicon-arrow-up small"></span></button>
-                    <button onclick="eventSeekModeClicked('tag')" type="button"
+                    <button onclick="chrono.nav.setSeekMode('tag')" type="button"
                       class="btn btn-xs btn-blue-toggle eventSeekMode eventSeekMode-tag" title="Tag mode">Tag</button>
-                    <button onclick="eventSeekModeClicked('freetag')" type="button"
+                    <button onclick="chrono.nav.setSeekMode('freetag')" type="button"
                       class="btn btn-xs btn-blue-toggle eventSeekMode eventSeekMode-freetag"
                       title="Free tag mode">UnlabeledTag</button>
-                    <button onclick="eventSeekModeClicked('event')" type="button"
+                    <button onclick="chrono.nav.setSeekMode('event')" type="button"
                       class="btn btn-xs btn-blue-toggle eventSeekMode eventSeekMode-event" title="Events mode: next/prev event with same ID">Event</button>
-                    <button onclick="eventSeekModeClicked('eventframe')" type="button"
+                    <button onclick="chrono.nav.setSeekMode('eventframe')" type="button"
                         class="btn btn-xs btn-blue-toggle eventSeekMode eventSeekMode-eventframe" title="Frame mode: next/prev frame with at least one event">Frame</button>
-                    <button onclick="gotoFirstEvent()" type="button" class="btn btn-default btn-xs"
+                    <button onclick="chrono.nav.gotoFirstEvent()" type="button" class="btn btn-default btn-xs"
                       title="Go to first event"><span
                         class="glyphicon  glyphicon-fast-forward icon-flipped small"></span> First</button>
-                    <button onclick="gotoPreviousEvent()" type="button" class="btn btn-default btn-xs"
+                    <button onclick="chrono.nav.gotoPreviousEvent()" type="button" class="btn btn-default btn-xs"
                       title="Go to previous event"><span class="glyphicon glyphicon-step-backward small"></span>
                       Prev</button>
-                    <button onclick="gotoNextEvent()" type="button" class="btn btn-default btn-xs"
+                    <button onclick="chrono.nav.gotoNextEvent()" type="button" class="btn btn-default btn-xs"
                       title="Go to next event">Next <span
                         class="glyphicon glyphicon-step-forward small"></span></button>
-                    <button onclick="gotoLastEvent()" type="button" class="btn btn-default btn-xs"
+                    <button onclick="chrono.nav.gotoLastEvent()" type="button" class="btn btn-default btn-xs"
                       title="Go to last event">Last <span
                         class="glyphicon  glyphicon-fast-forward small"></span></button>
                   </span>

@@ -64,14 +64,6 @@ import {
   modifyCurrentObsSpan,
 } from './SelectionControl.js';
 import {
-  eventSeekModeClicked,
-  gotoFirstEvent,
-  gotoLastEvent,
-  gotoNextEvent,
-  gotoPreviousEvent,
-  onClickNextID,
-  onClickPrevID,
-  onAutoEventButtonClick,
   onTrackWindowChanged,
   setTrackWindow,
   scaleTrackWindow,
@@ -182,8 +174,6 @@ installGlobals({
 
 // Inline handlers of labelbee_page.html (navigation and seek buttons)
 installGlobals({
-  eventSeekModeClicked, gotoFirstEvent, gotoLastEvent, gotoNextEvent, gotoPreviousEvent, onClickNextID,
-  onClickPrevID, onAutoEventButtonClick,
   onTrackWindowChanged, setTrackWindow, scaleTrackWindow, shiftTrackWindow, onClickFocusVideo, onClickFocusTrackWindow,
   onClickROI, updateROIFromVideo, onROITextChanged, onClickExcludeRects, onClickExcludeRectAdd,
   onClickExcludeRectDelete, onClickExcludeRectNext, onClickExcludeRectParams,
