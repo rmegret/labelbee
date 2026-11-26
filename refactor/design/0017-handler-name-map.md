@@ -28,6 +28,8 @@ be a property of an element or of the document (test_w2). That excludes `files` 
 | `fileIO` (9) | `saveEventsToFile`, `saveEventsToCSV`, `saveEventsToBBoxes`, `saveTagsToFile`, `eraseEvents`, `eraseTags`; `saveEventsToServer` = `eventsToServer`; `loadTracksFromURI` = `clickLoadTracksCSVFromServer`; `loadTaggedTracksFromURI` = `clickLoadTracksTaggedCSVFromServer` |
 | `page` (2) | `init`; `toggleFullScreen` |
 
+(Step 16j removed `page.init`: the bridge sets `window.onload` itself.)
+
 Not renamed: the 12 handler objects (`overlay`, `chrono`, `videoControl`, ...) and the `Chronogram` methods the handlers
 already call; `toggleHidden`, then defined by an inline page script, became `page.toggleHidden` in step 16j (`layout/ShowHide.js`). Found by test_w1 and kept as it is:
 `videoCache.onVideoCacheParamsChanged` (`labelbee_page.html`, field "videoCacheSize") names a console debug global that

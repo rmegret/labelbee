@@ -46,7 +46,7 @@ import { initVideoSettings } from './layout/VideoSettings.js';
 import { toggleHidden } from './layout/ShowHide.js';
 import { initPanelRows } from './layout/PanelRows.js';
 import {
-  init, toggleFullScreen, onKeyDown_IDEdit, onKeyDown_NewIDEdit,
+  initFromUrl, toggleFullScreen, onKeyDown_IDEdit, onKeyDown_NewIDEdit,
 } from './labelBee.js';
 import { newRectForCurrentTag } from './overlay/Mouse.js';
 import './overlay/Drawing.js';
@@ -95,8 +95,10 @@ $(function () {
   initVideoSettings();
 });
 
-// The entry (labelBee.js): `page.init` is called by `window.onload` of the page, `page.toggleFullScreen` by an inline handler (`page.toggleHidden`: layout/ShowHide.js).
-window.page = { init, toggleFullScreen, toggleHidden };
+// The entry (labelBee.js), started when the page is loaded (this module runs before, once the document is parsed)
+window.onload = () => initFromUrl();
+// Inline handlers of the page (`toggleHidden`: layout/ShowHide.js)
+window.page = { toggleFullScreen, toggleHidden };
 
 
 // Inline handlers of labelbee_page.html, the "Selected" tab and the ID fields: what edits the annotations of the current frame

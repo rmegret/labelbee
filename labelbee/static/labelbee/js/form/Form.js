@@ -94,7 +94,7 @@ export function hardRefreshLabelTogglePanel() {
   let panel = $("#labeltoggle-panel");
 
   panel.html("");
-  for (i in labelButtonsArray) {
+  for (let i in labelButtonsArray) {
     let item = labelButtonsArray[i];
     let content = item.label;
     if (typeof item.iconHtml == "string") {

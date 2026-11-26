@@ -43,6 +43,17 @@ const change_id_force = 'swap'  // What to do if conflict when changing id
 // ######################################################################
 // INITIALIZATION
 
+/** `init` with the optional parameters of the URL (`video`, `video_data`); the bridge calls it on window.onload */
+export function initFromUrl() {
+  const parts = window.location.search.substr(1).split("&");
+  const params = {};
+  for (let i = 0; i < parts.length; i++) {
+    const pair = parts[i].split("=");
+    params[decodeURIComponent(pair[0])] = decodeURIComponent(pair[1]);
+  }
+  init(params['video'], params['video_data']);
+}
+
 /** Global init */
 export function init(videoID, tagID) {
   console.log("init()", videoID, tagID)
