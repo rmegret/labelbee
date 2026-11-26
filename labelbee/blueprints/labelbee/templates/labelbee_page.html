@@ -460,14 +460,14 @@
                     <div class='block inline-collapsible'>
                       <div class="block-header small">RestrictID:</div>
                       <span class="block-content">
-                    <input type="text" value="0" size="15" id="restrictID" onchange="onRestrictIDChanged(event)"
+                    <input type="text" value="0" size="15" id="restrictID" onchange="chrono.idFilter.onRestrictChanged(event)"
                       class='btn-restrict-border small'>
-                    <button id="restrictIDButton" onclick="click_restrictID()" type="button"
+                    <button id="restrictIDButton" onclick="chrono.idFilter.toggleRestrict()" type="button"
                       class="btn btn-restrict-toggle btn-xs" title="Show only tags with this ID">RestrictID</button>
-                    <button id="restrictIDfromSelectionButton" onclick="restrictIDFromSelection()" type="button"
+                    <button id="restrictIDfromSelectionButton" onclick="chrono.idFilter.restrictFromSelection()" type="button"
                       class="btn btn-default btn-restrict-border btn-selection-text btn-xs"
                       title="Restrict to only current Selection ID">R:Selection</button>
-                    <button id="restrictIDFromWindowButton" onclick="restrictIDFromWindow()" type="button"
+                    <button id="restrictIDFromWindowButton" onclick="chrono.idFilter.restrictFromWindow()" type="button"
                       class="btn btn-default btn-restrict-border btn-window-text btn-xs"
                       title="Restrict to tags in current Window ID">R:Focus</button>
                       </span>
@@ -476,15 +476,15 @@
                     <div class='block inline-collapsible'>
                       <div class="block-header small">ExcludeID:</div>
                       <span class="block-content">
-                    <input type="text" value="" size="15" id="excludeID" onchange="onExcludeIDChanged(event)"
+                    <input type="text" value="" size="15" id="excludeID" onchange="chrono.idFilter.onExcludeChanged(event)"
                       class="small btn-orange-border">
-                    <button id="excludeIDButton" onclick="click_excludeID()" type="button"
+                    <button id="excludeIDButton" onclick="chrono.idFilter.toggleExclude()" type="button"
                       class="btn btn-orange-toggle btn-xs"
                       title="Exclude these IDs (comma separated list, no spaces)">ExcludeID</button>
-                    <button id="hideInvalidButton" onclick="click_hideInvalid()" type="button"
+                    <button id="hideInvalidButton" onclick="chrono.idFilter.toggleHideInvalid()" type="button"
                       class="btn btn-orange-toggle btn-xs"
                       title="Hide markings as falsealarm or wrongid and their tag detection">Hide FA/WrongID</button>
-                    <button id="hideFlowersButton" onclick="click_hideFlowers()" type="button"
+                    <button id="hideFlowersButton" onclick="chrono.idFilter.toggleHideFlowers()" type="button"
                       class="btn btn-orange-toggle btn-xs" title="Hide annotations whose ID starts with F">Hide
                       Flowers</button>
                       </span>

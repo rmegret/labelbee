@@ -284,3 +284,10 @@ export const chronoDisplayControls = {  // chrono.display: what the chronogram d
   toggleSpans: onToggleButton_showSpans, onChanged: onChronoParametersChanged,
   onMousewheelToggled: onMousewheelModeToggled,
 }
+
+export const chronoIdFilter = {        // chrono.idFilter: restrict, exclude and hide by ID (state: chrono.config.filter)
+  restrictFromSelection: restrictIDFromSelection, restrictFromWindow: restrictIDFromWindow,
+  toggleRestrict: click_restrictID, onRestrictChanged: onRestrictIDChanged,
+  toggleExclude: click_excludeID, onExcludeChanged: onExcludeIDChanged,
+  toggleHideInvalid: click_hideInvalid, toggleHideFlowers: click_hideFlowers,
+}
