@@ -1,4 +1,4 @@
-# 09 Globals of the page (slice 8 step 16a, counts refreshed after 16g)
+# 09 Globals of the page (slice 8 step 16a, counts refreshed after 16h)
 
 Question it answers: which names does the running page still hold on `window`, who needs each one, and which could be imported instead.
 Per-name table (one row and one ID each, `G001`...): [09-globals-table.md](09-globals-table.md), generated, do not edit.
@@ -7,7 +7,7 @@ Per-name table (one row and one ID each, `G001`...): [09-globals-table.md](09-gl
 
 | Part | Evidence | How |
 |---|---|---|
-| The names | [ran] | `refactor/tools/globals_probe_test.py` (copied into `refactor/tests/browser/` to run): opens the labelbee page with a video and events loaded, lists the own properties of `window` minus those of a blank iframe. Result: 103 now (116 after 16d, 233 at 16a) |
+| The names | [ran] | `refactor/tools/globals_probe_test.py` (copied into `refactor/tests/browser/` to run): opens the labelbee page with a video and events loaded, lists the own properties of `window` minus those of a blank iframe. Result: 42 now (103 after 16g, 116 after 16d, 233 at 16a) |
 | Owner module | [read] | `labelbeeBridge.js` `install(Module, [...])`, `installGlobals({...})`, `window.X =`, `annotation/AnnotationStoreBridge.js` and the other loop bridges, the scan facts |
 | Handlers | [read] | `refactor/tools/modularity_scan.js` facts: the `on*=` calls of the templates and of generated HTML, by first identifier (`overlay.foo()` counts for `overlay`), plus every identifier inside an `on*="..."` attribute of the templates (`videoControl.rewind(videoToolbar.stepMinute)`, a malformed `onkeypress="f(event)""`) |
 | Page script | [read] | names inside the inline `<script>` blocks of `labelbee_page.html`, `layout.html`, `common/macros.html`, comments excluded |
@@ -20,20 +20,20 @@ Per-name table (one row and one ID each, `G001`...): [09-globals-table.md](09-gl
 | Verdict | Meaning | Now | At 16a |
 |---|---|---|---|
 | N library | third-party or jQuery globals | 15 | 15 |
-| N handler | named by an inline handler of the page or of generated HTML: a template cannot import | 76 | 72 |
-| N page script | read by an inline script of the page | 7 | 7 |
+| N handler | named by an inline handler of the page or of generated HTML: a template cannot import | 17 | 72 |
+| N page script | read by an inline script of the page | 6 | 7 |
 | N tests, console | read by no module and no handler: debug globals (Glob7) | 4 | 33 |
-| S importable | read by modules that could import it from its owner (`labelForm`, Glob1) | 1 | 87 |
+| S importable | read by modules that could import it from its owner | 0 | 87 |
 | S no reader | nothing reads it | 0 | 19 |
-| Total | | 103 | 233 |
+| Total | | 42 | 233 |
 
-Necessary (N) 102, spurious (S) 1. Since 16d the browser tests reach module functions and state with `import()` of the module URL (`ui.mod`, `refactor/tests/browser/helpers.py`), the same instances as the page's; the golden tests load the sources themselves. Two of the 16a "no reader" names were not: `onKeyDown_NewIDEdit` (`labelbee_page.html:752`, a malformed attribute) and `videoToolbar` (`labelbee_page.html:251-267`, an argument of a handler) are necessary; the generator now reads handler arguments.
+Necessary (N) 42, spurious (S) 0. Since 16d the browser tests reach module functions and state with `import()` of the module URL (`ui.mod`, `refactor/tests/browser/helpers.py`), the same instances as the page's; the golden tests load the sources themselves. Two of the 16a "no reader" names were not: `onKeyDown_NewIDEdit` (`labelbee_page.html:752`, a malformed attribute) and `videoToolbar` (`labelbee_page.html:251-267`, an argument of a handler) are necessary; the generator now reads handler arguments.
 
 ## Findings
 
 | ID | Finding | Evidence |
 |---|---|---|
-| Glob1 | Closed except one name (16f): the data layer and the commands reach the views through `refresh`. `labelForm` is read by `annotation/RefreshBridge.js` without import: the data layer must not import the form view (`window`-bound modules break the golden tests in Node) | [ran] table, golden run |
+| Glob1 | Closed (16f, 16h): the data layer and the commands reach the views through `refresh`. `labelForm`, now also handler-named, is read by `annotation/RefreshBridge.js` without import: the data layer must not import the form view (`window`-bound modules break the golden tests in Node) | [ran] table, golden run |
 | Glob2 | Closed (16d): `tagMode`, a mutable global the tests wrote, is `chronoState.tagMode` (`chrono/ChronoState.js`) | [read] |
 | Glob3 | `printMessage`, `lasthash` and `statusWidget` have no exporting owner: defined or written in `labelBee.js` (the entry), read by 9, 1 and 3 modules. Importing from the entry creates a cycle; they need a home module first | [read] table |
 | Glob4 | `getLabels` is defined in `labelbeeBridge.js` and read by `form/Form.js`: it needs a home module | [read] table |
@@ -41,6 +41,8 @@ Necessary (N) 102, spurious (S) 1. Since 16d the browser tests reach module func
 | Glob6 | The inline script of `labelbee_page.html` leaks `p`, `i`, `temp` (`var` at the top level of a classic script): 3 of the 7 page-script names | [read] `labelbee_page.html:67-70` |
 | Glob7 | Closed (16g): the 4 names left are debug globals (`logging`, `refreshLog`, `installDebugGlobals`, `debug_modules`). `AnnotationStore`, `events` and `selection` are only module exports (browser tests: `ui.js` binds them from the modules; `dirty_writes.js` attaches by `import()`); the drag control and the keyframes are `chrono.dragControl`, `chrono.keyframes` | [ran] table, browser run |
 | Glob8 | The new `events` export of `annotation/AnnotationStore.js` (constant `AnnotationStore.events`) replaces `window.events` for modules; `annotation/RefreshBridge.js` and `annotation/SelectionModelBridge.js` use it | [read] |
+
+Since 16h the 64 handler functions are members of namespaces (`chrono.<group>`, `labelForm`, `editor`, `fileIO`, `page`: [name map](../design/0017-handler-name-map.md)); `refactor/tests/browser/test_w_handlers.py` checks that every handler name resolves.
 
 ## Not in the count
 

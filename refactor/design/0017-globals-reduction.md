@@ -1,6 +1,6 @@
 # ADR 0017: reducing the page globals (slice 8 step 16)
 
-Status: accepted for 16b-16c; 16d as answered in [Q45](../QUESTIONS.md#q45) (maintainer, 2026-11-25). Done: 16b-16d. 16e-16k approved (maintainer, 2026-11-25, see below).
+Status: accepted for 16b-16c; 16d as answered in [Q45](../QUESTIONS.md#q45) (maintainer, 2026-11-25). Done: 16b-16h. 16e-16k approved (maintainer, 2026-11-25, see below).
 
 ## Context
 [analysis/09](../analysis/09-globals.md): 233 names on `window`; 127 necessary (library, handler, page script, tests/console), 106 spurious

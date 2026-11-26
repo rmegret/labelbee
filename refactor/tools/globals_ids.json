@@ -241,5 +241,9 @@
  "debug_modules": "G240",
  "jQuery112406948109501000417": "G241",
  "jQuery1124005526551229273502": "G243",
- "labelForm": "G244"
+ "labelForm": "G244",
+ "editor": "G245",
+ "fileIO": "G246",
+ "jQuery112401690594964713783": "G247",
+ "page": "G248"
 }

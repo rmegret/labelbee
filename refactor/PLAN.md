@@ -182,7 +182,7 @@ and is its own commit series and review. The next slice is chosen after the prev
   - (16e) state gets an owner module [x] five names off window ([ADR 0017](design/0017-globals-reduction.md))
   - (16f) modules own the refresh functions [x] `chrono` methods, `labelForm.update`, `refresh.chronoHeight`
   - (16g) other non-handler globals off window [x] only debug ones left, 103 globals
-  - (16h) handler functions in short namespaces [ ]
+  - (16h) handler functions in short namespaces [x] 42 globals; map in 0017-handler-name-map.md
   - (16i) page singletons reached by import [ ]
   - (16j) inline page scripts into modules [ ]
   - (16k) table, new-global guard test, docs [ ]
