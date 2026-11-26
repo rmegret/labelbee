@@ -3,7 +3,7 @@
 // the observation and back, their lookup. ES module (refactor slice 8 step 11c3, ADR 0015), cut from overlay/Overlay.js as it was.
 // Page globals (`overlay`, `selection`, `fabric`...) are read at call time.
 
-import { videoControl, overlay } from '../core/PageObjects.js';
+import { videoControl, overlay, zoomOverlay } from '../core/PageObjects.js';
 import { identifyBeeRect, rotatedRectGeometry } from "./Drawing.js"
 import { getObsHandle, getValidIDsForFrame } from "../annotation/Model.js"
 import { logging } from "../core/Notifier.js"

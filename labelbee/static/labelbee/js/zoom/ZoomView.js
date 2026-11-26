@@ -4,7 +4,7 @@
 // step 10b, ADR 0015), moved from js/ZoomView.js. Page globals (`overlay`, `videoControl`, `events`, `refresh`, `zoomOverlay`...)
 // are read at call time; the bridge installs `initZoomView` for `init()` of labelBee.js.
 
-import { videoControl, overlay } from '../core/PageObjects.js';
+import { videoControl, overlay, setPageObject, zoomOverlay } from '../core/PageObjects.js';
 import { instrument } from "../core/RefreshInstrumentBridge.js"
 import { has as hasLabel } from "../annotation/Labels.js"
 import { deepcopy, getIdsInFocus } from "../annotation/Model.js"
@@ -26,7 +26,7 @@ import { AnnotationStore, events } from "../annotation/AnnotationStore.js"
 let idata, src_pts, angle
 
 export function initZoomView() {
-  window.zoomOverlay = new ZoomOverlay($("#zoom")[0], $("#zoomOverlay")[0]);
+  setPageObject("zoomOverlay", new ZoomOverlay($("#zoom")[0], $("#zoomOverlay")[0]));
   zoomOverlay.canvasExtract = $("zoomExtractedTagCanvas");
 
   zoomOverlay.tagImageRoot = "/data/tags/tag25h5inv/png";

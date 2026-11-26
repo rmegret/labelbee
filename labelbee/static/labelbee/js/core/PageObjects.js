@@ -10,6 +10,7 @@ export let labelListFromServerDialog; // dialogs/LabelListFromServerDialog.js
 export let pickEventsCSVDialog;       // dialogs/EventsCSVManualFilePicker.js
 export let videoControl;              // video/VideoControl.js, built by init()
 export let overlay;                   // overlay/Overlay.js, built by init()
+export let zoomOverlay;               // zoom/ZoomView.js, built by initZoomView()
 
 const setters = {
   videoManager: (v) => { videoManager = v; },
@@ -19,6 +20,7 @@ const setters = {
   labelListFromServerDialog: (v) => { labelListFromServerDialog = v; },
   pickEventsCSVDialog: (v) => { pickEventsCSVDialog = v; },
   overlay: (v) => { overlay = v; },
+  zoomOverlay: (v) => { zoomOverlay = v; },
 };
 const values = {};
 let observer = null;
