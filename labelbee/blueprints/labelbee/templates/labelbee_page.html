@@ -355,31 +355,31 @@
                   <div class="block-header small">Focus Interval</div>
                   
                   <span class="block-content">
-                    <button onclick="shiftTrackWindow(-0.75)" type="button" class="btn btn-window btn-xs"
+                    <button onclick="chrono.trackWindow.shift(-0.75)" type="button" class="btn btn-window btn-xs"
                       title="Reduce track window"><span class="glyphicon glyphicon-step-backward small"></span></button>
-                    <button onclick="shiftTrackWindow(0.75)" type="button" class="btn btn-window btn-xs"
+                    <button onclick="chrono.trackWindow.shift(0.75)" type="button" class="btn btn-window btn-xs"
                       title="Extend track window"><span class="glyphicon glyphicon-step-forward small"></span></button>
-                    <input id="focusTrackWindow" value="Follow" onclick="onClickFocusTrackWindow()" type="button"
+                    <input id="focusTrackWindow" value="Follow" onclick="chrono.trackWindow.toggleFollow()" type="button"
                       class="btn btn-pink-toggle btn-xs" title="Track window follows current frame">
-                    <button value="win-" onclick="scaleTrackWindow(0.5)" type="button" class="btn btn-window btn-xs"
+                    <button value="win-" onclick="chrono.trackWindow.scale(0.5)" type="button" class="btn btn-window btn-xs"
                       title="Reduce track window"><span class="glyphicon glyphicon-chevron-right small"></span>-<span
                         class="glyphicon glyphicon-chevron-left small"></span></button>
-                    <button value="win+" onclick="scaleTrackWindow(2)" type="button" class="btn btn-window btn-xs"
+                    <button value="win+" onclick="chrono.trackWindow.scale(2)" type="button" class="btn btn-window btn-xs"
                       title="Extend track window"><span class="glyphicon glyphicon-chevron-left small"></span>+<span
                         class="glyphicon glyphicon-chevron-right small"></span></button>
                     <select id="selectboxTrackDir" name="selectboxTrackDir" title="Focus interval direction"
-                      onchange="onTrackWindowChanged(event)" class="small" style="display:inline-block;">
+                      onchange="chrono.trackWindow.onChanged(event)" class="small" style="display:inline-block;">
                       <option value="Bidirectional" selected>Bidir</option>
                       <option value="Forward">Fwd</option>
                       <option value="Backward">Bwd</option>
                     </select> <!-- selectboxVideo -->
                     <input type="text" value="5" size="4" id="trackWindow" class="small"
-                      onchange="onTrackWindowChanged(event)" title="Track window size from center in frames">
-                    <button value="1s" onclick="setTrackWindow(20)" type="button" class="btn btn-default btn-xs"
+                      onchange="chrono.trackWindow.onChanged(event)" title="Track window size from center in frames">
+                    <button value="1s" onclick="chrono.trackWindow.set(20)" type="button" class="btn btn-default btn-xs"
                       title="Track window = 1s">1s</button>
-                    <button value="10s" onclick="setTrackWindow(200)" type="button" class="btn btn-default btn-xs"
+                    <button value="10s" onclick="chrono.trackWindow.set(200)" type="button" class="btn btn-default btn-xs"
                       title="Track window = 10s">10s</button>
-                    <button value="1m" onclick="setTrackWindow(1200)" type="button" class="btn btn-default btn-xs"
+                    <button value="1m" onclick="chrono.trackWindow.set(1200)" type="button" class="btn btn-default btn-xs"
                       title="Track window = 1min">1m</button>
                   </span>
                 </div>

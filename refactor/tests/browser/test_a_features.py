@@ -109,12 +109,12 @@ def test_a10_track_window_follows_its_inputs_triggers_its_event_and_the_follow_l
     ui.wait_tracks()
     assert ui.js("({...chrono.config.trackWindow})") == {"trackWindowRange": 10, "trackWindowDirection": "Backward", "trackWindowForward": 0, "trackWindowBackward": 10}
     ui.js("window.nChange = 0; $(chrono).on('trackWindow:change', () => window.nChange++)")
-    ui.js("$('#selectboxTrackDir').val('Bidirectional'); $('#trackWindow').val(20); onTrackWindowChanged()")
+    ui.js("$('#selectboxTrackDir').val('Bidirectional'); $('#trackWindow').val(20); chrono.trackWindow.onChanged()")
     assert ui.js("({...chrono.config.trackWindow})") == {"trackWindowRange": 20, "trackWindowDirection": "Bidirectional", "trackWindowForward": 20, "trackWindowBackward": 20}
     assert ui.js("nChange") >= 1
-    ui.js("scaleTrackWindow(0.5)")
+    ui.js("chrono.trackWindow.scale(0.5)")
     assert ui.js("[chrono.config.trackWindow.trackWindowRange, $('#trackWindow').val()]") == [10, "10"]
-    ui.js("onClickFocusTrackWindow()")
+    ui.js("chrono.trackWindow.toggleFollow()")
     assert ui.js("$('#focusTrackWindow').hasClass('active')") is True
     f = ui.js("videoControl.currentFrame")
     lo, hi = ui.js("chrono.axes.xScale.domain()")                          # the window plus a margin

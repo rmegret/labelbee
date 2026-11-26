@@ -15,7 +15,7 @@ import { initEventsCSVManualFilePicker } from "./dialogs/EventsCSVManualFilePick
 import { Chronogram } from "./chrono/Chrono.js";
 import { changeObservationID } from "./annotation/Model.js";
 import { storeUnit, submitDraft } from "./commands/EditActions.js";
-import { initRegionFilters } from "./chrono/ChronoControlInteraction.js";
+import { initRegionFilters, onTrackWindowChanged } from "./chrono/ChronoControlInteraction.js";
 import { initSelectionControl, labelsProcessKey, updateForm } from "./form/Form.js";
 import { OverlayControl } from "./overlay/Overlay.js";
 import { VideoControl } from "./video/VideoControl.js";

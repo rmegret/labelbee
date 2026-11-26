@@ -453,7 +453,7 @@ def test_l24_overlay_update_redraws_over_a_clean_frame(ui, sample_dir):
 
     ui.js("refreshLog.clear()")
     ui.js("overlay.canvasTransformPan(5, 5)")
-    ui.js("onTrackWindowChanged()")
+    ui.js("chrono.trackWindow.onChanged()")
     ui.js("overlay.canvasTransformScale(1.1, [100, 100])")
     ui.settle(300)
     assert ui.mod("core/RefreshInstrumentBridge.js", "M.refreshInstrumented.missing") == []

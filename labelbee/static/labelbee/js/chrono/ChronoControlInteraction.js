@@ -767,3 +767,8 @@ export const chronoNav = {             // chrono.nav: navigation between events 
   gotoNextID: onClickNextID, gotoPrevID: onClickPrevID,
   toggleAutoEvent: onAutoEventButtonClick, setSeekMode: eventSeekModeClicked,
 }
+
+export const chronoTrackWindow = {     // chrono.trackWindow: the track window and "Follow" (its state: chrono.config.trackWindow)
+  onChanged: onTrackWindowChanged, set: setTrackWindow, scale: scaleTrackWindow, shift: shiftTrackWindow,
+  toggleFollow: onClickFocusTrackWindow,
+}
