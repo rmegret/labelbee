@@ -59,6 +59,7 @@ import * as ChronoLayout from './layout/ChronoLayout.js';
 import * as FitControls from './layout/FitControls.js';
 import * as NavMenu from './layout/NavMenu.js';
 import * as PanelRows from './layout/PanelRows.js';
+import * as ShowHide from './layout/ShowHide.js';
 import * as SplitLayout from './layout/SplitLayout.js';
 import * as TouchResize from './layout/TouchResize.js';
 import * as VideoSettings from './layout/VideoSettings.js';
@@ -85,7 +86,7 @@ export const DEBUG_MODULES = Object.freeze({
   PageObjects, AnnotationCodec, CsvSchemas, Decode, Export, EditActions, Load, LoadFromFile, LoadFromServer, SaveToFile,
   SaveToServer, Alerts, HashState, Notifier, RefreshInstrumentBridge, StatusWidget, Utils, EventsCSVManualFilePicker,
   FilePickerFromServerDialog, FromServerDialog, LabelListFromServerDialog, EventsNotes, EventTree, Form, VisitControl,
-  LocalFile, ServerIO, labelBee, ChronoLayout, FitControls, NavMenu, PanelRows, SplitLayout, TouchResize,
+  LocalFile, ServerIO, labelBee, ChronoLayout, FitControls, NavMenu, PanelRows, ShowHide, SplitLayout, TouchResize,
   VideoSettings, BeeRect, Drawing, Mouse, Overlay, OverlayOptions, TimelinePicker, Transform, SelectionControl, Login,
   HoverControl, VideoCache, VideoControl, VideoInfo, VideoList, ZoomView,
 });

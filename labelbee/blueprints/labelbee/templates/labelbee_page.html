@@ -1200,37 +1200,37 @@
                       <label>Show menu tabs:</label>
                       <br>
                       <input id="showTimeline" type="checkbox" onchange="
-                        toggleHidden('timeline', this.checked);">
+                        page.toggleHidden('timeline', this.checked);">
                       <label for="showTimeline">Timeline</label>
                       <br>
                       <input id="showFocusInterval" type="checkbox" onchange="
-                        toggleHidden('focusIntervalTab', this.checked);">
+                        page.toggleHidden('focusIntervalTab', this.checked);">
                       <label for="showFocusInterval">Focus Interval</label>
                       <br>
                       <input id="showSelected" type="checkbox" onchange="
-                        toggleHidden('selectedTab', this.checked);">
+                        page.toggleHidden('selectedTab', this.checked);">
                       <label for="showSelected">Selected</label>
                       <br>
                       <input id="showEvents" type="checkbox" checked onchange="
-                        toggleHidden('eventsTab', this.checked);">
+                        page.toggleHidden('eventsTab', this.checked);">
                       <label for="showEvents">Events</label>
                       <br>
                       <input id="showFilter" type="checkbox" onchange="
-                        toggleHidden('filterTab', this.checked);">
+                        page.toggleHidden('filterTab', this.checked);">
                       <label for="showFilter">Filter</label>
                       <br>
                       <input id="showChrono" type="checkbox" checked onchange="
-                        toggleHidden('chronoTab', this.checked);">
+                        page.toggleHidden('chronoTab', this.checked);">
                       <label for="showChrono">Chronogram</label>
                       <br>
                       <input id="showPickFrame" type="checkbox" onchange="
-                        toggleHidden('pickframetabBR', this.checked);
-                        toggleHidden('pickframeblock', this.checked);">
+                        page.toggleHidden('pickframetabBR', this.checked);
+                        page.toggleHidden('pickframeblock', this.checked);">
                       <label for="showPickFrame">Pick-Frame Mode</label>
                       <br>
                       <input id="showPickFlower" type="checkbox" onchange="
-                        toggleHidden('pickflowertabBR', this.checked);
-                        toggleHidden('pickflowerblock', this.checked);">
+                        page.toggleHidden('pickflowertabBR', this.checked);
+                        page.toggleHidden('pickflowerblock', this.checked);">
                       <label for="showPickFlower">Pick-Flower Mode</label>
                     </div>
                   </div>
@@ -1670,15 +1670,6 @@
   })
 
   var http_script_name_0 = '{{ http_script_name }}';
-
-  function toggleHidden(divID, show){
-    if (show){
-      $('#' + divID).removeClass("hidden");
-    }
-    else{
-      $('#' + divID).addClass("hidden");
-    }
-  }
 </script>
 
 </body>

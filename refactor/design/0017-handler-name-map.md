@@ -29,6 +29,6 @@ be a property of an element or of the document (test_w2). That excludes `files` 
 | `page` (2) | `init`; `toggleFullScreen` |
 
 Not renamed: the 12 handler objects (`overlay`, `chrono`, `videoControl`, ...) and the `Chronogram` methods the handlers
-already call; `toggleHidden` is defined by an inline page script (step 16j). Found by test_w1 and kept as it is:
+already call; `toggleHidden`, then defined by an inline page script, became `page.toggleHidden` in step 16j (`layout/ShowHide.js`). Found by test_w1 and kept as it is:
 `videoCache.onVideoCacheParamsChanged` (`labelbee_page.html`, field "videoCacheSize") names a console debug global that
 the page does not define.

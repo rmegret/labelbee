@@ -43,6 +43,7 @@ import { initSplitLayout } from './layout/SplitLayout.js';
 import { initChronoLayout } from './layout/ChronoLayout.js';
 import { initFitControls } from './layout/FitControls.js';
 import { initVideoSettings } from './layout/VideoSettings.js';
+import { toggleHidden } from './layout/ShowHide.js';
 import { initPanelRows } from './layout/PanelRows.js';
 import {
   init, toggleFullScreen, onKeyDown_IDEdit, onKeyDown_NewIDEdit,
@@ -90,8 +91,8 @@ $(function () {
   initVideoSettings();
 });
 
-// The entry (labelBee.js): `page.init` is called by `window.onload` of the page, `page.toggleFullScreen` by an inline handler.
-window.page = { init, toggleFullScreen };
+// The entry (labelBee.js): `page.init` is called by `window.onload` of the page, `page.toggleFullScreen` by an inline handler (`page.toggleHidden`: layout/ShowHide.js).
+window.page = { init, toggleFullScreen, toggleHidden };
 
 
 // Inline handlers of labelbee_page.html, the "Selected" tab and the ID fields: what edits the annotations of the current frame

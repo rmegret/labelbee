@@ -31,6 +31,7 @@ import { hashState } from "./core/HashState.js";
 import { refresh } from "./annotation/RefreshBridge.js";
 import { selection } from "./annotation/SelectionModelBridge.js";
 import { printMessage } from "./core/Alerts.js";
+import { toggleHidden } from './layout/ShowHide.js';
 
 //var vis;
 
