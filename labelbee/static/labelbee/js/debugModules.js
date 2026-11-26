@@ -52,6 +52,7 @@ import * as EventsNotes from './form/EventsNotes.js';
 import * as EventTree from './form/EventTree.js';
 import * as Form from './form/Form.js';
 import * as VisitControl from './form/VisitControl.js';
+import * as Csrf from './io/Csrf.js';
 import * as LocalFile from './io/LocalFile.js';
 import * as ServerIO from './io/ServerIO.js';
 import * as labelBee from './labelBee.js';
@@ -86,7 +87,7 @@ export const DEBUG_MODULES = Object.freeze({
   PageObjects, AnnotationCodec, CsvSchemas, Decode, Export, EditActions, Load, LoadFromFile, LoadFromServer, SaveToFile,
   SaveToServer, Alerts, HashState, Notifier, RefreshInstrumentBridge, StatusWidget, Utils, EventsCSVManualFilePicker,
   FilePickerFromServerDialog, FromServerDialog, LabelListFromServerDialog, EventsNotes, EventTree, Form, VisitControl,
-  LocalFile, ServerIO, labelBee, ChronoLayout, FitControls, NavMenu, PanelRows, ShowHide, SplitLayout, TouchResize,
+  Csrf, LocalFile, ServerIO, labelBee, ChronoLayout, FitControls, NavMenu, PanelRows, ShowHide, SplitLayout, TouchResize,
   VideoSettings, BeeRect, Drawing, Mouse, Overlay, OverlayOptions, TimelinePicker, Transform, SelectionControl, Login,
   HoverControl, VideoCache, VideoControl, VideoInfo, VideoList, ZoomView,
 });

@@ -58,6 +58,10 @@ import './chrono/Chrono.js';
 import './chrono/ChronoControls.js';
 import './chrono/ChronoData.js';
 import { DEBUG_MODULES } from './debugModules.js'; // last: keeps the evaluation order above
+import { initCsrf } from './io/Csrf.js';
+
+// Before anything of the page can send a request (io/Csrf.js)
+initCsrf();
 
 // ---- legacy globals still read by classic scripts ------------------------------------------------------------------
 window.logging = logging; // debug-level flags (`logging.io = true` from the console), same object the modules use
