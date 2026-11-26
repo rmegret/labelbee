@@ -180,7 +180,7 @@ and is its own commit series and review. The next slice is chosen after the prev
   - (16c) readers import instead of reading globals [x] window 233 to 175 names; 9 spurious left, 4 need the Refresh design
   - (16d) tests by import, `debug_modules()` [x] window 175 to 116 names
   - (16e) state gets an owner module [x] five names off window ([ADR 0017](design/0017-globals-reduction.md))
-  - (16f) modules own the refresh functions [ ]
+  - (16f) modules own the refresh functions [x] `chrono` methods, `labelForm.update`, `refresh.chronoHeight`
   - (16g) other non-handler globals off window [ ]
   - (16h) handler functions in short namespaces [ ]
   - (16i) page singletons reached by import [ ]

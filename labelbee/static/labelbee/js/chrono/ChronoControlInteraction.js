@@ -4,7 +4,7 @@
  * bridge (labelbeeBridge.js) installs them on `window` for the classic scripts and the inline handlers of the page.
  * The track window (state `chrono.config.trackWindow`, handlers, Follow lock) joined it in step 11b3b2.
  * The region filters (ROI, exclude rects: buttons and dialog) joined it in step 11b3c.
- * Still read as page globals: chrono, chronoState, selection, videoControl, overlay, refresh, refreshChronogram, ...
+ * Still read as page globals: chrono, selection, videoControl, overlay, ...
  */
 
 import { ROIChanged, excludeRectsChanged } from "./ChronoData.js"
