@@ -391,6 +391,9 @@ At the last/first frame `seekFrame` rejects the request but `playTick` has alrea
 ## DEBT-225: Template markup defects in the video block
 
 [round 1, not re-checked in round 2] `onchange="videoControl.playRateInputChanged()""` and `onkeypress="onKeyDown_NewIDEdit(event)""` carry a doubled quote; a stray `</p>` in `#beeInfo`; `Show Rect/ID/Labels/Notes` buttons are duplicated in two Options sub-panels (same class, so both update together); two elements share `id="tagsFromServer"`; `checked="false"` attributes on checkboxes mean checked (attribute presence), the real defaults are set elsewhere; the `Use Cache` button exists twice (Video block and Options > Display) sharing one option. Also `<link rel="icon" href="images/...">` and the script `src` attributes are relative paths [read]. Replacement: clean the template when it moves to components.
+
+Checked in slice 8, step 16k [read]: both doubled quotes are still there, `labelbee/blueprints/labelbee/templates/labelbee_page.html:233` (`videoControl.playRateInputChanged()""`) and `:739` (now `editor.onNewIDKey(event)""`). The handlers work: the HTML parser ends the attribute at the first closing quote.
+
 - **Code:**
   - `labelbee_page.html`: `#videocontrol`, `#tagsFromServer`
 - **Links:** BEH-259
@@ -600,6 +603,8 @@ Functions with no caller found: `predictId` (only a comment refers to it), `iden
 
 (a) `defaultIfIDExists(predictStruct)` returns `predicted_obs: obs` on a conflict although `obs` is neither a parameter nor declared in the function [read]: it reads a leaked global `obs` (assigned as an implicit global elsewhere, so a stale object) or throws a `ReferenceError` on every conflict [which one depends on load state, inferred]; (b) on a conflict it returns no `obs` for the geometry (`predicted_obs` is not read by the caller), so `onMouseDown_predict` falls into the "no prediction" branch and the geometry of the matched observation is not reused [read]; (c) in that branch `while (exists) id = id + 1` concatenates when `id` is a string (`"1"` becomes `"11"`), latent because `computeDefaultNewID` already returns a free ID [read]; (d) `computeDefaultNewID` returns the number `0` for an empty frame and strings otherwise [read]. Intended: ID normalisation in one place (IDs are strings, ENT-001), conflict handling returns the predicted geometry.
 
+Checked in slice 8, step 16k: (a) the method is `defaultIfIDExists` of `IdPredictor` (`labelbee/static/labelbee/js/overlay/Overlay.js:626`, `obs` at `:641`) and it is called, at `labelbee/static/labelbee/js/overlay/Mouse.js:105` and `:239` [read]. In a module of the page a bare `obs` does not resolve [ran], so the conflict path (`findRect(id)` truthy) throws a `ReferenceError`; the path itself was not run.
+
 - **Code:**
   - `OverlayControl.js`: `defaultIfIDExists`, `onMouseDown_predict`, `computeDefaultNewID`
   - `SelectionControl.js`: `deleteEvent`
@@ -735,6 +740,8 @@ With no selected rect: `frame` becomes `""` (`obs?.frame ?? ""`), `x` and `y` ar
 
 `updateTagView` (~220 lines) does video crop, perspective warp (manual bilinear loop, TODO in code to use a GL library), grid drawing, bit extraction and reference drawing inline; `src_pts`, `idata` (in `extractTagBin`, `drawPixelated`) are undeclared globals; `drawPixelated` and `drawTagBin` also read `zoom` (`if (!zoom) zoom = 4`), which is never declared (the only other assignment is the function-local `var zoom` of `ChronoAxes.js:687`): in the page it probably resolves to the `#zoom` canvas through named access to element ids, so the default 4 is dead [inferred, unranked]. The warp runs even when the Tag view is hidden: `updateTagView` is gated by `this.showTagView`, a different property from `flagShowTagView`, set to true in the constructor and never changed. Bilinear sampling reads one pixel beyond the crop at borders. Unused helpers: `findBestHamming`, `rotateTagBin`, `drawTagBin`, `deleteDistractors`, `canvasExtract`, `ZoomOverlay.showTagView` (always true). [read]
 Replacement: separate tag-image module (warp, decode, Hamming search) with pure functions; UI renders results.
+
+Checked in slice 8, step 16k: `idata` and `src_pts` are now declared (`labelbee/static/labelbee/js/zoom/ZoomView.js:26`) [read]. `zoom` is still undeclared (`:1192`, `:1221`); in a module of the page it resolves to the `<canvas id="zoom">` element [ran], so both functions only run because the template has that id: renaming or removing it makes them throw. `drawPixelated` is called (`:1575`); `drawTagBin` has no caller [read].
 
 - **Code:**
   - `ZoomView.js`: `ZoomOverlay.updateTagView`, `drawPixelated`, `drawTagBin`, `findBestHamming`, `rotateTagBin`, `extractTagBin`
@@ -1287,6 +1294,8 @@ _PARTLY FIXED in slice 5 step 4: the exports derive the flags from `labels`, so 
 
 [read] `labelbee/static/labelbee/js/SQLiteDB.js:14-19` the `#upload` change handler assigns the module-local `db` without updating `window.db`, while loadTracksCSVFromDB reads the global; it has no try/catch and throws if no file is selected. By contrast `loadDatabaseFromUrl` (`:21-34`) assigns both. Proposed: one setter updating both, or a single owner.
 
+Checked in slice 8, step 16k [read]: `loadTracksCSVFromDB` is now in `labelbee/static/labelbee/js/commands/Load.js:130` and reads an undeclared `db` (`:132`); the page defines no `db` (a bare `db` does not resolve [ran]), so a call throws a `ReferenceError`. The golden tests define `db` themselves.
+
 - **Code:**
   - `SQLiteDB.js`: `loadDatabaseFromUrl`, `run_click`
 - **Links:** BEH-741, OQ-709
@@ -1728,3 +1737,24 @@ _Proposed_: reimplement both (about 80 lines, the data is still there) on `Chron
 - **Code:**
   - `labelbee/static/labelbee/js/ChronoControl.js`: `flag_showIndividualEvents`, `flag_showPartsOnChrono`, `renderActivities`
 - **Links:** DEBT-310, ADR 0015
+
+## DEBT-841: The "Cache size" field calls a global that the page does not have
+
+[read] `#videoCacheSize` has `onchange="videoCache.onVideoCacheParamsChanged(event)"` (`labelbee/blueprints/labelbee/templates/labelbee_page.html:1490`). `window.videoCache` exists only after `installDebugGlobals()` or `?debug_globals` (`labelbee/static/labelbee/js/labelbeeBridge.js:119`), so [inferred, unranked: the field was not driven in a browser] a change throws and the size is not applied. The method exists (`labelbee/static/labelbee/js/video/VideoCache.js:39`). `refactor/tests/browser/test_w_handlers.py` lists the name as its one known exception.
+
+_Proposed_: `videoControl.videoCache.onVideoCacheParamsChanged(event)`, in its own commit with a browser test (behavior change: the field starts working). Needs the maintainer's approval.
+
+- **Code:**
+  - `labelbee_page.html`: `#videoCacheSize`
+  - `video/VideoCache.js`: `VideoCache.prototype.onVideoCacheParamsChanged`
+- **Links:** DEBT-214, ADR 0017
+
+## DEBT-842: `IdPredictor.predictId` has no caller and holds an unreachable branch with undeclared names
+
+[read] `predictId` (`labelbee/static/labelbee/js/overlay/Overlay.js:530`) is named only by two commented-out lines (`labelbee/static/labelbee/js/overlay/Mouse.js:99`, `:232`). Its local `checkMatch` tests `mode == "pointinside"` twice, so the second branch cannot run; that branch reads `w` and `h` (`Overlay.js:564-565`), which are declared nowhere.
+
+_Proposed_: delete `predictId` in a dead-code step.
+
+- **Code:**
+  - `overlay/Overlay.js`: `IdPredictor.predictId`
+- **Links:** DEBT-404, ADR 0015
