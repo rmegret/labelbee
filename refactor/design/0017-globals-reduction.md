@@ -1,9 +1,9 @@
 # ADR 0017: reducing the page globals (slice 8 step 16)
 
-Status: accepted for 16b-16c; 16d as answered in [Q45](../QUESTIONS.md#q45) (maintainer, 2026-11-25). Done: 16b-16h. 16e-16k approved (maintainer, 2026-11-25, see below).
+Status: done (slice 8 step 16, 2026-11-26): 16b-16c accepted, 16d as answered in [Q45](../QUESTIONS.md#q45) (maintainer, 2026-11-25), 16e-16k approved (maintainer, 2026-11-25, see below). Outcome: 34 names on `window`, 14 of them from libraries ([analysis/09](../analysis/09-globals.md)), guarded by `refactor/tests/browser/test_y_globals.py`.
 
 ## Context
-[analysis/09](../analysis/09-globals.md): 233 names on `window`; 127 necessary (library, handler, page script, tests/console), 106 spurious
+[analysis/09](../analysis/09-globals.md) at step 16a: 233 names on `window`; 127 necessary (library, handler, page script, tests/console), 106 spurious
 (read only by modules that can import, or read by nobody).
 
 ## Decision

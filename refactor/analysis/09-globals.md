@@ -1,57 +1,54 @@
-# 09 Globals of the page (slice 8 step 16a, counts refreshed after 16h)
+# 09 Globals of the page (slice 8 step 16)
 
-Question it answers: which names does the running page still hold on `window`, who needs each one, and which could be imported instead.
+Question it answers: which names does the running page hold on `window`, and why each one is there.
 Per-name table (one row and one ID each, `G001`...): [09-globals-table.md](09-globals-table.md), generated, do not edit.
+Decisions and history: [ADR 0017](../design/0017-globals-reduction.md). Policy: [Q45](../QUESTIONS.md#q45).
+
+## Policy
+
+Our code puts on `window` only what a template cannot import (singletons and handler namespaces that inline `on*=` handlers name) and a few debug names. Modules and tests use `import`. `refactor/tests/browser/test_y_globals.py` fails on any other new name, and on a listed name of ours that disappears.
+
+## Names by family: 34
+
+| Family | Count | Names | Reason |
+|---|---|---|---|
+| Library | 14 | `$`, `jQuery`, `jQuery<random>`, `$jscomp`, `$jscomp$lookupPolyfilledValue`, `d3`, `DataTable`, `fabric`, `FrameRates`, `jsGrid`, `LRUCache`, `numeric`, `PerspT`, `ResizeSensor` | Set by the classic scripts of `js/extern/`. `jQuery<random>` is jQuery's expando, a new name at each load (one row, one ID) |
+| Page objects | 11 | `chrono`, `fromServerDialog`, `labelForm`, `labelListDialog`, `labelListFromServerDialog`, `overlay`, `pickEventsCSVDialog`, `videoCacheStatus`, `videoControl`, `videoManager`, `zoomOverlay` | Named by handlers. Modules import the live binding from `core/PageObjects.js`; the bridge copies each to `window` |
+| Handler namespaces | 3 | `editor`, `fileIO`, `page` | Handler functions grouped by area ([name map](../design/0017-handler-name-map.md)); built in `labelbeeBridge.js`. The `chrono.<group>` namespaces are members of `chrono` |
+| Other handler singletons | 2 | `refresh`, `videoToolbar` | Named by handlers; set by their own module (`annotation/RefreshBridge.js`, `layout/VideoSettings.js`) |
+| Debug | 4 | `logging`, `refreshLog`, `debug_modules`, `installDebugGlobals` | Console use: switch prints, read the refresh log, reach all modules, install the data views |
+| Total | 34 | necessary 34, spurious 0 | |
 
 ## Method
 
 | Part | Evidence | How |
 |---|---|---|
-| The names | [ran] | `refactor/tools/globals_probe_test.py` (copied into `refactor/tests/browser/` to run): opens the labelbee page with a video and events loaded, lists the own properties of `window` minus those of a blank iframe. Result: 42 now (103 after 16g, 116 after 16d, 233 at 16a) |
-| Owner module | [read] | `labelbeeBridge.js` `install(Module, [...])`, `installGlobals({...})`, `window.X =`, `annotation/AnnotationStoreBridge.js` and the other loop bridges, the scan facts |
-| Handlers | [read] | `refactor/tools/modularity_scan.js` facts: the `on*=` calls of the templates and of generated HTML, by first identifier (`overlay.foo()` counts for `overlay`), plus every identifier inside an `on*="..."` attribute of the templates (`videoControl.rewind(videoToolbar.stepMinute)`, a malformed `onkeypress="f(event)""`) |
-| Page script | [read] | names inside the inline `<script>` blocks of `labelbee_page.html`, `layout.html`, `common/macros.html`, comments excluded |
-| Module readers | [read] | files that use the name without importing or declaring it (scan facts) |
-| Tests | [read] | name found in `refactor/tests/` (browser and golden) |
-| Generator | [ran] | `node refactor/tools/globals_table.js <facts.json> <windump.json>` (IDs frozen in `refactor/tools/globals_ids.json`) |
+| The names | [ran] | `refactor/tools/globals_probe_test.py` (copied into `refactor/tests/browser/` to run): the labelbee page with a video and events loaded, own properties of `window` minus those of a blank iframe |
+| Owner module | [read] | `window.X =` in the sources, `export let` of `core/PageObjects.js`, the loop installers, the scan facts |
+| Handlers | [read] | `refactor/tools/modularity_scan.js` facts (`on*=` of templates and generated HTML, by first identifier) plus every identifier inside an `on*="..."` attribute of the templates |
+| Inline page scripts | [ran] | none: every `<script>` of the labelbee page loads a file (`refactor/tests/browser/test_x_page_scripts.py`) |
+| Generator | [ran] | `node refactor/tools/globals_table.js <facts.json> <windump.json>`; IDs frozen in `refactor/tools/globals_ids.json` |
 
-## Criterion (maintainer, 2026-11-25): "can it be imported?"
-
-| Verdict | Meaning | Now | At 16a |
-|---|---|---|---|
-| N library | third-party or jQuery globals | 15 | 15 |
-| N handler | named by an inline handler of the page or of generated HTML: a template cannot import | 17 | 72 |
-| N page script | read by an inline script of the page | 6 | 7 |
-| N tests, console | read by no module and no handler: debug globals (Glob7) | 4 | 33 |
-| S importable | read by modules that could import it from its owner | 0 | 87 |
-| S no reader | nothing reads it | 0 | 19 |
-| Total | | 42 | 233 |
-
-Necessary (N) 42, spurious (S) 0. Since 16d the browser tests reach module functions and state with `import()` of the module URL (`ui.mod`, `refactor/tests/browser/helpers.py`), the same instances as the page's; the golden tests load the sources themselves. Two of the 16a "no reader" names were not: `onKeyDown_NewIDEdit` (`labelbee_page.html:752`, a malformed attribute) and `videoToolbar` (`labelbee_page.html:251-267`, an argument of a handler) are necessary; the generator now reads handler arguments.
+Criterion for each name (maintainer, 2026-11-25): "can it be imported?" Verdicts in the table: library, handler, "tests, console" (the debug names) are necessary; "importable" or "no reader" would be spurious.
 
 ## Findings
 
 | ID | Finding | Evidence |
 |---|---|---|
-| Glob1 | Closed (16f, 16h, 16i): the data layer and the commands reach the views through `refresh`; `annotation/RefreshBridge.js` imports `labelForm` and the view objects from the leaf `core/PageObjects.js`, which Node can load | [ran] scan, golden run |
-| Glob2 | Closed (16d): `tagMode`, a mutable global the tests wrote, is `chronoState.tagMode` (`chrono/ChronoState.js`) | [read] |
-| Glob3 | `printMessage`, `lasthash` and `statusWidget` have no exporting owner: defined or written in `labelBee.js` (the entry), read by 9, 1 and 3 modules. Importing from the entry creates a cycle; they need a home module first | [read] table |
-| Glob4 | `getLabels` is defined in `labelbeeBridge.js` and read by `form/Form.js`: it needs a home module | [read] table |
-| Glob5 | The 10 singleton objects are handler-named, so necessary on `window`: `overlay`, `zoomOverlay`, `videoControl`, `videoManager`, `chrono`, `fromServerDialog`, `labelListDialog`, `labelListFromServerDialog`, `pickEventsCSVDialog`, `videoCacheStatus`. Since 16i modules import them from `core/PageObjects.js` (no implicit write; the bridge copies them to `window`) | [ran] scan |
-| Glob6 | The inline script of `labelbee_page.html` leaks `p`, `i`, `temp` (`var` at the top level of a classic script): 3 of the 7 page-script names | [read] `labelbee_page.html:67-70` |
-| Glob7 | Closed (16g): the 4 names left are debug globals (`logging`, `refreshLog`, `installDebugGlobals`, `debug_modules`). `AnnotationStore`, `events` and `selection` are only module exports (browser tests: `ui.js` binds them from the modules; `dirty_writes.js` attaches by `import()`); the drag control and the keyframes are `chrono.dragControl`, `chrono.keyframes` | [ran] table, browser run |
-| Glob8 | The new `events` export of `annotation/AnnotationStore.js` (constant `AnnotationStore.events`) replaces `window.events` for modules; `annotation/RefreshBridge.js` and `annotation/SelectionModelBridge.js` use it | [read] |
-
-Since 16h the 64 handler functions are members of namespaces (`chrono.<group>`, `labelForm`, `editor`, `fileIO`, `page`: [name map](../design/0017-handler-name-map.md)); `refactor/tests/browser/test_w_handlers.py` checks that every handler name resolves.
+| Glob9 | No spurious name is left; `Glob1`-`Glob8` (findings of the earlier states, cited by ADR 0017) are closed | [ran] table |
+| Glob10 | One handler names a global the page does not have: `videoCache` (`labelbee/blueprints/labelbee/templates/labelbee_page.html:1490`), the known exception of `refactor/tests/browser/test_w_handlers.py` ([DEBT-841](../intent/debt.md)) | [read] |
+| Glob11 | Handler names resolve on `window` only, so a new handler needs a page object or a namespace member; `test_w_handlers.py` checks that each one resolves | [read] |
+| Glob12 | In a module, a bare name that no scope declares still resolves to an element with that `id` (`zoom` is the `<canvas id="zoom">`): such a read is not a global of ours and no `window` listing shows it ([DEBT-505](../intent/debt.md)) | [ran] probe in a module of the page |
 
 ## Not in the count
 
-The flags of the test harness `refactor/tests/browser/dirty_writes.js` (the probe removes them). `window.onbeforeunload`, `onhashchange`, `onload` are event slots of the browser, not globals of ours.
+- The flags of the test harness `refactor/tests/browser/dirty_writes.js` (probe and guard test remove them).
+- The data views that `installDebugGlobals()` or `?debug_globals` add on demand (`annotation/DebugGlobals.js`).
+- `window.onload`, `onhashchange`, `onbeforeunload`: event slots of the browser.
 
 ## Limits
 
-- A name used only through a dynamic key (`window[name]`) is invisible to the scan; none seen in the sources (`grep 'window\['` finds only the install loops).
-- The browser tests read names as strings in `ui.js(...)`: a word match is counted, not a call analysis, so "tests, console" may include a name a test only mentions in a comment.
-- A name that a user types in the console is invisible: a console use of a removed name now goes through `debug_modules()` (see [Q45](../QUESTIONS.md#q45)).
+- The probe and the guard test see the names present after page load, events and tags: a global created only by a later user action is not seen. An undeclared write in a module throws (strict mode); an explicit `window.x =` on such a path would pass.
+- The scan does not see a name used only through a dynamic key (`window[name]`).
+- "Test files" in the table counts word matches, not calls.
 - `debugModules.js` imports every module: leave it out when reading the module graph.
-- Questions: [Q45](../QUESTIONS.md#q45). Reduction plan: [ADR 0017](../design/0017-globals-reduction.md).

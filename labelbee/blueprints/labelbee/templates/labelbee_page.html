@@ -48,10 +48,9 @@
 
   <meta name="http-script-name" content="{{ http_script_name }}">
 
-  <!-- The one ES module entry (deferred, runs after the classic scripts, before window.onload): imports the modules and
-       installs the globals: `logging` (core/Notifier.js), `AnnotationStore` and `events` (the
-       stored events; no data globals: Tracks, Tags, ... are console-only debug views, see annotation/DebugGlobals.js),
-       `refresh`, `selection`, the converters of AnnotationIO.js. ADR 0015. -->
+  <!-- The one ES module entry (deferred, runs after the classic scripts, before window.onload): imports the modules, puts
+       on window what the inline handlers name (the page objects of core/PageObjects.js, the namespaces `editor`, `fileIO`,
+       `page`, ...) and a few debug names, and sets window.onload. Guarded by a browser test. ADR 0015, ADR 0017. -->
   <script type="module" src="js/labelbeeBridge.js"></script>
 
   <!-- <script type="text/javascript" src='https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js'></script>
