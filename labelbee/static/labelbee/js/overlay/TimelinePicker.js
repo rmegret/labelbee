@@ -1,5 +1,5 @@
 /*jshint esversion: 6, asi: true */
-import { videoControl } from '../core/PageObjects.js';
+import { videoControl, overlay } from '../core/PageObjects.js';
 import { getObsHandle, obs_swapID } from '../annotation/Model.js'
 import { updateUndoButton } from '../SelectionControl.js'
 import { identifyBeeRect } from './Drawing.js'
