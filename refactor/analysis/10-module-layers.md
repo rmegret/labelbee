@@ -13,6 +13,7 @@ Every reverse edge with its names: [module-layers/edges.md](module-layers/edges.
 | 3 Reverse edges | `3a`, `3b`, `3c` | each cross-folder reverse edge between files, grouped by cause |
 | 4 Files | `4a` ... `4f` | all dependencies inside a group, with the files at the other end of its red arrows |
 | 5 Events | `5-events.svg` | not a dependency view: events of [11-events](11-events.md); in `index.html` also detail per event, chains per action, findings and counts of the other sites |
+| 6 Refresh | `6-refresh.svg` | not a dependency view: the refresh graph of [12-refresh-graph](12-refresh-graph.md); in `index.html` click a source or a sink to follow it |
 
 ## Method
 

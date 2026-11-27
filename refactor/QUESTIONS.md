@@ -214,6 +214,7 @@ _Proposed_: The intended behavior is as the code describes it (shift by half spa
 
 **<a id='oq-303'>OQ-303</a>: Tag-interval labels after a redraw**
 `updateChrono` recomputes `tagIntervals` without labels or virtual intervals (BEH-328, DEBT-311), so `UnlabeledTag` mode lists every tag interval and "Hide FA/WrongID" is ignored for tag navigation. Is the intended behavior that the chronogram tag list always carries the labeling from the data pass (so unlabeled-tag navigation works), and is this regression known?
+[ran] Confirmed in the page: after a chronogram refresh no tag interval has labels, after the data pass alone it has ([12](analysis/12-refresh-graph.md) Rfr2). Fixing it is removing one call from `updateChrono`.
 _Significance_: `UnlabeledTag` is a review workflow (finding tags without an event); a test must encode intent, not the current accident.
 _Proposed_: The labeled, hide-invalid-filtered list (as built by the data pass) is the intended one.
 
@@ -829,4 +830,10 @@ _Proposed_: remove all of it, in one commit of its own.
 [ran] After the app first removes `#frame`, the router runs twice per hash change ([DEBT-203](intent/debt.md), Evt20). Whether the second run does harm was not tested.
 _Significance_: the code clearly means one registration, and no router run for its own removal.
 _Proposed_: fix in its own commit with a browser test: drop the early `addEventListener` and the remove/add pair, and remove `#frame` with `history.replaceState`. This also stops the removal from adding a browser history entry, which is a visible change.
+
+**<a id='q55'>Q55</a>: Is the refresh graph the specification of `refresh`?**
+[ran] [12-refresh-graph](analysis/12-refresh-graph.md): a change dirties what the graph reaches from its sources; present code redraws some of it up to four times (Rfr7) and, [read], misses some (Rfr8).
+_Significance_: it decides the shape of ADR 0018 topic A and of the video path (topic C). With one synchronous, ordered list of the 32 derived and sink nodes, filtered by the dirty set of the changed sources, each node runs at most once without flags or deferral; a new widget is one line with its inputs.
+It requires removing the backward writes first (Rfr2, Rfr3) and giving form and zoom the selection value in place of the overlay rectangle (Rfr4).
+_Proposed_: yes as the target, reached in steps: first the repeats that need no new structure (Rfr7), then the list. The present `refresh.*` names stay as named sets of changed sources.
 
