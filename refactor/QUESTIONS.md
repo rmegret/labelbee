@@ -797,8 +797,8 @@ _Proposed_: an optional `report` object per command, default = page reporter; 18
 
 **<a id='q48'>Q48</a>: How does video tell the rest of the page what happened?**
 [read] `video:loaded` and `frame:changed` are events that `chrono/` already listens to; drawing goes through direct calls and `refresh`.
-_Significance_: loading tags or closing a dialog is not a redraw; putting them in `refresh` would turn it into a general hub.
-_Proposed_: redraws through `refresh`; other reactions as video events subscribed by the wiring (new event for a failed load).
+_Significance_: closing a dialog is not a redraw; putting such reactions in `refresh` would turn it into a general hub.
+_Proposed_: redraws through `refresh`; other reactions as video callbacks that the wiring connects, one for a loaded and one for a failed video (events instead, if [Q51](#q51) keeps them).
 
 **<a id='q49'>Q49</a>: Is the name-level dependency data committed?**
 [ran] The scan output (`facts.json`, ~700 KB, with line numbers) is a temporary file. The resolved name-level data exists only inside the committed `refactor/analysis/module-layers/index.html`, and only between folders; `edges.md` lists reverse file edges.
@@ -809,3 +809,24 @@ _Proposed_: do not commit `facts.json` (regenerable, changes with any edit); com
 [read] [PLAN](PLAN.md): slice 8 has steps 15 and 17 open; its branch is not merged.
 _Significance_: topic C changes refresh paths, a bigger risk than the moves done so far in slice 8.
 _Proposed_: record (17) and merge slice 8 first; the cleanup is a new slice on a new branch, step 15 following its feedback plumbing (18d).
+
+**<a id='q51'>Q51</a>: Are the app events replaced by calls?**
+[ran] [11-events](analysis/11-events.md): 10 live events, 15 live listener sites. `.trigger` is synchronous, so calls can keep the order.
+_Significance_: calls make the order readable in one place. From publisher to listener they would add reverse dependencies (Evt19).
+_Proposed_: yes, as in [ADR 0018](design/0018-dependency-cleanup.md) topic I: across folders through one `refresh` signal with an ordered step, inside `chrono/` as plain calls.
+
+**<a id='q52'>Q52</a>: How does the chronogram axes component reach its owner?**
+[read] `ChronoAxes` and `ChronoDragControl` fire events and import none of their listeners (Evt11).
+_Significance_: importing the handlers would create cycles inside `chrono/`.
+_Proposed_: constructor callbacks, one per signal. Keeping these five as events is the other reasonable choice.
+
+**<a id='q53'>Q53</a>: May the dead event code be removed?**
+[ran] [read] Never fired: `previewframe:changed`, `videosize:changed` listeners (Evt16). Never called: `nextSeekFocusWindow`, `VideoControl.onVideoLoaded`, `VideoCache.onVideoLoaded` (Evt17).
+_Significance_: it shrinks the map before any rewiring. `onVideoLoaded` holds the only video-load call of `tagsFromServer` (Evt18): removing it keeps today's behavior, so if a video load should load tags, that is a separate fix.
+_Proposed_: remove all of it, in one commit of its own.
+
+**<a id='q54'>Q54</a>: Is the double hash router fixed?**
+[ran] After the app first removes `#frame`, the router runs twice per hash change ([DEBT-203](intent/debt.md), Evt20). Whether the second run does harm was not tested.
+_Significance_: the code clearly means one registration, and no router run for its own removal.
+_Proposed_: fix in its own commit with a browser test: drop the early `addEventListener` and the remove/add pair, and remove `#frame` with `history.replaceState`. This also stops the removal from adding a browser history entry, which is a visible change.
+

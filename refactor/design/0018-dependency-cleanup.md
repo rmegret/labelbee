@@ -1,6 +1,6 @@
 # ADR 0018: dependency cleanup by topic
 
-Status: proposed (2026-11-26), not approved. Open: [Q46](../QUESTIONS.md#q46)-[Q50](../QUESTIONS.md#q50). No code until they are answered.
+Status: proposed (2026-11-26), not approved. Open: [Q46](../QUESTIONS.md#q46)-[Q54](../QUESTIONS.md#q54). No code until they are answered.
 
 ## Context
 State: [analysis/10](../analysis/10-module-layers.md) (findings `Lay1`-`Lay12`). 28 file dependencies go against the layer order and 25 files
@@ -44,15 +44,16 @@ No topic breaks the large cycle alone (A, B and C alone leave 23, 23 and 25 file
 ### B. Feedback: the caller says where messages go (Lay4, part)
 - A command takes an optional `report` object (`error`, `message`, `ajaxError`). Default: the page reporter of `core/Alerts.js`.
   The from-server dialog passes one that writes in its message area. `Alerts.js` and `commands/` stop importing the dialog.
-- An asynchronous operation keeps the `report` it was started with. This includes the tags load started by a video load.
+- An asynchronous operation keeps the `report` it was started with.
 - Today the target is chosen by "is the dialog visible" (`core/Alerts.js`, `showLoadError`). With a parameter it is chosen by the caller, so a load
   started elsewhere while the dialog is open would change place ([Q47](../QUESTIONS.md#q47)).
 - This step is plumbing. The new interface of PLAN step 15 (what the user sees, `confirm`, the `{ok, message, issues}` result) then plugs into `report`.
 
 ### C. Video states what happened (Lay3, parts of Lay4 and Lay6)
-- `VideoControl` and `VideoList` stop calling overlay, chrono, selection, tags load and the dialog.
-  Redraws go through `refresh`. Non-drawing reactions (load the tags, close the dialog) subscribe in the wiring to video events:
-  `video:loaded` already exists and the chrono already listens to it; a failure event is new ([Q48](../QUESTIONS.md#q48)).
+- `VideoControl` and `VideoList` stop calling overlay, chrono, selection and the dialog.
+  Redraws go through `refresh`. Other reactions (close the dialog, also on a failed load) are connected by the wiring ([Q48](../QUESTIONS.md#q48)).
+- The tags load edge needs no replacement: only the dead `onVideoLoaded` calls it ([Evt18](../analysis/11-events.md)). Removing that
+  dead code removes the edge ([Q53](../QUESTIONS.md#q53)). Loading a video does not load tags today.
 - Highest risk. [read] today `refresh.frame()` runs `videoControl.onFrameChanged()`, which redraws. Making that method call `refresh` as written
   would be a nested call, dropped. It has to split: video bookkeeping (no signal) and the redraw (the step).
 - [ran] 27 sites outside the refresh steps call `videoControl.refresh`, `hardRefresh` or `overlay.hardRefresh` directly (Lay11). Each needs a verdict:
@@ -81,6 +82,22 @@ No topic breaks the large cycle alone (A, B and C alone leave 23, 23 and 25 file
   `videoControl.videoCache` 14, `videoControl.video` 10, others 17 together. A config object may be fine as public; `video` and `canvas` are internals.
 - 5 writes to another folder's state. One unused import (`chrono` in `labelBee.js`).
 
+### I. App events become calls (Evt1-Evt19; maintainer leans to this, 2026-11-26, not decided)
+State: [analysis/11](../analysis/11-events.md). `.trigger` is synchronous, so calls written in the present listener order keep the behavior.
+Entry points (user input, media, promises, timers) stay.
+- **Across folders** (Evt1, Evt2, Evt9, Evt10): a call from the publisher to its listeners would add reverse edges (Evt19). The publisher
+  makes one signal (`refresh`), and the connected step lists the calls in order. For a new frame, one step does overlay, then time mark and
+  span. This is the split of topic C: `refresh.frame()` runs `onFrameChanged` today (Evt12). Evt9/10 need their own step:
+  `refreshFromSelection` is not `refresh.zoom()`.
+- **Inside `chrono/`** (Evt3): one function draws the span, then focuses if "Follow" is on. It reads a flag instead of subscribing (Evt14).
+  The second span draw per frame (Evt15) is kept at first; dropping it is a later commit.
+- **`ChronoAxes` and `ChronoDragControl`** (Evt4-Evt8): constructor callbacks, one per signal, composed in `chrono/` ([Q52](../QUESTIONS.md#q52)).
+- **Dead listeners and dead publishers** (Evt16, Evt17): removed first, in their own commit ([Q53](../QUESTIONS.md#q53)).
+- Asynchronous frame arrival stays (Evt13): the signal is made where the event is fired today, never right after `seekFrame`.
+- Tests that count or fake events (analysis/11) need another way in: the refresh log or the callbacks.
+- The layer figures do not change: this keeps hidden upward coupling from becoming static edges.
+- Risk: the frame path is the busiest one. Rerun `refactor/tools/events_probe_test.py` before and after; the order of calls must match.
+
 ## Steps (proposed; one reviewed commit each unless noted)
 
 | Step | What | Behavior | Needs |
@@ -90,7 +107,8 @@ No topic breaks the large cycle alone (A, B and C alone leave 23, 23 and 25 file
 | 18c | D, `getTimestampNow`, unused import | same | |
 | 18d | B: `report` parameter, today's messages and places | same | [Q47](../QUESTIONS.md#q47) |
 | 18e | C inventory: every redraw path and its verdict, tests pinning the refresh log | none (tests) | 18b |
-| 18f | C: video through `refresh` and events, several commits | same | 18e, [Q48](../QUESTIONS.md#q48) |
+| 18f | C, and I across folders: video through `refresh`, several commits | same | 18e, [Q48](../QUESTIONS.md#q48), [Q51](../QUESTIONS.md#q51) |
+| 18e2 | I inside `chrono/` (Evt3-Evt8), independent of 18b-18f | same | [Q51](../QUESTIONS.md#q51)-[Q53](../QUESTIONS.md#q53) |
 | 18g | E: panels composed in the wiring | same | 18f |
 | 18h | F: ADR, then steps | to define | 18g |
 | later | G, H when the code is touched | same | |
@@ -100,7 +118,7 @@ Each step regenerates the diagrams: the diff of `deps.tsv` and of `edges.md` is 
 ## Alternatives considered
 - **Declare calls to `refresh` as allowed upward signals**, moving nothing. Cheaper, but the static cycle remains, and the guard needs an
   exception for a file that both receives signals and calls the views.
-- **Event bus for everything** (store emits, views subscribe). Removes the explicit `refresh` calls chosen in ADR 0009; order becomes implicit.
+- **Event bus for everything** (store emits, views subscribe; the opposite of topic I). Removes the explicit `refresh` calls chosen in ADR 0009; order becomes implicit.
 - **Move files between layers to turn arrows around.** The tool already proves its order optimal for the present graph: the 30 reverse names cannot be reduced by reordering.
 
 ## Limits

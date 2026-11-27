@@ -21,6 +21,7 @@ Snapshot: branch `refactor` @ `eafbd6ac`. Size (excluding `extern/`, `legacy/`, 
 | 8 | [08-annotation-layers.md](08-annotation-layers.md) | `annotation/`: which files are data, I/O or GUI (slice 8 step 13e) |
 | 9 | [09-globals.md](09-globals.md) | The `window` globals of the running page and why each is there (slice 8 step 16; table `09-globals-table.md`) |
 | 10 | [10-module-layers.md](10-module-layers.md) | Layers and cycles of the page modules, with diagrams in `module-layers/` (slice 8) |
+| 11 | [11-events.md](11-events.md) | Events: listeners in run order, call chains per action, findings; every site in [11-events-table.md](11-events-table.md) (generated) (slice 8) |
 
 Diagrams are Mermaid (render in GitHub / VS Code / any Mermaid viewer).
 

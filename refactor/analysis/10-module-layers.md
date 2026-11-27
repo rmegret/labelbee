@@ -40,7 +40,7 @@ Against the layer order: 28 cross-folder dependencies (30 names), 12 more inside
 |---|---|---|---|
 | Lay1 | H | `annotation/RefreshBridge.js` builds `refresh` with steps that call chrono, overlay, form, zoom and selection (5 reverse dependencies). The other `annotation/` files have none | [ran] |
 | Lay2 | M | `overlay/` and `SelectionControl.js` call form functions (`updateSelectionPanels`, `updateForm`, `updateDeleteButton`, `VisitWidget`): 5 dependencies, 6 names | [ran] |
-| Lay3 | M | `video/`, used by 10 other folders, calls chrono drawing, the tags load command and the overlay: 4 dependencies, 5 names | [ran] |
+| Lay3 | M | `video/`, used by 10 other folders, calls chrono drawing, the tags load command and the overlay: 4 dependencies, 5 names. The tags load is used only by dead code ([Evt18](11-events.md)) | [ran] |
 | Lay4 | M | `core/Alerts.js`, `video/` and `commands/LoadFromServer.js` reach into dialogs: 5 dependencies | [ran] |
 | Lay5 | M | Selection logic, overlay, zoom and chrono call each other: 6 dependencies | [ran] |
 | Lay6 | | Three single calls upwards (`selection`, `getTimestampNow`, `updateEventsNotes`) | [ran] |
@@ -69,6 +69,6 @@ Treating `form/`, `zoom/`, `overlay/` and `SelectionControl.js` as one group mak
 
 ## Limits
 
-- Not seen: callbacks passed at run time, event subscriptions, handler names in HTML, dynamic keys.
+- Not seen: callbacks passed at run time, event subscriptions ([11-events](11-events.md)), handler names in HTML, dynamic keys.
 - Counts are names imported, not calls: one name called in many places counts once per file.
 - Lay2-Lay5 group edges by theme; a few edges could fit two groups.
