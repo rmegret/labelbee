@@ -837,3 +837,8 @@ _Significance_: it decides the shape of ADR 0018 topic A and of the video path (
 It requires removing the backward writes first (Rfr2, Rfr3) and giving form and zoom the selection value in place of the overlay rectangle (Rfr4).
 _Proposed_: yes as the target, reached in steps: first the repeats that need no new structure (Rfr7), then the list. The present `refresh.*` names stay as named sets of changed sources.
 
+
+**<a id='q56'>Q56</a>: Approve the easy cleanups?**
+[ADR 0019](design/0019-easy-cleanups.md): Ez1-Ez7 keep behavior (differences listed per step); Ez-B1 to Ez-B4 are fixes; three more topics need a choice.
+_Significance_: Ez1-Ez7 do not wait for Q46-Q55.
+_Proposed_: approve Ez1-Ez7 in that order, with Ez1 as a store subscriber; approve Ez-B1 and Ez-B2, reproduce Ez-B3 and Ez-B4 before deciding.
