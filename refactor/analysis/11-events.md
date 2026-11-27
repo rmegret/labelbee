@@ -2,6 +2,7 @@
 
 Question it answers: which events does the page use, who runs when one fires, in what order, and what a direct call would have to keep.
 Every site (fire, listen, unlisten, widget callback, deferred work): [11-events-table.md](11-events-table.md), generated, do not edit.
+Overview and detail views: the "5 Events" tab of [module-layers/index.html](module-layers/index.html) (built as in [10](10-module-layers.md#method)).
 It replaces, for the present code, the event-bus table of [03](03-frontend-structure.md).
 
 ## Method
@@ -9,7 +10,7 @@ It replaces, for the present code, the event-bus table of [03](03-frontend-struc
 | Part | Evidence | How |
 |---|---|---|
 | Sites | [ran] | `node refactor/tools/events_scan.js <acorn dir>` (parsing only) |
-| Run order, nesting | [ran] | `refactor/tools/events_probe_test.py`: the listeners jQuery holds, then a trace of fires, listeners, `refresh.*` and `onFrameChanged` per user action ([output](../scratch/slice8-events/trace.txt)) |
+| Run order, nesting | [ran] | `refactor/tools/events_probe_test.py`: the listeners jQuery holds, then a trace of fires, listeners, `refresh.*` and `onFrameChanged` per user action ([output](11-events-trace.txt), generated, do not edit) |
 | What handlers do, dead code | [read] | sources; callers searched with grep in `labelbee/static/labelbee/js/`, templates, `refactor/tests/` |
 
 Paths below are under `labelbee/static/labelbee/js/`.

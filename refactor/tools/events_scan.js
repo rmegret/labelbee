@@ -1,5 +1,6 @@
 // Event map, static part: every place the page's modules fire, listen to or stop listening to an event, or defer work.
-// Usage (repo root):  node refactor/tools/events_scan.js <dir holding node_modules/acorn> [out.md]
+// Usage (repo root):  node refactor/tools/events_scan.js <dir holding node_modules/acorn> [out.md [sites.json]]
+// sites.json: the same sites as data, for layer_diagrams.js.
 // Writes (default) refactor/analysis/11-events-table.md. Parsing only, no code of the page is run.
 // Not seen: listeners added by the libraries of extern/, calls through promises, dynamic method names.
 const fs = require("fs"), path = require("path");
@@ -131,5 +132,6 @@ section("Listeners removed", "Subscriptions that change while the page runs.", r
 section("Widget option callbacks", "Functions handed to a widget in its options.", rest.filter((s) => s.kind === "slot"));
 out.push("## Deferred work", "", "Runs later than the code that schedules it.", "", ...table(["File and function", "Mechanism", "Runs"], fmt.filter((s) => s.kind === "defer"), ["at", "how", "h"]));
 fs.writeFileSync(OUT, out.join("\n"));
+if (process.argv[4]) fs.writeFileSync(process.argv[4], JSON.stringify(sites));
 const count = {}; for (const s of fmt) { const k = (s.object ? "app " : "") + s.kind; count[k] = (count[k] || 0) + 1; }
 console.log(count, "app events:", fired.map((f) => f.object + " " + f.event).join(", "), "| never fired:", orphans.length);

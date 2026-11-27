@@ -12,6 +12,7 @@ Every reverse edge with its names: [module-layers/edges.md](module-layers/edges.
 | 2 Folders | `2-folder-matrix.svg` | every folder-to-folder dependency, 15 x 15, with name counts; in `index.html` a cell lists its names, and Details lists caller → [stand-in →] definition ×N by file pair |
 | 3 Reverse edges | `3a`, `3b`, `3c` | each cross-folder reverse edge between files, grouped by cause |
 | 4 Files | `4a` ... `4f` | all dependencies inside a group, with the files at the other end of its red arrows |
+| 5 Events | `5-events.svg` | not a dependency view: events of [11-events](11-events.md); in `index.html` also detail per event, chains per action, findings and counts of the other sites |
 
 ## Method
 
@@ -21,7 +22,7 @@ Every reverse edge with its names: [module-layers/edges.md](module-layers/edges.
 | Left out | [read] | `extern/`; the composition roots `labelbeeBridge.js`, `debugModules.js`; `SQLiteDB.js`, `DuckDB.js` (not loaded) |
 | Layer order | [ran] | exhaustive search over folder orders for the fewest names going upwards; ties exist; the order drawn is one optimum, checked at each run |
 | Causes | [read] | assigned by hand (`CAUSE_OF` in the generator); a new reverse edge without a cause stops the run |
-| Generator | [ran] | `node refactor/tools/layer_diagrams.js <facts.json>` (repo root) |
+| Generator | [ran] | `node refactor/tools/layer_diagrams.js <facts.json> <events.json>` (repo root; `events.json` from `events_scan.js`, third argument) |
 
 ## Figures
 

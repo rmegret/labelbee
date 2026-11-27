@@ -1,6 +1,7 @@
 """Event map, runtime part: the listeners jQuery holds on the app's objects, in run order, and for a few user actions
 the nesting of event fires, listener runs, `refresh` calls and `onFrameChanged`.
-Run (repo root): copy into refactor/tests/browser/, run pytest on it with PROBE_OUT=<file>, remove the copy.
+Run (repo root): copy into refactor/tests/browser/, run pytest on it with PROBE_OUT=$PWD/refactor/analysis/11-events-trace.txt,
+remove the copy.
 The trace wraps functions in the page; it does not change what they do."""
 import os
 
