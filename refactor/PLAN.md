@@ -189,6 +189,7 @@ and is its own commit series and review. The next slice is chosen after the prev
   - (17) record [ ]
   - (18) dependency cleanup [ ] [ADR 0018](design/0018-dependency-cleanup.md) proposed, awaiting Q46-Q54
   - (19) easy cleanups, views follow state: [ADR 0019](design/0019-easy-cleanups.md) done
+  - (20) dev webapp data folders [x] links followed only into allowed folders ([ADR 0020](design/0020-dev-webapp-data-roots.md))
 
 Backlog, unordered, not commitments (module names from `intent/modules.md`):
 

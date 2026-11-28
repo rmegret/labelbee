@@ -1809,3 +1809,16 @@ _Proposed_: return `predictStruct.obs`, in its own commit with a browser test.
 - **Code:**
   - `overlay/Overlay.js`: `IdPredictor.defaultIfIDExists`
 - **Links:** DEBT-842, ADR 0019
+
+## DEBT-845: The Flask application has no allowed-folder rule for the data it serves
+
+Found while giving the dev webapp one ([ADR 0020](../design/0020-dev-webapp-data-roots.md), dev server only). All [read], nothing was run; fixes are deferred.
+
+| Gap | Evidence |
+|---|---|
+| Links are followed wherever they lead: `safe_join` checks the text of the path only, then the file is tested, opened and sent | `labelbee/blueprints/download/flask_range_requests.py:54`, `:59`, `:62`, `:72`, `:99`; listings `:146`-`:149` |
+| `/data/<path>` has no login check, while `rawdata` has one | `labelbee/blueprints/download/download.py:8`-`:12`; `labelbee/blueprints/api/resources/rawdata.py:30` |
+| A code comment suggests Apache may serve the downloads itself, which would bypass any rule in Flask. That setup was not seen | `labelbee/blueprints/api/resources/rawdata.py:47` |
+| Listings use the folder `DATA_DIR`, downloads use `static/data`: two settings that can point to different places | `labelbee/blueprints/api/resources/rawdata.py:13`, `:44`; `labelbee/blueprints/download/download.py:11` |
+
+- **Links:** ADR 0020

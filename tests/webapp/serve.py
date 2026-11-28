@@ -8,11 +8,22 @@ tests/webapp/data/. Not for production: no authentication, no input limits.
     python3 tests/webapp/serve.py            # then open http://127.0.0.1:8000/
     python3 tests/webapp/serve.py --port 8001 --host 127.0.0.1 --quiet
 
+Data kept elsewhere: put a symlink to it in tests/webapp/data/ and allow its destination, e.g.
+
+    ln -s /mnt/data/gurabo4 tests/webapp/data/gurabo4
+    LABELBEE_DATA_ROOTS=/mnt/data/gurabo4 python3 tests/webapp/serve.py
+
+A symlink under data/ is followed only if the real file or folder is inside data/ (always allowed) or inside one of
+the folders of LABELBEE_DATA_ROOTS (separated by ':'). Other links are left out of the listings, answer 404 and are
+logged. URLs keep the name of the link, under /data/; '..' is refused, and so is anything in data/_saved/.
+This applies to the dev webapp only, not to the Flask application.
+
 See tests/webapp/README.md.
 """
 import argparse
 import json
 import mimetypes
+import os
 import re
 import sys
 import time
@@ -27,6 +38,9 @@ TEMPLATE = REPO / "labelbee" / "blueprints" / "labelbee" / "templates" / "labelb
 DATA = HERE / "data"
 SAMPLE = DATA / "sample"
 SAVED = DATA / "_saved"  # annotations POSTed by "Save to server" (git-ignored)
+ROOTS_SETTING = "LABELBEE_DATA_ROOTS"
+# where a symlink under data/ may lead (resolved paths)
+DATA_ROOTS = [Path(r).resolve() for r in [str(DATA)] + os.environ.get(ROOTS_SETTING, "").split(os.pathsep) if r]
 
 USER = {"is_authenticated": True, "id": 1, "first_name": "Dev", "last_name": "User", "email": "dev@localhost"}
 VIDEO_FILES = ("sample.mp4", "sample.synthetic.mp4")  # first one that exists
@@ -106,6 +120,37 @@ def safe_join(root, rel):
     except ValueError:
         return None
     return p
+
+
+def inside(path, root):
+    return path == root or root in path.parents
+
+
+def data_path(names):
+    """The real file or folder behind data/<names...> (decoded names), or None if it must not be served: '..',
+    anything reached through data/_saved/, or a symlink leading outside DATA_ROOTS (logged)."""
+    if any(n == ".." or "/" in n for n in names):
+        return None
+    try:
+        saved = SAVED.resolve()
+        lexical, real = DATA, DATA.resolve()
+        for name in names:
+            lexical = lexical / name
+            real = lexical.resolve()
+            if inside(real, saved):  # checked at every step: a link stored in _saved/ does not lead out of the block
+                return None
+        if not any(inside(real, root) for root in DATA_ROOTS):
+            sys.stderr.write("blocked link /data/%s -> %s: outside the data folder and %s\n"
+                             % ("/".join(names), real, ROOTS_SETTING))
+            return None
+    except (OSError, ValueError, RuntimeError):  # unusable name, or a loop of links
+        return None
+    return real
+
+
+def url_names(rel):
+    """The names in the percent-encoded path `rel`; decoded before splitting, so that %2e%2e and %2f count."""
+    return [n for n in urllib.parse.unquote(rel).split("/") if n not in ("", ".")]
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -241,8 +286,8 @@ class Handler(BaseHTTPRequestHandler):
         #     else:
         #         self.not_found()
         elif path.startswith("/data/"):
-            p = safe_join(DATA, path[len("/data/"):])
-            if p and p.is_file() and SAVED not in p.parents:
+            p = data_path(url_names(path[len("/data/"):]))
+            if p and p.is_file():
                 self.send_file(p)
             else:
                 self.not_found()
@@ -257,16 +302,20 @@ class Handler(BaseHTTPRequestHandler):
 
     def rawdata(self, rel):
         """File picker listing of data/ (response shape of /api/v1/rawdata/ as read by labelBee.js)."""
-        d = safe_join(DATA, rel)
-        if not d or not d.is_dir() or d == SAVED:
+        names = url_names(rel)
+        d = data_path(names)
+        if not d or not d.is_dir():
             return self.not_found()
         files, dirs = [], []
-        for p in sorted(d.iterdir()):
-            sub = (rel + "/" + p.name).strip("/")
-            if p.is_dir() and p != SAVED:
-                dirs.append({"filename": p.name + "/", "uri": "api/v1/rawdata/" + sub})
+        for entry in sorted(d.iterdir()):
+            p = data_path(names + [entry.name])
+            if p is None:
+                continue
+            sub = (rel + "/" + entry.name).strip("/")  # the URIs keep the name of a link, not its destination
+            if p.is_dir():
+                dirs.append({"filename": entry.name + "/", "uri": "api/v1/rawdata/" + sub})
             elif p.is_file():
-                files.append({"filename": p.name, "uri": "api/v1/rawdata/" + sub, "download_uri": "/data/" + sub})
+                files.append({"filename": entry.name, "uri": "api/v1/rawdata/" + sub, "download_uri": "/data/" + sub})
         self.send_json({"files": files, "dirs": dirs})
 
     def do_POST(self):
@@ -309,6 +358,9 @@ def main():
     v = video_record()
     rows = saved_annotations()
     print("LabelBee dev webapp, static files of %s" % REPO, flush=True)
+    for root in DATA_ROOTS[1:]:
+        print("also allowed for links under data/ (%s): %s%s" % (
+            ROOTS_SETTING, root, "" if root.exists() else "  (NOT FOUND)"), flush=True)
     print("video: %s" % (v["file_name"] if v else "NONE: run tests/webapp/make_sample_video.sh"), flush=True)
     print("annotations: %d events, %d tags (status page: /_dev/status)" % (
         len([a for a in rows if a["data_type"] == "event"]), len([a for a in rows if a["data_type"] == "tag"])), flush=True)
