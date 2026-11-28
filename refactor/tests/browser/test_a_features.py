@@ -250,3 +250,24 @@ def test_a16_region_controls_show_the_region_state(ui, sample_dir):
     # the state is the owner: a changed class is not read back
     ui.js("() => { $('#useExcludeRects').toggleClass('active'); chrono.excludeRects.toggle() }")
     assert state()["exclude"] == [False, False]
+
+
+def test_a17_chronogram_toggles_flip_the_stored_value(ui, sample_dir):
+    ui.open(hash="#video_id=1")
+    ui.load_events(sample_dir / "events_v2.json")
+    ui.wait_tracks()
+    ui.settle()
+    toggles = [("chrono.idFilter.toggleExclude()", "chrono.config.filter.flag_excludeID", "#excludeIDButton"),
+               ("chrono.idFilter.toggleHideInvalid()", "chrono.config.filter.flag_hideInvalid", "#hideInvalidButton"),
+               ("chrono.idFilter.toggleHideFlowers()", "chrono.config.filter.flag_hideFlowers", "#hideFlowersButton"),
+               ("chrono.tags.setHammingFilter('RGB')", "chrono.config.filter.flag_noBlue", "#tagsUseRgbFilter")]
+    for js, state, button in toggles:
+        get = lambda: ui.js(f"() => [{state}, $('{button}').hasClass('active')]")
+        assert get() == [False, False], js
+        ui.js(f"() => {{ {js} }}")
+        assert get() == [True, True], js
+        ui.js(f"() => {{ $('{button}').removeClass('active'); {js} }}")      # the class is not read back
+        assert get() == [False, False], js
+    # the track window buttons start from the stored range, not from the text of the field
+    ui.js("() => { chrono.trackWindow.set(10); $('#trackWindow').val(999); chrono.trackWindow.scale(2) }")
+    assert ui.js("() => [chrono.config.trackWindow.trackWindowRange, $('#trackWindow').val()]") == [20, "20"]

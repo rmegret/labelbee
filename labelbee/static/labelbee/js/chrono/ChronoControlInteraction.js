@@ -572,7 +572,7 @@ export function setTrackWindow(L) {
   onTrackWindowChanged();
 }
 export function scaleTrackWindow(factor) {
-  let L = Number($("#trackWindow").val());
+  let L = chrono.config.trackWindow.trackWindowRange;
   console.log("scaleTrackWindow: factor=", factor, "with L=", L);
   L = Math.ceil(L * Number(factor));
   if (L < 0) L = 0;
@@ -580,7 +580,7 @@ export function scaleTrackWindow(factor) {
   setTrackWindow(L);
 }
 export function shiftTrackWindow(factor) {
-  let L = Number($("#trackWindow").val());
+  let L = chrono.config.trackWindow.trackWindowRange;
   let frame = videoControl.getCurrentFrame();
   console.log(
     "shiftTrackWindow: factor=",

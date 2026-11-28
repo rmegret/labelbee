@@ -58,6 +58,7 @@ export class Chronogram {
       flag_excludeID: false,
       flag_hideInvalid: false,
       flag_hideFlowers: false,
+      flag_noBlue: false,            // "No blue" tag sample filter
     }
     config.seek = {                  // navigation between events
       flag_autoEventMode: false,

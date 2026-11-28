@@ -834,8 +834,8 @@ export function refreshTagsParameters() {
     };
   }
 
-  let useRGBfilter = $("#tagsUseRgbFilter").hasClass("active");
-  if (useRGBfilter) {
+  // the overlay constructor calls this before the chronogram exists
+  if (chrono?.config.filter.flag_noBlue) {
     tagsRGBSampleFilter = function (tag) {
       let rgb_mean = tag.rgb_mean;
       if (!rgb_mean) return true;
@@ -844,12 +844,10 @@ export function refreshTagsParameters() {
       let CR = (rgb_mean[0] - y) / y;
       return CB - CR < 0.35;
     };
-    $("#tagsUseRgbFilter").addClass("active");
   } else {
     tagsRGBSampleFilter = function (tag) {
       return true;
     };
-    $("#tagsUseRgbFilter").removeClass("active");
   }
 
   filters.sample = function (tag) {
@@ -920,7 +918,8 @@ export function chronoFilter(mode) {
     onTagsParametersChanged();
   }
   if (mode == "RGB") {
-    $("#tagsUseRgbFilter").toggleClass("active");
+    chrono.config.filter.flag_noBlue = !chrono.config.filter.flag_noBlue;
+    $("#tagsUseRgbFilter").toggleClass("active", chrono.config.filter.flag_noBlue);
     onTagsParametersChanged();
   }
 }

@@ -17,20 +17,14 @@ var __section__chronogram_controls
 var __subsection__chronogram_buttons
 
 // Simplify handling of input and button behaviors in one function
-function toggledNewState(event) {
+function toggledNewState(event, current) {
   let target = $(event.target);
-  var flag;
   if (target[0].type == "checkbox") {
     console.log("Toggled checkbox ", target);
-    flag = target.prop("checked"); // Set flag
-    // checkbox toggle automatically before triggering event
-  } else {
-    // Assume button or passive element
-    console.log("Toggled button ", target);
-    flag = !target.hasClass("active"); // Toggle
-    target.toggleClass("active", flag); // Manually toggle the button
+    return target.prop("checked"); // a checkbox changes before the event: its value is the input
   }
-  return flag;
+  console.log("Toggled button ", target);
+  return !current; // button or passive element: flip the stored value, updateButtons draws it
 }
 function updateButtons(classname, flag) {
   $("button." + classname).toggleClass("active", flag);
@@ -39,7 +33,7 @@ function updateButtons(classname, flag) {
 
 // Need simpler binding framework over here !
 export function onToggleButton_showPartsOnChrono(event) {
-  chrono.config.chronoDisplay.flag_showPartsOnChrono = toggledNewState(event);
+  chrono.config.chronoDisplay.flag_showPartsOnChrono = toggledNewState(event, chrono.config.chronoDisplay.flag_showPartsOnChrono);
   updateButtons_showPartsOnChrono();
 
   refreshChronogram();
@@ -49,7 +43,7 @@ export function updateButtons_showPartsOnChrono(event) {
 }
 
 export function onToggleButton_showIndividualEvents(event) {
-  chrono.config.chronoDisplay.flag_showIndividualEvents = toggledNewState(event);
+  chrono.config.chronoDisplay.flag_showIndividualEvents = toggledNewState(event, chrono.config.chronoDisplay.flag_showIndividualEvents);
   updateButtons_showIndividualEvents();
 
   refreshChronogram();
@@ -59,7 +53,7 @@ export function updateButtons_showIndividualEvents(event) {
 }
 
 export function onToggleButton_showSpans(event) {
-  chrono.config.chronoDisplay.flag_showSpans = toggledNewState(event);
+  chrono.config.chronoDisplay.flag_showSpans = toggledNewState(event, chrono.config.chronoDisplay.flag_showSpans);
   updateButtons_showSpans();
 
   refreshChronogram();
@@ -175,17 +169,8 @@ export function onRestrictIDChanged() {
 var __subsection__chronogram_exclude_id
 
 export function click_excludeID() {
-  if ($("#excludeIDButton").hasClass("active")) {
-    $("#excludeIDButton").removeClass("active");
-    //$("#excludeIDButton").addClass("btn-default")
-    //$("#excludeIDButton").removeClass("btn-warning")
-    chrono.config.filter.flag_excludeID = false;
-  } else {
-    $("#excludeIDButton").addClass("active");
-    //$("#excludeIDButton").removeClass("btn-default")
-    //$("#excludeIDButton").addClass("btn-warning")
-    chrono.config.filter.flag_excludeID = true;
-  }
+  chrono.config.filter.flag_excludeID = !chrono.config.filter.flag_excludeID;
+  $("#excludeIDButton").toggleClass("active", chrono.config.filter.flag_excludeID);
   refreshChronogram();
 }
 export function onExcludeIDChanged() {
@@ -196,21 +181,15 @@ export function onExcludeIDChanged() {
 }
 
 export function click_hideInvalid() {
-  if ($("#hideInvalidButton").hasClass("active")) {
-    $("#hideInvalidButton").removeClass("active");
-    chrono.config.filter.flag_hideInvalid = false;
-  } else {
-    $("#hideInvalidButton").addClass("active");
-    chrono.config.filter.flag_hideInvalid = true;
-  }
+  chrono.config.filter.flag_hideInvalid = !chrono.config.filter.flag_hideInvalid;
+  $("#hideInvalidButton").toggleClass("active", chrono.config.filter.flag_hideInvalid);
   refreshChronogram();
 }
 
 export function click_hideFlowers() {
-    let button = $("#hideFlowersButton")
-    chrono.config.filter.flag_hideFlowers = !button.hasClass("active");
-    button.toggleClass( "active", chrono.config.filter.flag_hideFlowers )
-    refreshChronogram()
+  chrono.config.filter.flag_hideFlowers = !chrono.config.filter.flag_hideFlowers;
+  $("#hideFlowersButton").toggleClass("active", chrono.config.filter.flag_hideFlowers);
+  refreshChronogram();
 }
 export function chronoAdjust(mode) {
   let debouncedRefresh = debouncer(function (event) {
