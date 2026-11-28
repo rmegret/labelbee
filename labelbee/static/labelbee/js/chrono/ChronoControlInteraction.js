@@ -645,15 +645,20 @@ function setFocusTrackWindow(flag) {
 export function initRegionFilters() {
   const roi = chrono.config.region.ROI
   $("#ROI").val([roi.left, roi.top, roi.right, roi.bottom].join(","));
-  $("#useROI").toggleClass("active", chrono.config.region.useROI);
   initExcludeRectsDialog();
+  updateRegionControls();
+}
+/* VIEW of `chrono.config.region`: the two toggles and the button that deletes the highlighted exclude rect. Hub step refresh.regionControls(). */
+function updateRegionControls() {
+  $("#useROI").toggleClass("active", chrono.config.region.useROI);
   $("#useExcludeRects").toggleClass("active", chrono.config.region.useExcludeRects);
+  $("#excludeRectDeleteButton").toggleClass("disabled", !(chrono.config.region.excludeRectSelection >= 0));
 }
 /* ROI GUI */
 // On/Off
 export function onClickROI() {
-  $("#useROI").toggleClass("active");
-  chrono.config.region.useROI = $("#useROI").hasClass("active");
+  chrono.config.region.useROI = !chrono.config.region.useROI;
+  refresh.regionControls();
   ROIChanged();
 }
 // Edit
@@ -682,8 +687,8 @@ export function onROITextChanged() {
 /* Exclude Rects GUI */
 // On/Off
 export function onClickExcludeRects() {
-  $("#useExcludeRects").toggleClass("active");
-  chrono.config.region.useExcludeRects = $("#useExcludeRects").hasClass("active");
+  chrono.config.region.useExcludeRects = !chrono.config.region.useExcludeRects;
+  refresh.regionControls();
   excludeRectsChanged();
 }
 // Direct edition
@@ -699,6 +704,7 @@ export function onClickExcludeRectAdd() {
     h: obs.height,
   });
   deleteSelected();
+  refresh.regionControls();
   excludeRectsChanged();
 }
 export function onClickExcludeRectDelete() {
@@ -707,17 +713,20 @@ export function onClickExcludeRectDelete() {
 
   chrono.config.region.excludeRects.splice(i, 1);
   chrono.config.region.excludeRectSelection = -1;
+  refresh.regionControls();
   excludeRectsChanged();
 }
 export function onClickExcludeRectNext() {
   let n = chrono.config.region.excludeRects.length;
   if (n == 0) {
     chrono.config.region.excludeRectSelection = -1;
+    refresh.regionControls();
     return;
   }
 
   chrono.config.region.excludeRectSelection = chrono.config.region.excludeRectSelection + 1;
   if (chrono.config.region.excludeRectSelection >= n) chrono.config.region.excludeRectSelection = -1;
+  refresh.regionControls();
   excludeRectsChanged();
 }
 // Advanced Dialog
@@ -748,6 +757,7 @@ function initExcludeRectsDialog() {
 
         $(this).dialog("close");
 
+        refresh.regionControls();
         excludeRectsChanged();
       },
       Cancel: function () {
@@ -776,7 +786,7 @@ export const chronoTrackWindow = {     // chrono.trackWindow: the track window a
 }
 
 export const chronoRoi = {             // chrono.roi: the region-of-interest filter (state: chrono.config.region)
-  toggle: onClickROI, setFromVideo: updateROIFromVideo, onTextChanged: onROITextChanged,
+  toggle: onClickROI, setFromVideo: updateROIFromVideo, onTextChanged: onROITextChanged, updateControls: updateRegionControls,
 }
 
 export const chronoExcludeRects = {    // chrono.excludeRects: the excluded-rectangles filter (state: chrono.config.region)

@@ -224,3 +224,29 @@ def test_a15_a_region_change_redraws_once(ui, sample_dir):
         ui.settle()
         names = ui.js("() => refreshLog.map(e => e.what)")
         assert names.count("refreshChronogram") == 1 and names.count("VideoControl.refresh") == 1, names
+
+
+REGION = """() => { const r = chrono.config.region; const on = id => $('#' + id).hasClass('active');
+  return {roi: [r.useROI, on('useROI')], exclude: [r.useExcludeRects, on('useExcludeRects')],
+          remove: [r.excludeRectSelection, !$('#excludeRectDeleteButton').hasClass('disabled')]}; }"""
+
+
+def test_a16_region_controls_show_the_region_state(ui, sample_dir):
+    ui.open(hash="#video_id=1")
+    ui.load_events(sample_dir / "events_v2.json")
+    ui.wait_tracks()
+    ui.settle()
+    state = lambda: ui.js(REGION)
+    assert state() == {"roi": [False, False], "exclude": [False, False], "remove": [-1, False]}
+    for js, want in [("chrono.roi.toggle()", {"roi": [True, True]}),
+                     ("chrono.excludeRects.toggle()", {"exclude": [True, True]}),
+                     ("chrono.excludeRects.selectNext()", {"remove": [0, True]}),
+                     ("chrono.excludeRects.remove()", {"remove": [-1, False]}),
+                     ("chrono.roi.toggle()", {"roi": [False, False]})]:
+        before = state()
+        ui.js(f"() => {{ {js} }}")
+        ui.settle()
+        assert state() == {**before, **want}, js
+    # the state is the owner: a changed class is not read back
+    ui.js("() => { $('#useExcludeRects').toggleClass('active'); chrono.excludeRects.toggle() }")
+    assert state()["exclude"] == [False, False]

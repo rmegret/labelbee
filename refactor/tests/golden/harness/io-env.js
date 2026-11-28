@@ -147,7 +147,7 @@ async function loadIoEnv() {
         },
       },
       // the views are refreshed through the page's `refresh` (RefreshBridge.js); the steps are recorded under the names of the page
-      refresh: { notes: () => ctx.updateEventsNotes(), chrono: () => fx('refreshChronogram'), chronoHeight: () => fx('adjustChronogramHeight'), frame: () => fx('onFrameChanged') },
+      refresh: { notes: () => ctx.updateEventsNotes(), regionControls: () => {}, chrono: () => fx('refreshChronogram'), chronoHeight: () => fx('adjustChronogramHeight'), frame: () => fx('onFrameChanged') },
       videoManager: { loadVideoManual: (u) => fx('loadVideoManual', u) },
       statusWidget: {
         statusRequest: (...a) => fx('statusRequest', ...a),

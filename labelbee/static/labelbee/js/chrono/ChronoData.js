@@ -962,10 +962,6 @@ export function excludeRectsChanged() {
       return true;
     };
   }
-  $("#excludeRectDeleteButton").toggleClass(
-    "disabled",
-    !(chrono.config.region.excludeRectSelection >= 0)
-  );
   onTagsParametersChanged();
 }
 
