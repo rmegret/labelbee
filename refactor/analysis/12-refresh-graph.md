@@ -82,7 +82,7 @@ Hypothesis: "rebuild" (video, data, derived data) and "redraw" (navigation, disp
 | ID | Sev | Finding | Evidence |
 |---|---|---|---|
 | Rfr2 | H | A sink rewrites a dataset value: `updateChrono` calls `updateTagIntervals()`, which drops the labels, the virtual intervals and the hide-invalid filter that `updateChronoData` just applied. Every full refresh runs it (through `drawChrono`, `axes:changed`), as does every zoom. Confirms [DEBT-311](../intent/debt.md), pending [OQ-303](../QUESTIONS.md#oq-303): after a refresh `labeled` is undefined; right after the data pass it is true. Readers: next/previous free tag (`chrono/ChronoControlInteraction.js:329`) | [ran] trace, last section; [read] `chrono/ChronoRender.js:429` |
-| Rfr3 | M | Other writes by a drawing step: a default `angle` into the stored observation (`overlay/BeeRect.js:169`); a config default (`chrono/ChronoRender.js:605`); the row height derived while drawing, stored in config (`chrono/ChronoRender.js:59`); the zoom refresh may start auto-labelling (`zoom/ZoomView.js:406`). The frame handler also writes the selection model (`video/VideoControl.js:527`): in the graph that is `cur` | [read] |
+| Rfr3 | M | Other writes by a drawing step: the row height derived while drawing, stored in config (`chrono/ChronoRender.js:59`); the zoom refresh may start auto-labelling (`zoom/ZoomView.js:406`). The frame handler also writes the selection model (`video/VideoControl.js:527`): in the graph that is `cur` | [read] |
 
 ### Edges the code adds or hides
 
@@ -103,17 +103,17 @@ Hypothesis: "rebuild" (video, data, derived data) and "redraw" (navigation, disp
 | T4 observation set (`refresh.rebuild`) | the same, and the zoom canvas x2 |
 | T5 chronogram filter | `updateChrono` x3, tag intervals x4, time cursor x3, span x3 |
 | T11 events file loaded | `updateChrono` x2, time cursor x3, span x4 |
-| T12 region of interest | whole chronogram refresh x2, whole overlay refresh x2, with form and zoom; `updateChrono` x4 ([DEBT-818](../intent/debt.md), confirmed) |
+| T12 region of interest | `updateChrono` x2, tag intervals x3, time cursor x2, span x2 |
 | T2, T7-T10 selection, overlay option, canvas pan, time zoom, row height | none |
 
 | ID | Sev | Finding | Evidence |
 |---|---|---|---|
-| Rfr7 | M | The repeats have three causes: a draw that starts another draw (setting the y domain fires `axes:changed`, which runs `updateChrono`; a delayed layout runs it again); composed calls that overlap (`rebuild` redraws the zoom inside the overlay and again after; the frame handler and two events each draw the span, Evt15 of [11](11-events.md)); handlers that call a refresh and then the same parts again (`chrono/ChronoData.js:946`) | [ran] trace, [read] |
-| Rfr8 | M | Dirty sinks not redrawn: the legacy tag bulk edits redraw only the chronogram, not `o.bg`, `o.tagtxt`, `z.view` (`zoom/ZoomView.js:1993`); changing the start time or real FPS redraws only the chronogram, so the time fields (`o.info`) keep the old value until the frame is drawn again (`video/VideoList.js:495`, `:511`) | [read], not run |
+| Rfr7 | M | The repeats have two causes: a draw that starts another draw (setting the y domain fires `axes:changed`, which runs `updateChrono`; a delayed layout runs it again); composed calls that overlap (`rebuild` redraws the zoom inside the overlay and again after; the frame handler and two events each draw the span, Evt15 of [11](11-events.md)) | [ran] trace, [read] |
+| Rfr8 | M | Dirty sinks not redrawn: the legacy tag bulk edits (buttons hidden, [DEBT-843](../intent/debt.md)) redraw only the chronogram, not `o.bg`, `o.tagtxt`, `z.view` (`zoom/ZoomView.js:1993`) | [read], not run |
 
 ## Limits
 
 - The edges are a reading of the code. The check proves the graph has no cycle and computes closures; it cannot find a missing edge. A missing edge is a stale widget in a design built on it.
 - A source stands for any change of that state. A field edit and an added observation are both `obs`, so a finer graph could dirty less (for example `p.notes` reads only the file's notes).
-- Left out: the undo button (always disabled), the chronogram status line, statistics computed on demand, the mode buttons.
+- Left out: the chronogram status line, statistics computed on demand, the mode buttons.
 - The trace logs the instrumented entry points only (not the parts of `updateChrono`, not `refreshFromSelection`), in video mode with a stub cache image. Cache and image-difference modes were not run.

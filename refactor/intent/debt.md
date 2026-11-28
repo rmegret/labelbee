@@ -1702,7 +1702,9 @@ Replacement: the displays (zoom, chronogram) derive the rotated tag from `obs.fi
   - `SelectionControl.js`: `updateSelectionPanels`, `updateSelectID`, `onSelectIDChanged`
 - **Links:** ADR 0009
 
-**Decided** (maintainer, 2026-11-27): a deselect empties the field; with an ID selected and no box on the frame the field shows the ID and currID is empty (table in ADR 0019, step Ez2).
+**Decided** (maintainer, 2026-11-27): a deselect empties the field; with an ID selected and no box on the frame the field shows the ID and currID is empty (table in ADR 0019, step Ez2). Not implemented yet.
+
+**Correction** [ran]: the first paragraph is wrong for the default click mode. A click on the background drops only the box highlight; the selection is kept (the ID is kept because the ID is still selected, and the box is highlighted again after a frame change and back). Delete stays disabled even after a click on the same box. Whether such a click is a deselect: [Q57](../QUESTIONS.md#q57).
 
 ## DEBT-836: Pan and zoom rebuild every rectangle on every mouse event (fixed: drag, wheel; `canvasTransformReset` and `Center` still rebuild)
 
@@ -1792,3 +1794,12 @@ Also [read]: in `bakeTagFix` the branch without argument declares an inner `let 
   - `chrono/ChronoData.js`: `updateTagIntervals`, `updateTagsLabels`
 - **Links:** DEBT-311, DEBT-826, DEC-006, ADR 0019
 
+## DEBT-844: A Shift or Ctrl click can throw "obs is not defined" when the predicted ID already has a box
+
+[ran] `IdPredictor.prototype.defaultIfIDExists` (`labelbee/static/labelbee/js/overlay/Overlay.js`), in its branch `if (findRect(id))`, returns `predicted_obs: obs`, and no `obs` is declared there. A Shift or Ctrl click near a box whose predicted ID already has a box on the frame throws a `ReferenceError` from `onMouseDown_interactiveRect` (`overlay/Mouse.js`). Seen while writing the Ez2 tests.
+
+_Proposed_: return `predictStruct.obs`, in its own commit with a browser test.
+
+- **Code:**
+  - `overlay/Overlay.js`: `IdPredictor.defaultIfIDExists`
+- **Links:** DEBT-842, ADR 0019

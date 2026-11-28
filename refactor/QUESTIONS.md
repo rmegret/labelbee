@@ -844,3 +844,10 @@ _Proposed_: yes as the target, reached in steps: first the repeats that need no 
 _Significance_: Ez1-Ez7 do not wait for Q46-Q55.
 _Proposed_: approve Ez1-Ez7 in that order, with Ez1 as a store subscriber; approve Ez-B1 and Ez-B2, reproduce Ez-B3 and Ez-B4 before deciding.
 **Answered** (maintainer, 2026-11-27): approved with changes. Ez1 through the refresh hub; Ez2 with the zoom view; Ez3-Ez7 approved, undo removed entirely; B2 and B4 approved; B1 and B3 buttons hidden instead of fixed; missing angle drawn as 0 without writing it, 0 in exports; the two no-op checkboxes hidden; the ID fields table of [ADR 0019](design/0019-easy-cleanups.md).
+
+**<a id='q57'>Q57</a>: Is a plain click on the background a deselect?**
+[ran] In the default click mode, such a click drops the box highlight but keeps the selected ID and box ([DEBT-835](intent/debt.md)). With [Ez2](design/0019-easy-cleanups.md#ez2-state), the form and Delete follow the selection, so they would act on a box that is not highlighted.
+Choices: (a) the click deselects: form and ID fields empty, Delete disabled; (b) the click does nothing: the box stays selected and highlighted; (c) the selection is kept without highlight, and Delete still requires a highlighted box.
+A pan (Alt-drag) drops the highlight in the same way; with (a) or (b) the selected box is highlighted again after the pan.
+_Significance_: Ez2 waits for this answer. With (a), the next frame no longer highlights the same bee after a background click.
+_Proposed_: (a), the behavior of the saved patch.
