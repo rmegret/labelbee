@@ -414,11 +414,13 @@
                       class="btn btn-xs btn-green-toggle" title="Toggle Auto Seek Event Mode">AutoSeek <span
                         class="glyphicon glyphicon-arrow-down small"></span><span
                         class="glyphicon glyphicon-arrow-up small"></span></button>
+                    <!-- LEGACY, hidden (DEBT-843): seek modes over the separate Tags
                     <button onclick="chrono.nav.setSeekMode('tag')" type="button"
                       class="btn btn-xs btn-blue-toggle eventSeekMode eventSeekMode-tag" title="Tag mode">Tag</button>
                     <button onclick="chrono.nav.setSeekMode('freetag')" type="button"
                       class="btn btn-xs btn-blue-toggle eventSeekMode eventSeekMode-freetag"
                       title="Free tag mode">UnlabeledTag</button>
+                    -->
                     <button onclick="chrono.nav.setSeekMode('event')" type="button"
                       class="btn btn-xs btn-blue-toggle eventSeekMode eventSeekMode-event" title="Events mode: next/prev event with same ID">Event</button>
                     <button onclick="chrono.nav.setSeekMode('eventframe')" type="button"
@@ -825,8 +827,10 @@
                   <div id='labeling-delete' class='subpanel collapsible'>
                     <label>Clean up features</label>
                     <div>
+                      <!-- LEGACY, hidden (DEBT-843): edits the separate Tags
                       <input onclick="zoomOverlay.deleteFalsealarmTags()" type="button" value="Delete FA Tags..."
                         class="btn btn-orange btn-xs" title="Delete all tags with falsealarm ID (NO UNDO)">
+                      -->
 
                       <input onclick="zoomOverlay.deleteFalsealarmEvents();" type="button" value="Delete FA Events..."
                         class="btn btn-orange btn-xs" title="Delete all events with a falsealarm label (NO UNDO)">
@@ -1090,11 +1094,13 @@
 
                         &nbsp;
 
+                        <!-- LEGACY, hidden (DEBT-843): edit the separate Tags
                         <input onclick="zoomOverlay.bakeAllTagFixes()" type="button" value="Apply All Tag Fixes..."
                           class="btn btn-orange btn-xs" title="Bake in WrongId fixes">
 
                         <input onclick="zoomOverlay.undoAllTagFixes();" type="button" value="Undo All Tag Fixes..."
                           class="btn btn-orange btn-xs" title="Undo WrongId fixes">
+                        -->
                       </div>
                     </div>
                   </div>

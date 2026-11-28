@@ -217,6 +217,7 @@ _Proposed_: The intended behavior is as the code describes it (shift by half spa
 [ran] Confirmed in the page: after a chronogram refresh no tag interval has labels, after the data pass alone it has ([12](analysis/12-refresh-graph.md) Rfr2). Fixing it is removing one call from `updateChrono`.
 _Significance_: `UnlabeledTag` is a review workflow (finding tags without an event); a test must encode intent, not the current accident.
 _Proposed_: The labeled, hide-invalid-filtered list (as built by the data pass) is the intended one.
+**Closed** (maintainer, 2026-11-27): the separate Tags are legacy; the "Tag" and "UnlabeledTag" modes are hidden and nothing is fixed ([DEBT-843](intent/debt.md)).
 
 **<a id='oq-304'>OQ-304</a>: Wheel with or without Shift**
 Quick Help says Shift+Mousewheel zooms; the code defaults to no Shift needed (checkbox `#mousewheelMode` off) and the checkbox label says the opposite of its default (BEH-306). Is "wheel always zooms/pans over the chronogram" the intended default, and should the option remain?

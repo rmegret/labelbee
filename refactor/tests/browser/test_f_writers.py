@@ -107,7 +107,7 @@ def test_f2b_pick_frame_default_span_is_written_at_entry_not_by_a_refresh(ui, sa
     assert ui.js("window.__n") == 0
 
 
-# ---- span: getCoveredTags, reached through "Apply All Tag Fixes..." (bakeAllTagFixes -> bakeTagFix)
+# ---- span: getCoveredTags, reached through bakeAllTagFixes -> bakeTagFix (its button is hidden, DEBT-843: called directly)
 def test_f3_apply_all_tag_fixes_stores_a_span_and_a_fix(ui):
     """Id 3 is on the chronogram: its span is copied from the chronogram interval (ZoomView.js:1846). Id 7 is excluded from
     the chronogram (Filter tab, ExcludeID): no interval, so the span falls back to the observation's own frame (:1851)."""
@@ -119,9 +119,7 @@ def test_f3_apply_all_tag_fixes_stores_a_span_and_a_fix(ui):
     ui.page.press("#excludeID", "Tab")                                 # fires the change event
     ui.page.click("#excludeIDButton")
     assert ui.js("chrono.config.filter.flag_excludeID") is True
-    ui.open_panel("Zoom")
-    ui.open_subpanel("Alternate Tags")
-    ui.page.click("input[value^='Apply All Tag Fixes']")
+    ui.js("() => zoomOverlay.bakeAllTagFixes()")
     tracks = ui.tracks()
     for f, i in (("0", "3"), ("5", "3"), ("10", "7")):                # bakeTagFix gives a falsealarm a fix, getCoveredTags a span
         assert tracks[f][i]["fix"] == {"newid": "falsealarm"}
@@ -142,14 +140,12 @@ def test_f12_apply_tag_fixes_writes_on_the_tag_shared_with_the_observation(ui):
     ui.wait_js("Object.keys(AnnotationStore.getTags()).length > 0")
     ui.mod("chrono/ChronoData.js", "M.augmentTrackWithTag()")                                      # the legacy one-shot (no longer part of the refresh, ADR 0009 Q34)
     ui.wait_js("!!(events.get(0, 1) || {}).tag")
-    ui.open_panel("Zoom")
-    ui.open_subpanel("Alternate Tags")
-    ui.page.click("input[value^='Apply All Tag Fixes']")
+    ui.js("() => zoomOverlay.bakeAllTagFixes()")
     stored = ui.tracks()["0"]["1"]["tag"]                               # the tag as the observation holds it
     assert stored["id"] == "falsealarm"                                # bakeTagFix changed the shared tag object
     assert stored["fix"]["newid"] == "falsealarm"
     assert ui.tags()["0"]["tags"][0]["id"] == "falsealarm"             # ... which is the same object as in the Tags structure
-    ui.page.click("input[value^='Undo All Tag Fixes']")                # undoTagFix writes on the same shared object
+    ui.js("() => zoomOverlay.undoAllTagFixes()")                      # undoTagFix writes on the same shared object
     assert str(ui.tracks()["0"]["1"]["tag"]["id"]) == "1"
     assert str(ui.tags()["0"]["tags"][0]["id"]) == "1"
 

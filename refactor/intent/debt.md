@@ -523,6 +523,8 @@ _Resolved in slice 8 step 7b: the file was deleted, see DEBT-840._
   - `ChronoControlInteraction.js`: `isNotLabeled`, `findNextFreeTagEvent`
 - **Links:** BEH-328, BEH-330, BEH-336, BEH-348, OQ-303
 
+**Not to be fixed** (maintainer, 2026-11-27): tag seek modes belong to the legacy separate Tags; their buttons are hidden (DEBT-843).
+
 ## DEBT-312: Dead interaction code
 
 Dead or inactive: `axes.onClick`/`onAxesChanged` callbacks (replaced by jQuery events, commented out in `initChrono`), `onZoom0`, `triggerEvent`, `domainy*` (commented), `nextSeekFocusWindow` (no caller found), `eventSeekMode`-related `gotoEvent_seekCB`; the custom `onAxesDblClick` is possibly shadowed by d3's `dblclick.zoom` (unverified, see BEH-334). [read] `labelbee/static/labelbee/js/ChronoAxes.js:913-960`, `labelbee/static/labelbee/js/ChronoControl.js:194-195`.
@@ -1612,6 +1614,8 @@ Replacement: the displays (zoom, chronogram) derive the rotated tag from `obs.fi
   - `ChronoControl.js`: `augmentTrackWithTag` (already a console one-shot)
 - **Links:** ADR 0009, Q34, DEBT-515, DEBT-517, DEBT-518, DEBT-519, DEBT-520
 
+**Legacy** (maintainer, 2026-11-27): the bulk buttons are hidden and the tag-fix logic is to be redesigned on the events' tag field (DEBT-843).
+
 ## DEBT-827: `modifyCurrentObsSpan` no longer calls `updateTagsLabels` / `drawChrono`: check nothing was lost
 
 [read] Slice 6 step 4e-2 replaced the tail of `modifyCurrentObsSpan` (`updateTagsLabels(); drawChrono()`) by `refresh.chrono()` (`labelbee/static/labelbee/js/SelectionControl.js:944`); the old call is dropped on purpose (maintainer, 2026-11-17: cleaner in the derived-data pipeline). `refresh.chrono()` is the full `refreshChronogram`: `updateChronoData` calls `updateTagsLabels` itself (`labelbee/static/labelbee/js/ChronoControl.js:1009`), then `drawChrono`, then `renderObsTable`, so the span display should be the same or fresher, and `test_f1` / `test_l17` pass. Not verified: whether `updateTagsLabels` (it sets `ann.span` and `b1/b2` on `flatTracksAll` from `obs.span`) has other consumers that relied on running without the rest of `updateChronoData`, and whether the `flatTracksAll` rebuild changes the selection or the time marks. To check later (maintainer, 2026-11-17).
@@ -1756,3 +1760,23 @@ _Proposed_: delete `predictId` in a dead-code step.
 - **Code:**
   - `overlay/Overlay.js`: `IdPredictor.predictId`
 - **Links:** DEBT-404, ADR 0015
+
+## DEBT-843: Tags kept apart from the events are legacy
+
+Maintainer (2026-11-27): keeping Tags apart from the events ("Tags" and "Tracks") is legacy. The tag code must come to work on the events, with their tag fields: **do not delete the tag code**, it is the starting point of that redesign. The tag-fix logic is to be redesigned on the events' tag field (see DEBT-826).
+
+Hidden so far (commented out in `labelbee/blueprints/labelbee/templates/labelbee_page.html`, JS kept):
+
+| Control | Why [read] |
+|---|---|
+| Seek modes "Tag", "UnlabeledTag" | They walk `chronoState.tagIntervals`, built from the separate Tags (`updateTagIntervals`, `chrono/ChronoData.js`). Default mode is `eventframe` (`chrono/Chrono.js`), and nothing else sets the two modes. The lost labels (DEBT-311, [OQ-303](../QUESTIONS.md#oq-303)) are therefore not fixed |
+| "Delete FA Tags...", "Apply All Tag Fixes...", "Undo All Tag Fixes..." | They edit `AnnotationStore.getTags()` (`zoom/ZoomView.js`, `deleteFalsealarmTags`, `bakeTagFix` through `getCoveredTags`, `undoAllTagFixes`), not `obs.tag`. `bakeTagFix` also writes `obs.fix` and `obs.span` on events. All three redraw only the chronogram. Tests `test_f3`, `test_f12`, `test_g2` call the functions |
+
+Also [read]: in `bakeTagFix` the branch without argument declares an inner `let obs` (`zoom/ZoomView.js`), so the outer `obs` stays undefined and the next line would throw; the only caller found, `bakeAllTagFixes`, passes an argument.
+
+- **Code:**
+  - `labelbee_page.html`: the commented buttons
+  - `zoom/ZoomView.js`: `ZoomOverlay.bakeTagFix`, `ZoomOverlay.bakeAllTagFixes`, `ZoomOverlay.undoAllTagFixes`, `ZoomOverlay.deleteFalsealarmTags`
+  - `chrono/ChronoData.js`: `updateTagIntervals`, `updateTagsLabels`
+- **Links:** DEBT-311, DEBT-826, DEC-006, ADR 0019
+
