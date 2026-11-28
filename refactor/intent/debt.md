@@ -1539,7 +1539,7 @@ Applied only in `updateChronogramData`; flowers remain in the obs table, event n
 
 ## DEBT-818: ROI filter state split between page and globals
 
-`ROI`, `flag_useROI`, `excludeRects`, `flag_useExcludeRects` and the predicates `tagsSampleFilterROI`/`tagsSampleFilterExcludeRects` live in `OverlayControl.js`, are read by `ChronoControl.js` (`updateChronogramData`, `createIntervalList`, `cleanObsoleteEvents`), and each change callback calls `refreshChronogram` and `videoControl.refresh` directly [read]; `ROIChanged` and `excludeRectsChanged` first call `onTagsParametersChanged` (which already does both) and then call both again, so each ROI or exclude-region edit refreshes the chronogram and the video twice [read]. Replacement: a `Filters` config object passed to the pure stages.
+`ROI`, `flag_useROI`, `excludeRects`, `flag_useExcludeRects` and the predicates `tagsSampleFilterROI`/`tagsSampleFilterExcludeRects` live in `OverlayControl.js`, are read by `ChronoControl.js` (`updateChronogramData`, `createIntervalList`, `cleanObsoleteEvents`), and each change callback calls `refreshChronogram` and `videoControl.refresh` directly [read]; `ROIChanged` and `excludeRectsChanged` first call `onTagsParametersChanged` (which already does both) and then call both again, so each ROI or exclude-region edit refreshes the chronogram and the video twice [read]. **Repeat removed** (ADR 0019 Ez3, test `test_a15`); the split state remains. Replacement: a `Filters` config object passed to the pure stages.
 
 - **Code:**
   - `OverlayControl.js`: `ROIChanged`, `excludeRectsChanged`, `onTagsParametersChanged`

@@ -944,8 +944,6 @@ export function ROIChanged() {
     };
   }
   onTagsParametersChanged();
-  refreshChronogram();
-  videoControl.refresh();
 }
 // Exclude rects changed
 export function excludeRectsChanged() {
@@ -969,8 +967,6 @@ export function excludeRectsChanged() {
     !(chrono.config.region.excludeRectSelection >= 0)
   );
   onTagsParametersChanged();
-  refreshChronogram();
-  videoControl.refresh();
 }
 
 updateChronoData = instrument("derived", "updateChronoData", updateChronoData)

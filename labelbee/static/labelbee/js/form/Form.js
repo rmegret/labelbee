@@ -543,7 +543,6 @@ function labelToggle(thelabel, isOn) {
   } else {
     storeUnit(activeObject, { labels: Labels.update(obs.labels, thelabel, isOn) });
   }
-  updateButtonsForLabel(obs, thelabel)
 
   console.log(
     "onLabelToggled: thelabel=",

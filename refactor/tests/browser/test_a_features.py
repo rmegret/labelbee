@@ -211,3 +211,16 @@ def test_a12_notes_field_follows_a_load_and_an_erase(ui, sample_dir):
     ui.mod("commands/Load.js", "M.loadTracks([])")                          # what the erase button does once confirmed
     assert ui.page.input_value("#events-notes") == ""
     assert "refresh.notes" in ui.js("() => refreshLog.map(e => e.what)")
+
+
+def test_a15_a_region_change_redraws_once(ui, sample_dir):
+    ui.open(hash="#video_id=1")
+    ui.load_events(sample_dir / "events_v2.json")
+    ui.wait_tracks()
+    ui.settle()
+    for change in ("ROIChanged", "excludeRectsChanged"):
+        ui.js("() => { refreshLog.clear() }")
+        ui.mod("chrono/ChronoData.js", f"M.{change}()")
+        ui.settle()
+        names = ui.js("() => refreshLog.map(e => e.what)")
+        assert names.count("refreshChronogram") == 1 and names.count("VideoControl.refresh") == 1, names
