@@ -2,6 +2,8 @@
 
 Status: proposed (2026-11-26), not approved. Open: [Q46](../QUESTIONS.md#q46)-[Q54](../QUESTIONS.md#q54). No code until they are answered.
 
+Revised 2026-11-28: the [revised plan](#revised) replaces the steps table below it.
+
 ## Context
 State: [analysis/10](../analysis/10-module-layers.md) (findings `Lay1`-`Lay12`). 28 file dependencies go against the layer order and 25 files
 form one cycle. Maintainer's proposals (2026-11-26): commands take a notification target from their caller; `refresh` sits high and a call to it
@@ -114,6 +116,31 @@ Entry points (user input, media, promises, timers) stay.
 | later | G, H when the code is touched | same | |
 
 Each step regenerates the diagrams: the diff of `deps.tsv` and of `edges.md` is the review evidence.
+
+## <a id='revised'></a>Revised plan (2026-11-28, proposed)
+Maintainer (2026-11-28): the refresh controller belongs at the top, not in `core/` (low-level utilities); a refresh call can be seen as a "dirty"
+signal, and the controller calls each module synchronously. That is a full step of its own, later. This replaces the placement in topic A
+([Q61](../QUESTIONS.md#q61)). Topic B is done by [ADR 0021](0021-notification-center.md).
+
+### Now, without the refresh step ([Q62](../QUESTIONS.md#q62))
+
+| Step | Change | Behavior | Reverse deps / largest cycle [ran] |
+|---|---|---|---|
+| today | | | 28 / 26 |
+| 18a guard | commit line-free `deps.tsv`; a test fails on a new reverse dependency (the list only shrinks). Repair the two tools first: the layer tool needs a cause for `video/VideoList.js` to refresh; the what-if tool still expects an edge removed by ADR 0019 | none | 28 / 26 |
+| 18b dead code | `VideoControl.onVideoLoaded`, `VideoCache.onVideoLoaded`, `nextSeekFocusWindow`, the unreachable branch of `overlay/Mouse.js` (`clickMultiframe` is always true), `doSwap2` of `overlay/TimelinePicker.js`, the unused `chrono` import of `labelBee.js`; the listeners never fired (Evt16) | same | 27 / 26 |
+| 18c video list | the methods of `video/VideoList.js` that fill the server dialog move to `dialogs/VideoListBrowser.js` (page handlers follow); the messages of `videoSelected`, which stays, go to a reporter its caller passes; `getTimestampNow` to `core/` | same | 24 / 25 |
+| 18d internals | other folders stop reading `videoControl.video.src` (10 sites) and `videoControl.currentFrame` (use `getCurrentFrame()`), through methods of the owner; the writes to another module's state become methods of that module | same | unchanged (name level) |
+| step 15 | [ADR 0021](0021-notification-center.md), plus a callback for the dialog closing after a video loads (`video/VideoControl.js`, [Q48](../QUESTIONS.md#q48)) | visible (ADR 0021) | 21 / 21 |
+
+Figures are cumulative, from a temporary copy of `refactor/tools/dependency_whatif.js` over the present scan; optimistic as above.
+
+### Left for later
+| Work | Reverse deps left (of 21) | Where |
+|---|---|---|
+| Controller at the top, signal entry low (A), video signals only (C, part of I), panels composed by the controller (E) | 16: 7 into or out of the refresh bridge, 4 from video, 5 into the form | the refresh step; also the 35 direct redraw calls that can then go through it, and the events inside `chrono/` |
+| Selection and the views (F) | 5 | own ADR, after the refresh step |
+| Chronogram settings read from outside (`chrono.config`), video cache used from outside, cycles inside folders (G) | name level | when that code is touched |
 
 ## Alternatives considered
 - **Declare calls to `refresh` as allowed upward signals**, moving nothing. Cheaper, but the static cycle remains, and the guard needs an

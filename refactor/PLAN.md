@@ -174,7 +174,7 @@ and is its own commit series and review. The next slice is chosen after the prev
     - (14h) server commands, dialogs import them [x] save, load by id, tags, CSV/URL are commands/; the dialog uses them
     - (14i) `commands/LoadFromFile.js`, `commands/SaveToFile.js` [x] `FileImport`/`FileExport` renamed to `commands/LoadFromFile.js`, `SaveToFile.js`
     - (14j) `EditActions.js` to `commands/` [x] `EditActions.js` moved to `commands/`
-  - (15) user feedback interface [ ] one GUI interface for erase, load, save feedback (behavior change)
+  - (15) user feedback interface [ ] [ADR 0021](design/0021-notification-center.md) proposed, awaiting Q58-Q61 (behavior change)
   - (16a) globals listed and classified [x] 233 names, 127 necessary, 106 spurious (analysis/09)
   - (16b) no-reader globals not installed [x] 16 names off the bridge, `change_id_force` made local
   - (16c) readers import instead of reading globals [x] window 233 to 175 names; 9 spurious left, 4 need the Refresh design
@@ -187,7 +187,7 @@ and is its own commit series and review. The next slice is chosen after the prev
   - (16j) inline page scripts into modules [x] no inline scripts left; `window` 42 → 34 names
   - (16k) table, new-global guard test, docs [x] 34 names listed; guard test added
   - (17) record [ ]
-  - (18) dependency cleanup [ ] [ADR 0018](design/0018-dependency-cleanup.md) proposed, awaiting Q46-Q54
+  - (18) dependency cleanup [ ] [ADR 0018](design/0018-dependency-cleanup.md) revised plan proposed, awaiting Q61, Q62
   - (19) easy cleanups, views follow state: [ADR 0019](design/0019-easy-cleanups.md) done
   - (20) dev webapp data folders [x] links followed only into allowed folders ([ADR 0020](design/0020-dev-webapp-data-roots.md))
   - (21) tag seek, two-column shortcuts, chronogram Center [x] DEBT-846, DEBT-847, `test_a20`-`a22`
