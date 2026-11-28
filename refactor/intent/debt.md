@@ -1744,7 +1744,7 @@ What the lost code did (~80 lines):
   - individual events: `initObsSpan`/`updateObsSpan`, one red outline rect (`.obsspan`, click = `gotoEvent`) per observation over its span, from `flatTracks`; plus cyan circles (`.alertcircle`) on redundant obs (`isredundant`, set at `ChronoControl.js` in the "Find redundant Tracks" pass). It read `d.span` (`{f1, f2, b1, b2}`) and `d.isredundant` on `flatTracks` items; `updateTagsLabels()` still sets both on every refresh (`ChronoControl.js`, "Find redundant Tracks"), so the data it needs is still computed. [read]
   - parts: `renderChrono_Parts`, one black outline rect (`.partsAvailable`) per observation with `hasParts(d.obs)`, at the interval start.
 
-_Proposed_: reimplement both (about 80 lines, the data is still there) on `ChronoIntervals` (or as two small layers like `renderChrono_spans`) in a dedicated step after the chrono view is a module (slice 8 step 8), each with a browser test; or remove the two checkboxes. Needs the maintainer's choice.
+**Decided** (maintainer, 2026-11-27): the two checkboxes are hidden for now and **may come back later**. They are commented out in `labelbee/blueprints/labelbee/templates/labelbee_page.html` (Settings, Chronogram); the flags, handlers and the data the lost code read are kept. To restore them, remove the comment marks and reimplement the drawing (about 80 lines on `ChronoIntervals`, or two small layers like `renderChrono_spans`). [read] The "Show on Chrono" button of the parts panel (`.buttonShowPartsOnChrono`) sets the same parts flag, so it does nothing either; it is still visible.
 
 - **Code:**
   - `labelbee/static/labelbee/js/ChronoControl.js`: `flag_showIndividualEvents`, `flag_showPartsOnChrono`, `renderActivities`
@@ -1774,6 +1774,8 @@ _Proposed_: delete `predictId` in a dead-code step.
 ## DEBT-843: Tags kept apart from the events are legacy
 
 Maintainer (2026-11-27): keeping Tags apart from the events ("Tags" and "Tracks") is legacy. The tag code must come to work on the events, with their tag fields: **do not delete the tag code**, it is the starting point of that redesign. The tag-fix logic is to be redesigned on the events' tag field (see DEBT-826).
+
+The whole separate Tags feature (its own store, loading, drawing and editing) is legacy. Its other controls stay visible.
 
 Hidden so far (commented out in `labelbee/blueprints/labelbee/templates/labelbee_page.html`, JS kept):
 

@@ -414,7 +414,7 @@
                       class="btn btn-xs btn-green-toggle" title="Toggle Auto Seek Event Mode">AutoSeek <span
                         class="glyphicon glyphicon-arrow-down small"></span><span
                         class="glyphicon glyphicon-arrow-up small"></span></button>
-                    <!-- LEGACY, hidden (DEBT-843): seek modes over the separate Tags
+                    <!-- LEGACY, hidden (DEBT-843): tag seek modes (they walk intervals built from the event tag fields)
                     <button onclick="chrono.nav.setSeekMode('tag')" type="button"
                       class="btn btn-xs btn-blue-toggle eventSeekMode eventSeekMode-tag" title="Tag mode">Tag</button>
                     <button onclick="chrono.nav.setSeekMode('freetag')" type="button"
@@ -1298,18 +1298,22 @@
                         <label><input type="checkbox" checked="true" id="showObsChrono"
                             onclick="chrono.display.onChanged()" />Show Events</label>
                       </div>
+                      <!-- HIDDEN for now, may come back (DEBT-840): the chronogram does not read its flag
                       <div class="checkbox">
                         <label><input type="checkbox" checked="false" class="button_showIndividualEvents"
                             onclick="chrono.display.toggleEvents(event)">Show Individual Events</label>
                       </div>
+                      -->
                       <div class="checkbox">
                         <label><input type="checkbox" checked="false" class="button_showSpans"
                             onclick="chrono.display.toggleSpans(event)">Show spans</label>
                       </div>
+                      <!-- HIDDEN for now, may come back (DEBT-840): the chronogram does not read its flag
                       <div class="checkbox">
                         <label><input type="checkbox" checked="false" class="button_showPartsOnChrono"
                             onclick="chrono.display.toggleParts(event)">Highlight events with parts</label>
                       </div>
+                      -->
                       <div class="checkbox">
                         <label><input type="checkbox" checked="true" id="showTagsChrono"
                             onclick="chrono.display.onChanged()" />Show Tags</label>
