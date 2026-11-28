@@ -72,6 +72,7 @@ export class Chronogram {
       showObsChrono: true,
       showTagsChrono: true,
       showDanglingTracks: true,
+      hide_non_dangling: true,       // dangling marks only for the intervals that start or end inside the ROI
     }
     config.idMap = {                 // mapping of the track ids to the rows of the chronogram
       idAxisMapMode: 'id',

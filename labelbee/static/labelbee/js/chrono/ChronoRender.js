@@ -602,8 +602,6 @@ function renderChrono_danglingTracks(onlyScaling) {
     return;
   }
 
-  if (chrono.config.chronoDisplay.hide_non_dangling == null) chrono.config.chronoDisplay.hide_non_dangling = true
-
   const danglingStartIntervals = chrono.config.chronoDisplay.hide_non_dangling? chronoState.allIntervals.filter(d=>d.startInsideROI) : chronoState.allIntervals
   const danglingEndIntervals = chrono.config.chronoDisplay.hide_non_dangling? chronoState.allIntervals.filter(d=>d.endInsideROI) : chronoState.allIntervals
 
