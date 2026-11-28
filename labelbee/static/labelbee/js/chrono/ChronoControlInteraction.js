@@ -189,6 +189,9 @@ function funLessThanIdFrame(id, frame) {
     );
   };
 }
+function hasTag(event) {
+  return Boolean(event.obs.tag);
+}
 function funEqualId(id) {
   return function (element) {
     return element.id == id;
@@ -231,13 +234,14 @@ export function gotoNextEvent(from) {
   console.log("gotoNextEvent from frame=", frame, "id=", id);
 
   if (chrono.config.seek.eventSeekMode == "tag") {
-    let interval = findNextTagEvent(frame, id);
+    // Every observation with a tag, consecutive frames included (`tagIntervals` merges those)
+    let obs = findNextObsEvent(frame, id, hasTag);
 
-    if (!interval) {
+    if (!obs) {
       console.log("Did not find next Tag");
       return;
     }
-    gotoFrameId(interval.begin, interval.id);
+    gotoFrameId(obs.frame, obs.id);
   } else if (chrono.config.seek.eventSeekMode == "freetag") {
     let interval = findNextFreeTagEvent(frame, id);
 
@@ -274,13 +278,14 @@ export function gotoPreviousEvent(from) {
   console.log("gotoPreviousEvent from frame=", frame, "id=", id);
 
   if (chrono.config.seek.eventSeekMode == "tag") {
-    let interval = findPreviousTagEvent(frame, id);
+    // Every observation with a tag, consecutive frames included (`tagIntervals` merges those)
+    let obs = findPreviousObsEvent(frame, id, hasTag);
 
-    if (!interval) {
+    if (!obs) {
       console.log("Did not find previous Tag");
       return;
     }
-    gotoFrameId(interval.begin, interval.id);
+    gotoFrameId(obs.frame, obs.id);
   } else if (chrono.config.seek.eventSeekMode == "freetag") {
     let interval = findPreviousFreeTagEvent(frame, id);
 
@@ -308,21 +313,6 @@ export function gotoPreviousEvent(from) {
   } 
 }
 
-function findNextTagEvent(frame, id) {
-  let tagList = [];
-  if (chrono.config.seek.flag_autoEventMode) {
-    tagList = chronoState.tagIntervals;
-  } else {
-    tagList = chronoState.tagIntervals.filter(funEqualId(id));
-  }
-  if (!tagList) return undefined;
-
-  let tag = tagList
-    .sort(compareIncreasingIdBegin)
-    .find(funGreaterThanIdBegin(id, frame));
-  //console.log(tag)
-  return tag;
-}
 function findNextFreeTagEvent(frame, id) {
   let tagList = [];
   if (chrono.config.seek.flag_autoEventMode) {
@@ -338,7 +328,7 @@ function findNextFreeTagEvent(frame, id) {
   //console.log(tag)
   return tag;
 }
-function findNextObsEvent(frame, id) {
+function findNextObsEvent(frame, id, accept = () => true) {
   let obsList = [];
   if (chrono.config.seek.flag_autoEventMode) {
     if (chrono.config.filter.flag_hideInvalid) {
@@ -356,6 +346,7 @@ function findNextObsEvent(frame, id) {
   if (!obsList) return undefined;
   let obs = obsList
     .sort(compareIncreasingIdFrame)
+    .filter(accept)
     .find(funGreaterThanIdFrame(id, frame));
   //console.log(obs)
   return obs;
@@ -374,21 +365,6 @@ function findNextEventFrame(frame) {
   //console.log(obs)
   return obs?.frame;
 }
-function findPreviousTagEvent(frame, id) {
-  let tagList = [];
-  if (chrono.config.seek.flag_autoEventMode) {
-    tagList = chronoState.tagIntervals;
-  } else {
-    tagList = chronoState.tagIntervals.filter(funEqualId(id));
-  }
-  if (!tagList) return undefined;
-
-  let tag = tagList
-    .sort(compareDecreasingIdBegin)
-    .find(funLessThanIdBegin(id, frame));
-  //console.log(tag)
-  return tag;
-}
 function findPreviousFreeTagEvent(frame, id) {
   let tagList = [];
   if (chrono.config.seek.flag_autoEventMode) {
@@ -404,7 +380,7 @@ function findPreviousFreeTagEvent(frame, id) {
   //console.log(tag)
   return tag;
 }
-function findPreviousObsEvent(frame, id) {
+function findPreviousObsEvent(frame, id, accept = () => true) {
   let obsList = [];
   if (chrono.config.seek.flag_autoEventMode) {
     if (chrono.config.filter.flag_hideInvalid) {
@@ -422,6 +398,7 @@ function findPreviousObsEvent(frame, id) {
   if (!obsList) return undefined;
   let obs = obsList
     .sort(compareDecreasingIdFrame)
+    .filter(accept)
     .find(funLessThanIdFrame(id, frame));
   //console.log(obs)
   return obs;

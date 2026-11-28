@@ -525,6 +525,8 @@ _Resolved in slice 8 step 7b: the file was deleted, see DEBT-840._
 
 **Not fixed** (maintainer, 2026-11-27). Correction: both modes walk intervals built from the tags stored on the events (`chronoState.tagMode` is `'Tracks'`), not from the separate Tags. "Tag" is shown (a browser test steps through such tags, `test_a20`); "UnlabeledTag" stays hidden (DEBT-843).
 
+Correction (2026-11-28): `test_a20` did not show that "Tag" worked, because it only tagged non-consecutive frames. "Tag" no longer uses the intervals (DEBT-846).
+
 [inferred, unranked] In `'Tracks'` mode every tag comes from an event, which `updateTagsLabels` would mark as labeled, so a fixed "UnlabeledTag" might find nothing. Not verified.
 
 ## DEBT-312: Dead interaction code
@@ -1822,3 +1824,16 @@ Found while giving the dev webapp one ([ADR 0020](../design/0020-dev-webapp-data
 | Listings use the folder `DATA_DIR`, downloads use `static/data`: two settings that can point to different places | `labelbee/blueprints/api/resources/rawdata.py:13`, `:44`; `labelbee/blueprints/download/download.py:11` |
 
 - **Links:** ADR 0020
+
+## DEBT-846: "Tag" Next/Previous skipped tagged observations
+
+_Resolved 2026-11-28 (maintainer: "Tag should jump to the next obs with a tag")._
+
+[ran] The "Tag" buttons searched `tagIntervals`, where the tags of one ID on consecutive frames are one block, and jumped to the first frame of a block: from inside a run, Next left the run and Previous returned to its start. The intervals were also filtered by the tag filters (Hamming, DM min, region, "No blue", custom code, minimum length) and keyed by `tag.id` and `tag.frame`, not by the observation.
+
+Now "Tag" is the "Event" search limited to observations that carry a tag. It follows the same rules as "Event": ID filters, hide invalid, AutoSeek (off: the selected ID only; on: ID rows in turn). **The tag filters no longer apply to this search**; they still apply to what the video and the chronogram draw. "UnlabeledTag" (hidden) still walks the intervals.
+
+- **Code:**
+  - `chrono/ChronoControlInteraction.js`: `gotoNextEvent`, `gotoPreviousEvent`, `findNextObsEvent`, `findPreviousObsEvent`, `hasTag`
+- **Tests:** `test_a20`
+- **Links:** DEBT-311, DEBT-313

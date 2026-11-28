@@ -413,28 +413,46 @@ def test_a19_a_missing_angle_is_drawn_as_0_and_not_written(ui, sample_dir):
 
 
 def test_a20_tag_seek_mode_walks_the_tags_stored_on_events(ui, sample_dir):
+    """Next/Previous in Tag mode stop on every observation that carries a tag, consecutive frames included."""
     data = json.loads((sample_dir / "events_v2.json").read_text())
-    tagged = []
-    for frame, observations in data["data"].items():
-        for obs in observations:
-            if obs["id"] == "1":
-                x, y = obs["cx"], obs["cy"]
-                obs["tag"] = {"id": 1, "frame": int(frame), "c": [x, y], "hamming": 0, "dm": 50,
-                              "p": [[x - 10, y - 10], [x + 10, y - 10], [x + 10, y + 10], [x - 10, y + 10]]}
-                tagged.append(int(frame))
-    tagged.sort()
-    assert len(tagged) >= 3 and all(b - a > 1 for a, b in zip(tagged, tagged[1:])), tagged  # one interval each
+    template = next(o for o in data["data"]["5"] if o["id"] == "1")
+
+    def tagged_obs(obs, frame, number):
+        x, y = obs["cx"], obs["cy"]
+        obs["tag"] = {"id": number, "frame": frame, "c": [x, y], "hamming": 0, "dm": 50,
+                      "p": [[x - 10, y - 10], [x + 10, y - 10], [x + 10, y + 10], [x - 10, y + 10]]}
+
+    for frame in (6, 7):
+        data["data"].setdefault(str(frame), []).append(dict(template))
+    for frame in (5, 6, 7, 15):  # ID 1 keeps untagged observations at 0, 10, 20...
+        tagged_obs(next(o for o in data["data"][str(frame)] if o["id"] == "1"), frame, 1)
+    tagged_obs(next(o for o in data["data"]["10"] if o["id"] == "2"), 10, 2)
     ui.open(hash="#video_id=1")
     ui.load_events(ui.write("tagged.json", data))
     ui.wait_tracks()
     ui.open_panel("Annotations")
-    ui.goto_frame(tagged[0])
-    ui.js(f"() => {{ selection.select({tagged[0]}, '1'); refresh.selection() }}")
+    ui.goto_frame(5)
+    ui.js("() => { selection.select(5, '1'); refresh.selection() }")
     ui.settle()
     assert ui.page.locator(".eventSeekMode-freetag").count() == 0
     ui.page.locator(".eventSeekMode-tag").dispatch_event("click")
     assert ui.js("() => chrono.config.seek.eventSeekMode") == "tag"
-    for button, frame in [("gotoNextEvent", tagged[1]), ("gotoNextEvent", tagged[2]), ("gotoPreviousEvent", tagged[1])]:
+
+    def press(button, frame, obs_id):
         ui.page.locator(f"button[onclick='chrono.nav.{button}()']").first.dispatch_event("click")
-        ui.page.wait_for_function(f"() => videoControl.getCurrentFrame() === {frame}")
+        ui.page.wait_for_function(f"() => videoControl.getCurrentFrame() === {frame}", timeout=5000)
         ui.settle()
+        assert str(ui.selected_id()) == obs_id
+
+    if ui.js("() => chrono.config.seek.flag_autoEventMode"):
+        ui.js("() => chrono.nav.toggleAutoEvent()")
+    for frame in (6, 7, 15):
+        press("gotoNextEvent", frame, "1")
+    for frame in (7, 6, 5):
+        press("gotoPreviousEvent", frame, "1")
+    press("gotoLastEvent", 15, "1")
+    press("gotoFirstEvent", 5, "1")
+    ui.js("() => chrono.nav.toggleAutoEvent()")  # AutoSeek: after the last tag of one ID, the next ID
+    press("gotoLastEvent", 10, "2")
+    press("gotoPreviousEvent", 15, "1")
+    press("gotoNextEvent", 10, "2")
