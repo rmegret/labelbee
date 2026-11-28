@@ -11,7 +11,8 @@ import { has as hasLabel } from "../annotation/Labels.js";
 import * as Labels from "../annotation/Labels.js";
 import { getCurrentTag } from "../SelectionControl.js";
 import { newRectForCurrentTag } from "../overlay/Mouse.js";
-import { rotatedRectGeometry, tagAngle } from "../overlay/Drawing.js";
+import { tagAngle } from "../overlay/Drawing.js";
+import { selectedAnnotation } from "../overlay/SelectedAnnotation.js";
 import { storeUnit } from "../commands/EditActions.js";
 import { updateChronoSelection } from "../chrono/ChronoRender.js";
 import * as EventTree from "./EventTree.js";
@@ -335,7 +336,8 @@ function LabelListDialog() {
 }
 
 export function updateSelectID() {
-  $("#selectID").val(selection.getId());
+  const id = selection.getId();
+  $("#selectID").val(id == null ? "" : id);
 }
 export function onSelectIDChanged() {
   let id = $("#selectID").val().trim();
@@ -347,7 +349,7 @@ function updateFormButtons() {
   if (selection.getId() == null) {
     $("#newRectForCurrentTag").addClass("disabled");
     $("#newRectForCurrentTag").removeClass("active");
-  } else if (overlay.getActiveRectID() == null) {
+  } else if (selectedAnnotation() === null) {
     $("#newRectForCurrentTag").removeClass("disabled");
     $("#newRectForCurrentTag").removeClass("active");
   } else {
@@ -401,21 +403,22 @@ export function updateEventTree(obs) {
  * which also puts it on `window` for the inline handlers).
  * Not `form`: in an inline handler that name is the `.form` of the element. */
 export const labelForm = {             // the form of the selected annotation, as the data layer and the inline handlers reach it
-  update: (activeObject) => updateForm(activeObject),
+  update: () => updateForm(),
   onSelectID: onSelectIDChanged, onLabelToggled,
   updateStatistics: updateAnnotationStatistics,
   resetAngle: onClickResetAngle, angleFromTag: onClickAngleFromTag,
 };
 
-/* CAUTION: use updateForm(null) for empty form */
-export function updateForm(activeObject) {
+/* Shows the selected annotation, or the empty form */
+export function updateForm() {
+  const annotation = selectedAnnotation();
   if (logging.form) {
-    console.log("updateForm: activeObject=", activeObject);
+    console.log("updateForm: annotation=", annotation);
   }
 
   $("#newid").val("");
-  if (activeObject === null) {
-    $("#I").val("-");
+  if (annotation === null) {
+    $("#I").val("");
     $("#newid").val("");
 
     $("#X").html("X: -");
@@ -434,28 +437,20 @@ export function updateForm(activeObject) {
 
     updateEventTree(null);
   } else {
-    $("#I").val(activeObject.id);
+    $("#I").val(annotation.id);
 
-    let w = activeObject.width;
-    let h = activeObject.height;
-    // activeObject.left/top are the center of the rectangle (originX/Y = "center"): use the unrotated box
-    let vr = overlay.canvasToVideoRect(rotatedRectGeometry(activeObject).unrotated);
+    // x, y: the unrotated box (the rotation is around its center)
+    let g = annotation.geometry;
+    let x = Number(g.x), y = Number(g.y), w = Number(g.width), h = Number(g.height);
 
-    $("#X").html("X: " + vr.left.toFixed(0));
-    $("#Y").html("Y: " + vr.top.toFixed(0));
-    $("#W").html("Width: " + vr.width.toFixed(0));
-    $("#H").html("Height: " + vr.height.toFixed(0));
-    $("#CX").html("Center X: " + (vr.left + vr.width / 2).toFixed(0));
-    $("#CY").html("Center Y: " + (vr.top + vr.height / 2).toFixed(0));
+    $("#X").html("X: " + x.toFixed(0));
+    $("#Y").html("Y: " + y.toFixed(0));
+    $("#W").html("Width: " + w.toFixed(0));
+    $("#H").html("Height: " + h.toFixed(0));
+    $("#CX").html("Center X: " + (x + w / 2).toFixed(0));
+    $("#CY").html("Center Y: " + (y + h / 2).toFixed(0));
 
-    let obs = activeObject.obs;
-    if (typeof obs == "undefined") {
-      console.log(
-        "ERROR: updateForm called for activeObject with non existing observation. activeObject=",
-        activeObject
-      );
-      return;
-    }
+    let obs = annotation.obs;
 
     updateEventTree(obs);
 
@@ -474,18 +469,18 @@ export function updateForm(activeObject) {
 
 /**
  * VIEW: the panels that show the selection (delete button, form, chronogram, ID field, new-rect button, zoom). It reads
- * `selection` and fabric's active rectangle and changes neither. `activateSelection` and `hardRefresh` run it.
+ * `selection` and the selected annotation and changes neither. `activateSelection` and `hardRefresh` run it.
  */
 export function updateSelectionPanels() {
   updateDeleteButton();
-  updateForm(overlay.getActiveRect());
+  updateForm();
   updateChronoSelection();
-  if (selection.getId() != null) updateSelectID(); // the field keeps its text after an explicit deselect
+  updateSelectID();
   updateFormButtons();
   if (typeof zoomOverlay !== "undefined") zoomOverlay.refreshFromSelection(); // not created before initZoomView
 }
 export function updateDeleteButton() {
-  if (overlay.getActiveRect() === null) {
+  if (selection.getKey() === null) { // `deleteSelected` deletes that key
     $("#deleteButton").addClass("disabled");
   } else {
     $("#deleteButton").removeClass("disabled");
@@ -521,10 +516,10 @@ function labelToggle(thelabel, isOn) {
   // Toggle if isOn undefined
 
   if (logging.guiEvents) console.log("onLabelToggled: event=", event);
-  var activeObject = overlay.getActiveRect();
+  var activeObject = selectedAnnotation();
   if (activeObject == null) {
     newRectForCurrentTag();
-    activeObject = overlay.getActiveRect();
+    activeObject = selectedAnnotation();
   }
   if (activeObject == null) {
     console.log("onLabelToggled: aborted, could not get an activeObject");
@@ -559,7 +554,7 @@ function labelToggle(thelabel, isOn) {
 // If labels changed from pressing return ?
 function onActivityChanged(event) {
   if (logging.guiEvents) console.log("onActivityChanged: event=", event);
-  var activeObject = overlay.getActiveRect();
+  var activeObject = selectedAnnotation();
   if (activeObject !== null) {
     // the notes unit has its own editor (ADR 0008 step 5)
     storeUnit(activeObject, { notes: $("#notes").val() });
@@ -570,7 +565,7 @@ function onActivityChanged(event) {
 function onLabelsChanged() {
   let labels = $("#labels").val();
   if (logging.guiEvents) console.log("onLabelsChanged: labels=", labels);
-  var activeObject = overlay.getActiveRect();
+  var activeObject = selectedAnnotation();
   if (activeObject !== null) {
     storeUnit(activeObject, { labels: Labels.clean(labels) });
     refresh.update();
@@ -584,7 +579,7 @@ function onLabelsChanged() {
 export function onClickResetAngle() {
   console.log("onClickResetAngle");
 
-  var activeObject = overlay.getActiveRect();
+  var activeObject = selectedAnnotation();
   if (activeObject == null) {
     console.log("onClickResetAngle: aborted, could not get an activeObject");
     return;
@@ -596,7 +591,7 @@ export function onClickResetAngle() {
 export function onClickAngleFromTag() {
   console.log("onClickAngleFromTag");
 
-  var activeObject = overlay.getActiveRect();
+  var activeObject = selectedAnnotation();
   if (activeObject == null) {
     console.log("onClickAngleFromTag: could not get an activeObject. abort.");
     return;

@@ -1704,9 +1704,11 @@ Replacement: the displays (zoom, chronogram) derive the rotated tag from `obs.fi
   - `SelectionControl.js`: `updateSelectionPanels`, `updateSelectID`, `onSelectIDChanged`
 - **Links:** ADR 0009
 
-**Decided** (maintainer, 2026-11-27): a deselect empties the field; with an ID selected and no box on the frame the field shows the ID and currID is empty (table in ADR 0019, step Ez2). Not implemented yet.
+**Decided** (maintainer, 2026-11-27): a deselect empties the field; with an ID selected and no box on the frame the field shows the ID and currID is empty (table in ADR 0019, step Ez2). Implemented by that step.
 
 **Correction** [ran]: the first paragraph is wrong for the default click mode. A click on the background drops only the box highlight; the selection is kept (the ID is kept because the ID is still selected, and the box is highlighted again after a frame change and back). Delete stays disabled even after a click on the same box. Whether such a click is a deselect: [Q57](../QUESTIONS.md#q57).
+
+**Fixed** (ADR 0019 Ez2, [Q57](../QUESTIONS.md#q57)): a plain click on the background deselects, both ID fields empty and Delete is disabled. The description above is the state before it.
 
 ## DEBT-836: Pan and zoom rebuild every rectangle on every mouse event (fixed: drag, wheel; `canvasTransformReset` and `Center` still rebuild)
 

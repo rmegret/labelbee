@@ -9,7 +9,7 @@ import { tagAngle } from "./Drawing.js"
 import { getObsHandle } from "../annotation/Model.js"
 import { deselectBee, getCurrentTag, selectBeeByIDandFrame } from "../SelectionControl.js"
 import { storeUnit, submitDraft } from "../commands/EditActions.js"
-import { updateDeleteButton, updateForm } from "../form/Form.js"
+import { updateForm } from "../form/Form.js"
 import { getVideoInfo } from "../video/VideoInfo.js"
 import { logging } from "../core/Notifier.js"
 import { refresh } from "../annotation/RefreshBridge.js"
@@ -53,13 +53,8 @@ function newRectForTag(tag) {
 // LEGACY, obsolete (ADR 0009, refactor/design/0009-refresh-triggers.md 1e): creates a rect by hand and refreshes
 // on its own. To be replaced by a plain events.create with default values.
 export function newRectForCurrentTag() {
-  if ($("#newRectForCurrentTag").hasClass("disabled")) {
-    return;
-  }
-  let id = selection.getId();
-  if (id == null) {
-    printMessage("No current tag selected", "red");
-    return;
+  if (selection.getId() == null || selection.getKey() !== null) {
+    return; // nothing to annotate, or already annotated on this frame
   }
   let tag = getCurrentTag();
   if (tag == null) {
@@ -67,11 +62,6 @@ export function newRectForCurrentTag() {
       "Current tag not visible in this frame. Try Next or Prev event",
       "red"
     );
-    return;
-  }
-  let r = overlay.getActiveRect();
-  if (r != null) {
-    printMessage("Current tag already annotated", "red");
     return;
   }
   var rect = newRectForTag(tag);
@@ -287,7 +277,7 @@ function onMouseDown_interactiveRect(option) {
     //canvas1.setActiveObject(rect); // WORKAROUND: activate again to avoid filled display bug
     overlay.canvas1.renderAll(); // Refresh rectangles drawing
 
-    updateForm(rect);
+    updateForm();
   };
   var onMouseUp_interactiveRect = function (e) {
     if (logging.mouseEvents) console.log("onMouseUp_interactiveRect: e=", e);
@@ -444,6 +434,7 @@ function onMouseDown_panning(option) {
     if (logging.mouseEvents) console.log("onMouseUp_panning: e=", e);
     overlay.canvas1.off("mouse:move", onMouseMove_panning);
     overlay.canvas1.off("mouse:up", onMouseUp_panning);
+    refresh.selection(); // a pan keeps the selection: fabric dropped its box on the press
   };
 
   overlay.canvas1.on("mouse:up", onMouseUp_panning);
@@ -535,7 +526,9 @@ export function onMouseDown(option) {
       onMouseDown_selectMultiframe(option)
       //$('.overlayOpts-clickModeSelectMultiframe').effect({'effect':"highlight","duration":500,"color":"#ffff00"})
     } else {
-      // Do nothing, just deselected
+      // A plain click on the background is a deselect (fabric already dropped the box)
+      deselectBee();
+      refresh.selection();
     }
   }
 }
@@ -686,7 +679,6 @@ export function onObjectDeselected(option) {
       overlay.lastActiveRect = null;
       videoControl.refresh();
     }
-    updateDeleteButton();
   }
 }
 
@@ -705,7 +697,7 @@ export function onObjectMoving(option) {
   //canvas1.renderAll(); // Refresh rectangles drawing
   overlay.refreshOverlay();
 
-  updateForm(activeObject);
+  updateForm();
   //automatic_sub();
 
   $(overlay).trigger("object:moving");

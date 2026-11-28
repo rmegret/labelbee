@@ -67,6 +67,7 @@ import * as VideoSettings from './layout/VideoSettings.js';
 import * as BeeRect from './overlay/BeeRect.js';
 import * as Drawing from './overlay/Drawing.js';
 import * as Mouse from './overlay/Mouse.js';
+import * as SelectedAnnotation from './overlay/SelectedAnnotation.js';
 import * as Overlay from './overlay/Overlay.js';
 import * as OverlayOptions from './overlay/OverlayOptions.js';
 import * as TimelinePicker from './overlay/TimelinePicker.js';
@@ -88,6 +89,6 @@ export const DEBUG_MODULES = Object.freeze({
   SaveToServer, Alerts, HashState, Notifier, RefreshInstrumentBridge, StatusWidget, Utils, EventsCSVManualFilePicker,
   FilePickerFromServerDialog, FromServerDialog, LabelListFromServerDialog, EventsNotes, EventTree, Form, VisitControl,
   Csrf, LocalFile, ServerIO, labelBee, ChronoLayout, FitControls, NavMenu, PanelRows, ShowHide, SplitLayout, TouchResize,
-  VideoSettings, BeeRect, Drawing, Mouse, Overlay, OverlayOptions, TimelinePicker, Transform, SelectionControl, Login,
+  VideoSettings, BeeRect, Drawing, Mouse, SelectedAnnotation, Overlay, OverlayOptions, TimelinePicker, Transform, SelectionControl, Login,
   HoverControl, VideoCache, VideoControl, VideoInfo, VideoList, ZoomView,
 });

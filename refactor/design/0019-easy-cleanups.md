@@ -1,7 +1,7 @@
 # ADR 0019: easy cleanups, views follow state
 
 Status: accepted (maintainer, 2026-11-27: [Q56](../QUESTIONS.md#q56) and the follow-up answers below).
-Implemented except Ez2, which waits for [Q57](../QUESTIONS.md#q57) ([below](#ez2-state)).
+Implemented. Ez2 came last, after the answer to [Q57](../QUESTIONS.md#q57) ([below](#ez2-state)).
 
 ## Context
 Maintainer (2026-11-27): the events notes should have their state in the store, so that nothing refreshes that view directly; the Delete
@@ -61,15 +61,17 @@ intervals (`chrono/ChronoData.js:361`); "Clean obsolete Events" deletes events b
 ## Tests
 Targeted tests per step, full golden and browser suites after the last. Autocommit when only the expected changes appear.
 
-## <a id='ez2-state'></a>Ez2: written, not committed
+## <a id='ez2-state'></a>Ez2: outcome
 | Item | Content |
 |---|---|
-| Cause [ran] | In the default click mode, a click on the background only drops the box highlight (`overlay/Mouse.js`, "Do nothing, just deselected"): the selection is kept. With every widget reading the selection, the form would show, and Delete would delete, a box that is not highlighted |
-| Open choice | [Q57](../QUESTIONS.md#q57) |
-| Patch | `refactor/scratch/ez2-selected-annotation.patch` (untracked, in the worktree only). It follows the proposal of Q57. It applies to commit `def40407`; Ez3-Ez7 changed three of its files, so it has to be ported |
-| Tested at `def40407` [ran] | 95 targeted browser tests, golden 319/319. Refresh log: load, frame, bulk delete and CSV load gain one `updateSelectID`; create, delete and swap lose repeated `updateDeleteButton` |
+| Cause of the wait [ran] | In the default click mode, a click on the background only dropped the box highlight and kept the selection. With every widget reading the selection, the form would show, and Delete would delete, a box that was not highlighted |
+| Decided ([Q57](../QUESTIONS.md#q57), choice a) | A plain click on the background deselects. After an Alt-drag pan the selected box is highlighted again |
+| Where | `overlay/SelectedAnnotation.js` (`selectedAnnotation()`), read by the form, the selection buttons and the zoom view |
+| Refresh log [ran] | Load, frame, bulk delete and CSV load gain one `updateSelectID`; create, delete and swap lose repeated `updateDeleteButton` |
 | Differences | Boxes drawn as dots: form and zoom show the stored size and angle. The zoom box corners come from the video geometry (about 1 px). Delete is off during a Ctrl-drag |
-| Existing bug it fixes [ran] | After a background click, a click on the same box leaves Delete disabled |
+| Existing bug fixed [ran] | After a background click, a click on the same box left Delete disabled |
+| Not in this step | Swap, span editing, the timeline picker, visit control and key handlers still read the active box |
+| Tests | `test_a13`, `test_a14` |
 
 ## Limits
 The list comes from a search for writes and reads of the page, direct redraws and callers, not from a full reading of every file.

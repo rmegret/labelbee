@@ -82,13 +82,13 @@ Hypothesis: "rebuild" (video, data, derived data) and "redraw" (navigation, disp
 | ID | Sev | Finding | Evidence |
 |---|---|---|---|
 | Rfr2 | H | A sink rewrites a dataset value: `updateChrono` calls `updateTagIntervals()`, which drops the labels, the virtual intervals and the hide-invalid filter that `updateChronoData` just applied. Every full refresh runs it (through `drawChrono`, `axes:changed`), as does every zoom. Confirms [DEBT-311](../intent/debt.md), pending [OQ-303](../QUESTIONS.md#oq-303): after a refresh `labeled` is undefined; right after the data pass it is true. Readers: next/previous free tag (`chrono/ChronoControlInteraction.js:329`) | [ran] trace, last section; [read] `chrono/ChronoRender.js:429` |
-| Rfr3 | M | Other writes by a drawing step: the row height derived while drawing, stored in config (`chrono/ChronoRender.js:59`); the zoom refresh may start auto-labelling (`zoom/ZoomView.js:406`). The frame handler also writes the selection model (`video/VideoControl.js:527`): in the graph that is `cur` | [read] |
+| Rfr3 | M | Other writes by a drawing step: the row height derived while drawing, stored in config (`chrono/ChronoRender.js:59`); the zoom refresh may start auto-labelling (`zoom/ZoomView.js:407`). The frame handler also writes the selection model (`video/VideoControl.js:527`): in the graph that is `cur` | [read] |
 
 ### Edges the code adds or hides
 
 | ID | Sev | Finding | Evidence |
 |---|---|---|---|
-| Rfr4 | M | Sink to sink: form, selection buttons and zoom read the active rectangle from the overlay, so the overlay must be drawn first. In the graph they read `cur` (the observation, or the draft during a drag) | [read] `form/Form.js:481`, `zoom/ZoomView.js:383` |
+| Rfr4 | M | Sink to sink, only during a draw or a drag: form, selection buttons and zoom read the selected annotation, which then takes the box and its live geometry from the overlay (else the stored observation of the selection key). In the graph that is `cur` | [read] `overlay/SelectedAnnotation.js:15` |
 | Rfr5 | M | A shared value owned by one view: the overlay draws tag tracks from `chronoState.ttags`, which only the chronogram refresh computes, so the chronogram data pass must precede the overlay | [read] `overlay/Drawing.js:648` |
 | Rfr6 | | A sink inside a sink: drawing the tags also writes the tag details text, which is not rewritten on a frame without tags | [read] `overlay/Drawing.js:592` |
 
@@ -109,7 +109,7 @@ Hypothesis: "rebuild" (video, data, derived data) and "redraw" (navigation, disp
 | ID | Sev | Finding | Evidence |
 |---|---|---|---|
 | Rfr7 | M | The repeats have two causes: a draw that starts another draw (setting the y domain fires `axes:changed`, which runs `updateChrono`; a delayed layout runs it again); composed calls that overlap (`rebuild` redraws the zoom inside the overlay and again after; the frame handler and two events each draw the span, Evt15 of [11](11-events.md)) | [ran] trace, [read] |
-| Rfr8 | M | Dirty sinks not redrawn: the legacy tag bulk edits (buttons hidden, [DEBT-843](../intent/debt.md)) redraw only the chronogram, not `o.bg`, `o.tagtxt`, `z.view` (`zoom/ZoomView.js:1993`) | [read], not run |
+| Rfr8 | M | Dirty sinks not redrawn: the legacy tag bulk edits (buttons hidden, [DEBT-843](../intent/debt.md)) redraw only the chronogram, not `o.bg`, `o.tagtxt`, `z.view` (`zoom/ZoomView.js:1994`) | [read], not run |
 
 ## Limits
 

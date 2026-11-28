@@ -109,13 +109,13 @@ export function getCurrentTag() {
 
 export function deleteSelected() {
   //Deletes selected rectangle(s)/observation when remove bee is pressed
-  var activeObject = overlay.getActiveRect();
-  var activeGroup = overlay.canvas1.getActiveGroup();
+  const key = selection.getKey();
 
-  if (activeObject) {
-    overlay.canvas1.remove(activeObject);
-    console.log("deleteObjects ", activeObject.id);
-    deleteEvent(videoControl.getCurrentFrame(), activeObject.id)
+  if (key) {
+    const box = overlay.getActiveRect();
+    if (box) overlay.canvas1.remove(box);
+    console.log("deleteObjects ", key.id);
+    deleteEvent(key.frame, key.id)
   }
 }
 

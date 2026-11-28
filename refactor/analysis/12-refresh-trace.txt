@@ -2,7 +2,7 @@
 
 ## T1 frame: seekFrame(3)
 
-VideoControl.onFrameChanged(VideoControl.refresh(OverlayControl.hardRefresh(updateDeleteButton,updateForm(updateEventTree),updateChronoSelection,updateFormButtons,OverlayControl.refreshOverlay)),updateTimeMark,updateTrackWindowSpanx2)
+VideoControl.onFrameChanged(VideoControl.refresh(OverlayControl.hardRefresh(updateDeleteButton,updateForm(updateEventTree),updateChronoSelection,updateSelectID,updateFormButtons,OverlayControl.refreshOverlay)),updateTimeMark,updateTrackWindowSpanx2)
 ran more than once: updateTrackWindowSpan x2
 
 ## T2 selection: refresh.selection() after selection.select

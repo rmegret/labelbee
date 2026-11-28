@@ -10,7 +10,8 @@ import { has as hasLabel } from "../annotation/Labels.js"
 import { deepcopy, getIdsInFocus } from "../annotation/Model.js"
 import { getCurrentTag } from "../SelectionControl.js"
 import { newRectForCurrentTag } from "../overlay/Mouse.js"
-import { rotatedRectGeometry, tagAngle } from "../overlay/Drawing.js"
+import { tagAngle } from "../overlay/Drawing.js"
+import { selectedAnnotation } from "../overlay/SelectedAnnotation.js"
 import { url_for } from "../core/Utils.js"
 import { storeUnit } from "../commands/EditActions.js"
 import { refreshChronogram } from "../chrono/ChronoRender.js"
@@ -380,7 +381,7 @@ ZoomOverlay.prototype.refreshFromSelection = function () {
  */
 ZoomOverlay.prototype.syncFromTracks = function (skipRefresh) {
   if (logging.zoomOverlay) console.log("ZoomOverlay.syncFromTracks");
-  var activeObject = overlay.getActiveRect(); // Object of video frame
+  var activeObject = selectedAnnotation();
 
   if (!activeObject) {
     if (logging.zoomOverlay)
@@ -413,7 +414,7 @@ ZoomOverlay.prototype.syncFromTracks = function (skipRefresh) {
  */
 ZoomOverlay.prototype.syncToTracks = function () {
   if (logging.zoomOverlay) console.log("ZoomOverlay.syncToTracks");
-  var activeObject = overlay.getActiveRect(); // Object of video frame
+  var activeObject = selectedAnnotation();
 
   if (!activeObject) {
     if (logging.zoomOverlay)
@@ -1740,10 +1741,10 @@ ZoomOverlay.prototype.onClickAlternateTag = function (id) {
   if (logging.guiEvents)
     console.log("ZoomOverlay.onClickAlternateTag(id): id=", event);
 
-  var activeObject = overlay.getActiveRect();
+  var activeObject = selectedAnnotation();
   if (activeObject == null) {
     newRectForCurrentTag();
-    activeObject = overlay.getActiveRect();
+    activeObject = selectedAnnotation();
   }
 
   if (activeObject !== null) {
@@ -1775,10 +1776,10 @@ const rotatep = (function () {
 ZoomOverlay.prototype.rotateTag = function (angle) {
   console.log("ZoomOverlay.rotateTag(" + angle + ")");
 
-  var activeObject = overlay.getActiveRect();
+  var activeObject = selectedAnnotation();
   if (activeObject == null) {
     newRectForCurrentTag();
-    activeObject = overlay.getActiveRect();
+    activeObject = selectedAnnotation();
   }
 
   if (activeObject == null) {
@@ -1852,7 +1853,7 @@ function getCoveredTags(obs) {
 // LEGACY (DEBT-826): copies obs.fix onto the tags of the tag store, outside the events (the audit does not see it);
 // must run before the refresh that shows the tags
 ZoomOverlay.prototype.spreadTagFix = function () {
-  var activeObject = overlay.getActiveRect();
+  var activeObject = selectedAnnotation();
   if (activeObject == null) {
     return;
   }
@@ -1889,7 +1890,7 @@ ZoomOverlay.prototype.spreadTagFix = function () {
 // LEGACY (DEBT-826): rewrites tag.id and tag.p in the tag store, outside the events
 ZoomOverlay.prototype.bakeTagFix = function (obs) {
   if (!obs) {
-    var activeObject = overlay.getActiveRect();
+    var activeObject = selectedAnnotation();
     if (activeObject == null) {
       return;
     }
@@ -2004,6 +2005,18 @@ ZoomOverlay.prototype.undoAllTagFixes = function () {
 
 // #MARK # REFRESH
 
+/** Center, angle (radians) and corners tl, tr, br, bl of a box `{x, y, width, height, angle}` in video coordinates */
+function boxInVideo(g) {
+  const center = { x: g.x + g.width / 2, y: g.y + g.height / 2 };
+  const angle = ((g.angle || 0) / 180) * Math.PI;
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => {
+    const dx = (sx * g.width) / 2, dy = (sy * g.height) / 2;
+    return { x: center.x + dx * cos - dy * sin, y: center.y + dx * sin + dy * cos };
+  });
+  return { center: center, angle: angle, corners: corners };
+}
+
 ZoomOverlay.prototype.refreshZoom = function () {
   if (!this.flagShowZoom || !$("#zoom").is(":visible")) {
     if (logging.zoomOverlay)
@@ -2021,13 +2034,12 @@ ZoomOverlay.prototype.refreshZoom = function () {
   let cy = 0;
   let tag = getCurrentTag();
   if (typeof tag === "undefined") {
-    let rect = overlay.getActiveRect();
-    if (rect != null) {
-      let geom = rotatedRectGeometry(rect);
-      let pt = overlay.canvasToVideoPoint(geom.center);
-      cx = pt.x;
-      cy = pt.y;
-      angle = (geom.angle / 180) * Math.PI;
+    let annotation = selectedAnnotation();
+    if (annotation != null) {
+      let box = boxInVideo(annotation.geometry);
+      cx = box.center.x;
+      cy = box.center.y;
+      angle = box.angle;
     } else {
       cx = this.centerFrame.x;
       cy = this.centerFrame.y;
@@ -2158,23 +2170,15 @@ ZoomOverlay.prototype.refreshZoom = function () {
   }
 
   if (this.flagShowBB) {
-    let rect = overlay.getActiveRect();
-    if (rect != null) {
-      let geom = rotatedRectGeometry(rect);
-      let pt = overlay.canvasToVideoPoint(geom.center);
-      cx = pt.x;
-      cy = pt.y;
-      angle = (geom.angle / 180) * Math.PI;
+    let annotation = selectedAnnotation();
+    if (annotation != null) {
+      let box = boxInVideo(annotation.geometry);
+      cx = box.center.x;
+      cy = box.center.y;
+      angle = box.angle;
 
-      // let tl = overlay.canvasToVideoPoint(geom.tl);
-      // let tr = overlay.canvasToVideoPoint(geom.tr);
-      // let br = overlay.canvasToVideoPoint(geom.br);
-      // let bl = overlay.canvasToVideoPoint(geom.bl);
-      // Overlay canvas coordinates to Zoom canvas coordinates
-      let tl = this.frame2canvas(overlay.canvasToVideoPoint(geom.tl));
-      let tr = this.frame2canvas(overlay.canvasToVideoPoint(geom.tr));
-      let br = this.frame2canvas(overlay.canvasToVideoPoint(geom.br));
-      let bl = this.frame2canvas(overlay.canvasToVideoPoint(geom.bl));
+      // Video coordinates to Zoom canvas coordinates
+      let [tl, tr, br, bl] = box.corners.map((pt) => this.frame2canvas(pt));
 
       zoom_ctx.setTransform(1, 0, 0, 1, 0, 0);
       //zoom_ctx.translate(+mw, +mh);
@@ -2202,8 +2206,7 @@ ZoomOverlay.prototype.refreshZoom = function () {
 };
 ZoomOverlay.prototype.exportZoomImage = function () {
   let dataurl = this.canvas.toDataURL("image/png")
-  let rect = overlay.getActiveRect()
-  let obs = rect?.obs
+  let obs = selectedAnnotation()?.obs
   let json = JSON.stringify(obs, undefined, 2)
   let labels = obs?.labels
   let frame = obs?.frame ?? ""

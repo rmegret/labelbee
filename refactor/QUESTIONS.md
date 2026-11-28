@@ -852,3 +852,4 @@ Choices: (a) the click deselects: form and ID fields empty, Delete disabled; (b)
 A pan (Alt-drag) drops the highlight in the same way; with (a) or (b) the selected box is highlighted again after the pan.
 _Significance_: Ez2 waits for this answer. With (a), the next frame no longer highlights the same bee after a background click.
 _Proposed_: (a), the behavior of the saved patch.
+**Answered** (maintainer, 2026-11-27): (a). After an Alt-drag pan the selected box is highlighted again. Implemented as Ez2.

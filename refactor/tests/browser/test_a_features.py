@@ -1,6 +1,8 @@
 """Items A10 to A12 of tests/CHECKLIST.md: zoom view, tags, parts and the notes box."""
 import json
 
+import pytest
+
 
 ZOOM_SIGNATURE = """() => { const c = document.getElementById('zoom'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
   let h = 0; for (let i = 0; i < d.length; i += 4 * 13) h = (h * 31 + d[i] + 7 * d[i + 1] + 13 * d[i + 2]) % 1000003;
@@ -213,6 +215,105 @@ def test_a12_notes_field_follows_a_load_and_an_erase(ui, sample_dir):
     ui.mod("commands/Load.js", "M.loadTracks([])")                          # what the erase button does once confirmed
     assert ui.page.input_value("#events-notes") == ""
     assert "refresh.notes" in ui.js("() => refreshLog.map(e => e.what)")
+
+
+
+PANELS = """() => ({box: overlay.getActiveRect() ? String(overlay.getActiveRect().id) : null, key: selection.getKey(),
+  delete_on: !$('#deleteButton').hasClass('disabled'), annotate_on: !$('#newRectForCurrentTag').hasClass('disabled'),
+  selectID: $('#selectID').val(), I: $('#I').val()})"""
+
+
+def _background_click(ui, key=None, move=0):
+    ui.settle()
+    r = ui.canvas_rect()
+    x, y = r["x"] + 0.1 * r["w"], r["y"] + 0.9 * r["h"]
+    if key:
+        ui.page.keyboard.down(key)
+    ui.page.mouse.move(x, y)
+    ui.page.mouse.down()
+    if move:
+        ui.page.mouse.move(x + move, y, steps=3)
+    ui.page.mouse.up()
+    if key:
+        ui.page.keyboard.up(key)
+    ui.settle(500)
+
+
+def test_a13_buttons_and_id_fields_follow_the_selected_annotation(ui, sample_dir):
+    """ADR 0019 Ez2: Delete and Annotate and the two ID fields after each way to select and deselect."""
+    ui.open()
+    ui.load_events(sample_dir / "events_v2.json")
+    ui.wait_tracks()
+    ui.open_panel("Annotations")
+    selected = {"box": "1", "key": {"frame": 0, "id": "1"}, "delete_on": True, "annotate_on": False, "selectID": "1", "I": "1"}
+    nothing = {"box": None, "key": None, "delete_on": False, "annotate_on": False, "selectID": "", "I": ""}
+    assert ui.js(PANELS) == nothing
+    ui.click_box("1")
+    ui.settle(300)
+    assert ui.js(PANELS) == selected
+    _background_click(ui)                                 # a plain click on the background deselects
+    assert ui.js(PANELS) == nothing
+    ui.click_box("1")                                     # the same box again: the buttons come back
+    ui.settle(300)
+    assert ui.js(PANELS) == selected
+    _background_click(ui, "Alt", move=15)                 # a pan keeps the selection and its box
+    assert ui.js(PANELS) == selected
+    ui.goto_frame(2)                                      # no box of that ID on the frame: the ID stays, currID empties
+    ui.settle(500)
+    assert ui.js(PANELS) == {"box": None, "key": None, "delete_on": False, "annotate_on": True, "selectID": "1", "I": ""}
+    ui.goto_frame(0)
+    ui.settle(500)
+    assert ui.js(PANELS) == selected
+    ui.js("$('#selectID').val('no-such-id').trigger('change')")      # the field is in a closed panel
+    ui.settle(500)
+    assert ui.js(PANELS) == {"box": None, "key": None, "delete_on": False, "annotate_on": True, "selectID": "no-such-id", "I": ""}
+    ui.js("$('#selectID').val('1').trigger('change')")      # the field is in a closed panel
+    ui.settle(500)
+    assert ui.js(PANELS) == selected
+    ui.page.click("#deleteButton")
+    ui.wait_js("!(events.toObject()['0'] || {})['1']")
+    ui.settle(500)
+    assert ui.js(PANELS) == {"box": None, "key": None, "delete_on": False, "annotate_on": True, "selectID": "1", "I": ""}
+
+
+def test_a14_form_and_delete_while_a_box_is_drawn_or_dragged(ui, sample_dir):
+    """ADR 0019 Ez2: the box being drawn or dragged is the selected annotation, with its live geometry; Delete needs a stored one."""
+    ui.open()
+    ui.load_events(sample_dir / "events_v2.json")
+    ui.wait_tracks()
+    ui.open_panel("Annotations")
+    width = "Number($('#W').text().split(': ')[1])"
+    r = ui.canvas_rect()
+    n = ui.n_observations()
+    ui.settle()
+    ui.page.keyboard.down("Control")
+    ui.page.mouse.move(r["x"] + 0.65 * r["w"], r["y"] + 0.65 * r["h"])
+    ui.page.mouse.down()
+    ui.page.mouse.move(r["x"] + 0.75 * r["w"], r["y"] + 0.75 * r["h"], steps=4)
+    ui.settle(300)
+    first = ui.js(width)
+    assert ui.js(PANELS)["delete_on"] is False and ui.js(PANELS)["I"] != ""
+    ui.page.keyboard.press("Delete")                      # nothing stored to delete
+    ui.page.mouse.move(r["x"] + 0.85 * r["w"], r["y"] + 0.85 * r["h"], steps=4)
+    ui.settle(300)
+    assert ui.js(width) > first                           # the form follows the draft
+    assert ui.n_observations() == n
+    ui.page.mouse.up()
+    ui.page.keyboard.up("Control")
+    ui.wait_js("(n) => Object.values(events.toObject()).reduce((a, f) => a + Object.keys(f || {}).length, 0) === n + 1", arg=n)
+    ui.settle(500)
+    assert ui.js(PANELS)["delete_on"] is True
+    obs = ui.tracks()["0"][str(ui.selected_id())]
+    assert ui.js(width) == pytest.approx(obs["width"], abs=1.0)
+    x_text = ui.js("$('#X').text()")
+    p = ui.box_center(str(ui.selected_id()))
+    ui.page.mouse.move(p["x"], p["y"])
+    ui.page.mouse.down()
+    ui.page.mouse.move(p["x"] + 30, p["y"], steps=5)
+    ui.settle(300)
+    assert ui.js("$('#X').text()") != x_text              # live while dragged
+    assert ui.tracks()["0"][str(ui.selected_id())]["x"] == obs["x"]
+    ui.page.mouse.up()
 
 
 def test_a15_a_region_change_redraws_once(ui, sample_dir):
