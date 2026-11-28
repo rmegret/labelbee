@@ -1,4 +1,6 @@
 """Items A10 to A12 of tests/CHECKLIST.md: zoom view, tags, parts and the notes box."""
+import json
+
 
 ZOOM_SIGNATURE = """() => { const c = document.getElementById('zoom'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
   let h = 0; for (let i = 0; i < d.length; i += 4 * 13) h = (h * 31 + d[i] + 7 * d[i + 1] + 13 * d[i + 2]) % 1000003;
@@ -290,3 +292,20 @@ def test_a18_start_time_and_real_fps_redraw_the_time_fields_and_axis(ui, sample_
         assert "updateChronoData" not in names, names
         assert read()[0] != before and read()[2].startswith("Video Time: "), (field, before, read())
     assert "2020-03-04T05:06:" in read()[0]
+
+
+def test_a19_a_missing_angle_is_drawn_as_0_and_not_written(ui, sample_dir):
+    data = json.loads((sample_dir / "events_v2.json").read_text())
+    for frame in data["data"].values():
+        for obs in frame:
+            del obs["angle"]
+    ui.open(hash="#video_id=1")
+    ui.load_events(ui.write("no_angle.json", data))
+    ui.wait_tracks()
+    ui.goto_frame(0)
+    ui.settle()
+    assert ui.js("() => overlay.canvas1.getObjects().filter(o => o.obs).map(o => o.angle)") == [0] * len(data["data"]["0"])
+    saved = ui.mod("annotation/AnnotationStore.js", "M.events.toObject()")
+    assert all("angle" not in o for frame in saved.values() for o in frame.values())
+    rows = ui.mods({"C": "codecs/AnnotationCodec.js", "S": "annotation/AnnotationStore.js"}, "C.tracksToBBoxes2(S.events.toObject())").strip().split("\n")
+    assert [r.split(",")[4] for r in rows[1:]] == ["0"] * (len(rows) - 1)

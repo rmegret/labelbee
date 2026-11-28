@@ -94,7 +94,7 @@ function updateRectFromObsGeometry(rect) {
     rect.setTop(cy)      // unrotated top
     rect.setWidth(canvasRect.width)
     rect.setHeight(canvasRect.height)
-    rect.setAngle(obs.angle)
+    rect.setAngle(obs.angle ?? 0)   // a missing angle is drawn as 0, the stored observation is not written
     rect.setCoords()
   } else {
     rect.setWidth(overlay.opts.ID_dotRadius * 2)
@@ -164,10 +164,6 @@ export function addRectFromObs(inputObs, draft) {
 
   // A stored observation is not copied: the rectangle holds the stored object, the store is the only holder (ADR 0008 P2)
   var obs = inputObs;
-  if (typeof obs.angle === "undefined") {
-    console.log("WARNING in addRectFromObs: obs.angle undefined, default to 0");
-    obs.angle = 0;
-  }
 
   var rect = new fabric.BeeRect({
     id: obs.ID,

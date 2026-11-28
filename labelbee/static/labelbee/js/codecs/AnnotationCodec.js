@@ -769,7 +769,7 @@ export function tracksToBBoxes(Tracks) {
         "," +
         Number(acts[0]) + // fanning
         "," +
-        Number(obs.angle) + // angle
+        Number(obs.angle ?? 0) + // angle
         "\n";
     }
   return csv;
@@ -793,7 +793,7 @@ export function tracksToBBoxes2(Tracks) {
         "," +
         (obs.y + obs.height / 2) +
         "," +
-        Number(obs.angle) + // angle
+        Number(obs.angle ?? 0) + // angle
         "," +
         obs.x +
         "," +
