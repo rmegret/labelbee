@@ -11,6 +11,7 @@ import { updateEventsNotes } from '../form/EventsNotes.js';
 
 export const refresh = new Refresh({
   notes: () => updateEventsNotes(),
+  timeBase: () => { chrono.refreshTimeAxis(); videoControl.updateTimeFields(); },
   regionControls: () => chrono.roi.updateControls(),
   chrono: () => chrono.refresh(),
   chronoHeight: () => chrono.adjustHeight(),

@@ -535,7 +535,8 @@ VideoControl.prototype.onFrameChanged = function (event) {
   $(this).trigger('frame:changed')
 }
 
-VideoControl.prototype.updateVideoControlForm = function () {
+// "Video Time" and "Real Time": they also change with the start time and the real FPS (hub step refresh.timeBase)
+VideoControl.prototype.updateTimeFields = function () {
   function toLocaleISOString(date) {
     // Polyfill to get local ISO instead of UTC http://stackoverflow.com/questions/14941615/how-to-convert-isostring-to-local-isostring-in-javascript
     function pad(n) {
@@ -558,6 +559,15 @@ VideoControl.prototype.updateVideoControlForm = function () {
     return day + "T" + time; //+o;
   }
 
+  $("#vidTime").html(
+    "Video Time: " + this.video2.toHMSm(this.getCurrentVideoTime())
+  );
+  $("#realTime").html(
+    "Real Time: " + toLocaleISOString(this.getCurrentRealDate())
+  );
+};
+
+VideoControl.prototype.updateVideoControlForm = function () {
   if (this.currentMode == 'preview') {
     $('#currentFrame').val('' + this.currentFrame)
     $('.currentFrameDiv').text('Frame: ' + this.currentFrame + ' [P]')
@@ -566,12 +576,7 @@ VideoControl.prototype.updateVideoControlForm = function () {
     //$('.currentFrameDiv').text('Frame: ' + this.currentFrame)
     $('.currentFrameDiv').html(`<a href="#video_id=${videoManager.currentVideoID}&frame=${this.currentFrame}" target="_blank">Frame: ${this.currentFrame}</a>`) // Add link to current frame in Labelbee
   }
-  $("#vidTime").html(
-    "Video Time: " + this.video2.toHMSm(this.getCurrentVideoTime())
-  );
-  $("#realTime").html(
-    "Real Time: " + toLocaleISOString(this.getCurrentRealDate())
-  );
+  this.updateTimeFields();
 
   printMessage("");
 };

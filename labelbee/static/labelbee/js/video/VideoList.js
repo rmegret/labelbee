@@ -16,7 +16,8 @@ import { statusWidget } from "../core/StatusWidget.js";
 import { getUserData } from "../session/Login.js";
 import { FilePickerFromServerDialog } from "../dialogs/FilePickerFromServerDialog.js";
 import { htmlCheckmark, url_for } from "../core/Utils.js";
-import { drawChrono, updateChronoXDomainFromVideo } from "../chrono/ChronoRender.js";
+import { updateChronoXDomainFromVideo } from "../chrono/ChronoRender.js";
+import { refresh } from "../annotation/RefreshBridge.js";
 import { saveCSVToFile, saveObjToJsonFile } from "../io/LocalFile.js";
 import { getTimestampNow } from "../commands/SaveToFile.js";
 import { getVideoInfo, setVideoInfoObject } from "./VideoInfo.js";
@@ -498,8 +499,7 @@ VideoManager.prototype.changeStartTime = function (event) {
   var d = new Date(event.target.value);
   getVideoInfo().starttime = d.toISOString();
 
-  updateChronoXDomainFromVideo();
-  drawChrono();
+  refresh.timeBase();
 };
 VideoManager.prototype.changeVideoFPS = function (event) {
   console.log("changeVideoFPS", event);
@@ -512,8 +512,7 @@ VideoManager.prototype.changeFPS = function (event) {
   console.log("changeFPS (real)", event);
 
   getVideoInfo().realfps = Number(event.target.value);
-  updateChronoXDomainFromVideo(); // Change the real timeline
-  drawChrono();
+  refresh.timeBase();
 };
 VideoManager.prototype.changeFrameOffset = function (event) {
   console.log("changeFrameOffset (real)", event);

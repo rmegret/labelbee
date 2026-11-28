@@ -271,3 +271,22 @@ def test_a17_chronogram_toggles_flip_the_stored_value(ui, sample_dir):
     # the track window buttons start from the stored range, not from the text of the field
     ui.js("() => { chrono.trackWindow.set(10); $('#trackWindow').val(999); chrono.trackWindow.scale(2) }")
     assert ui.js("() => [chrono.config.trackWindow.trackWindowRange, $('#trackWindow').val()]") == [20, "20"]
+
+
+def test_a18_start_time_and_real_fps_redraw_the_time_fields_and_axis(ui, sample_dir):
+    ui.open(hash="#video_id=1")
+    ui.load_events(sample_dir / "events_v2.json")
+    ui.wait_tracks()
+    ui.goto_frame(20)
+    ui.settle()
+    read = lambda: ui.js("() => [$('#realTime').text(), chrono.axes._starttime ?? null, $('#vidTime').text()]")
+    for field, value in [("#startTime", "2020-03-04T05:06:07"), ("#realfps", "2")]:
+        before = read()[0]
+        ui.js("() => { refreshLog.clear() }")
+        ui.js(f"() => {{ $('{field}').val('{value}')[0].onchange({{ target: $('{field}')[0] }}) }}")
+        ui.settle()
+        names = ui.js("() => refreshLog.map(e => e.what)")
+        assert "refresh.timeBase" in names and "updateChronoXDomainFromVideo" in names, names
+        assert "updateChronoData" not in names, names
+        assert read()[0] != before and read()[2].startswith("Video Time: "), (field, before, read())
+    assert "2020-03-04T05:06:" in read()[0]
