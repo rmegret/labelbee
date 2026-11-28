@@ -501,3 +501,26 @@ def test_a21_shortcuts_work_from_both_panes_of_the_two_column_layout(ui, sample_
     page.focus("#left-side")
     assert outline() == "solid"
     arrow_steps_one_frame()
+
+
+def test_a22_center_button_centers_the_chronogram_on_the_current_frame(ui, sample_dir):
+    ui.open(hash="#video_id=1")
+    ui.load_events(sample_dir / "events_v2.json")
+    ui.wait_tracks()
+    ui.goto_frame(30)
+    ui.settle()
+
+    def domain():
+        return ui.js("() => chrono.axes.xdomain()")
+
+    ui.js("() => { chrono.view.scale(4); chrono.view.shift(-0.75) }")
+    ui.settle()
+    before = domain()
+    width = before[1] - before[0]
+    assert abs(sum(before) / 2 - 30) > 1, before
+    ui.page.locator("input[onclick='chrono.view.center()']").dispatch_event("click")
+    ui.settle()
+    after = domain()
+    assert sum(after) / 2 == pytest.approx(30, abs=0.01)
+    assert after[1] - after[0] == pytest.approx(width)
+    assert ui.frame() == 30

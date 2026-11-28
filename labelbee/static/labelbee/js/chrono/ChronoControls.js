@@ -254,9 +254,13 @@ export function shiftTimeDomain(factor) {
   //         videoControl.seekFrame(f+shift);
   //     }
 }
+export function centerOnCurrentFrame() {  // same zoom, the current frame in the middle of the view
+  const [start, end] = chrono.axes.xdomain();
+  chrono.axes.xdomainShift(videoControl.getCurrentFrame() - (start + end) / 2);
+}
 
 export const chronoView = {            // chrono.view: zoom, pan and size of the chronogram
-  scale: scaleTimeDomain, shift: shiftTimeDomain, focusVideo: onClickFocusVideo, adjustSize: chronoAdjust,
+  scale: scaleTimeDomain, shift: shiftTimeDomain, center: centerOnCurrentFrame, focusVideo: onClickFocusVideo, adjustSize: chronoAdjust,
 }
 
 export const chronoDisplayControls = {  // chrono.display: what the chronogram draws (state: chrono.config.chronoDisplay) and the mouse wheel
