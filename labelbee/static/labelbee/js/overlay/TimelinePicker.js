@@ -1,7 +1,6 @@
 /*jshint esversion: 6, asi: true */
 import { videoControl, overlay } from '../core/PageObjects.js';
 import { getObsHandle, obs_swapID } from '../annotation/Model.js'
-import { updateUndoButton } from '../SelectionControl.js'
 import { identifyBeeRect } from './Drawing.js'
 import { gotoEvent } from '../chrono/ChronoControlInteraction.js'
 import { updateSelectionPanels } from '../form/Form.js'
@@ -192,7 +191,6 @@ TimelinePicker.prototype.hardRefresh = function () {
     updateSelectionPanels();
     overlay.refreshOverlay(true)
 
-    updateUndoButton()
     return false
   }
   function doSwap2(interval, old_id, new_id) {

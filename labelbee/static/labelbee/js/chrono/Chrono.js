@@ -138,12 +138,7 @@ export class Chronogram {
   update_idAxisMap() {
     const config = this.config
     //config.idMap.idAxisMap = Function("id",config.idMap.idAxisMapString)
-    //this.update_idAxisMap_input()
     refreshChronogram()
-  }
-  update_idAxisMap_input() {
-    const config = this.config
-    $('#').val = config.idMap.idAxisMapString
   }
 
   // ### FRAMEFILTER

@@ -16,7 +16,6 @@ import {
 } from "./Mouse.js"
 import { plotROI, plotExcludeRects, plotTags, plotTagsTracks, plotTracks, rotatedRectGeometry, tagAngle } from "./Drawing.js"
 import { getObsHandle, getValidIDsForFrame } from "../annotation/Model.js"
-import { updateUndoButton } from "../SelectionControl.js"
 import { updateSelectionPanels } from "../form/Form.js"
 import { refreshTagsParameters } from "../chrono/ChronoData.js"
 import { getVideoInfo } from "../video/VideoInfo.js"
@@ -220,8 +219,6 @@ OverlayControl.prototype.hardRefresh = function () {
   updateSelectionPanels();
 
   this.refreshOverlay(true);
-
-  updateUndoButton();
 
   //zoomOverlay.refreshZoom()
 };
@@ -524,105 +521,6 @@ class IdPredictor {
     this.overlay = overlay
   }
 
-// predictId:
-// rect=={x:xx,y:yy} or rect={x:xx,y:yy,width:ww,height:hh}
-// all units in video/obs coordinates
-  predictId(frame, rect, mode) {
-  //console.log('predictId(info), info=',info)
-  // Auxiliary function: checks if two rectangles match using various modes
-  var checkMatch = function (obs, rect, mode) {
-    //console.log('obs=',obs,'rect=',rect)
-    if (mode == "distance_topleft") {
-      // Compare the distance from (x,y) to topleft corner of obs
-      let d = dist(rect.x, rect.y, obs.x, obs.y);
-      if (d < 40) {
-        return true;
-      }
-    } else if (mode == "distance_center") {
-      // Compare the distance from rect center to obs center
-      let d = dist(
-        rect.x + 0.5 * rect.width,
-        rect.y + 0.5 * rect.height,
-        obs.x + 0.5 * obs.width,
-        obs.y + 0.5 * obs.height
-      );
-      if (d < 40) {
-        return true;
-      }
-    } else if (mode == "pointinside") {
-      // Check if center of rect is inside obs
-      if (
-        rect.x >= obs.x &&
-        rect.x <= obs.x + obs.width &&
-        rect.y >= obs.y &&
-        rect.y <= obs.y + obs.height
-      ) {
-        return true;
-      }
-    } else if (mode == "pointinside") {
-      // Check if center of rect is inside obs
-      var cx = rect.x + 0.5 * w,
-        cy = rect.y + 0.5 * h;
-      if (
-        cx >= obs.x &&
-        cx <= obs.x + obs.width &&
-        cy >= obs.y &&
-        cy <= obs.y + obs.height
-      ) {
-        return true;
-      }
-    } else {
-      console.log("predictId.checkMatch: mode unsupported:", mode);
-    }
-    return false;
-  };
-  if (frame > 0) {
-    let ids = getValidIDsForFrame(frame - 1);
-    //console.log("ids=",ids)
-    for (let id of ids) {
-      var obs = getObsHandle(frame - 1, id, false);
-      //console.log("id=",id,"obs=",obs)
-      if (checkMatch(obs, rect, mode)) {
-        if (findRect(id))
-          return {
-            id: this.computeDefaultNewID(),
-            predicted_id: id,
-            predicted_obs: obs,
-            reason: "conflict",
-          };
-        else
-          return {
-            id: id,
-            obs: obs,
-          };
-      }
-    }
-  }
-  let ids = getValidIDsForFrame(frame + 1);
-  //console.log("ids=",ids)
-  for (let id of ids) {
-    let obs = getObsHandle(frame + 1, id, false);
-    //console.log("id=",id,"obs=",obs)
-    if (checkMatch(obs, rect, mode)) {
-      if (findRect(id))
-        return {
-          id: this.computeDefaultNewID(),
-          predicted_id: id,
-          predicted_obs: obs,
-          reason: "conflict",
-        };
-      else
-        return {
-          id: id,
-          obs: obs,
-        };
-    }
-  }
-  return {
-    id: this.computeDefaultNewID(),
-    reason: "default",
-  };
-}
   defaultIfIDExists(predictStruct) {
     let id = predictStruct.id
     if (id==null) {

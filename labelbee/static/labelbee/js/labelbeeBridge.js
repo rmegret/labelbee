@@ -52,7 +52,7 @@ import { newRectForCurrentTag } from './overlay/Mouse.js';
 import './overlay/Drawing.js';
 import { labelForm } from './form/Form.js';
 import { observePageObjects, setPageObject, videoControl } from './core/PageObjects.js';
-import { swapID_callback, deleteSelected, undoAction, modifyCurrentObsSpan } from './SelectionControl.js';
+import { swapID_callback, deleteSelected, modifyCurrentObsSpan } from './SelectionControl.js';
 import './chrono/ChronoControlInteraction.js';
 import './chrono/Chrono.js';
 import './chrono/ChronoControls.js';
@@ -103,7 +103,7 @@ window.page = { toggleFullScreen, toggleHidden };
 
 // Inline handlers of labelbee_page.html, the "Selected" tab and the ID fields: what edits the annotations of the current frame
 window.editor = {
-  newRectForCurrentTag, deleteSelected, undo: undoAction, swapID: swapID_callback, modifySpan: modifyCurrentObsSpan,
+  newRectForCurrentTag, deleteSelected, swapID: swapID_callback, modifySpan: modifyCurrentObsSpan,
   onIDKey: onKeyDown_IDEdit, onNewIDKey: onKeyDown_NewIDEdit,
 };
 

@@ -96,7 +96,6 @@ function onMouseDown_predict(option) {
   }
 
   // predictId takes video/obs coordinates units
-    //let prediction = predictId(videoControl.getCurrentFrame(), videoXY, "pointinside");
     let f = videoControl.getCurrentFrame()
     let interval = [f-chrono.config.trackWindow.trackWindowBackward, f+chrono.config.trackWindow.trackWindowForward]
     if (interval[0]<0) interval[0]=0
@@ -229,7 +228,6 @@ function onMouseDown_interactiveRect(option) {
   let canvasXY = { x: startX, y: startY }
   let clientXY = { x: option.e.clientX, y: option.e.clientY }
   let videoXY = overlay.canvasToVideoPoint(canvasXY)
-  //let prediction = predictId(videoControl.getCurrentFrame(), videoXY, "distance_topleft");
 
   let f = videoControl.getCurrentFrame()
   let interval = [f - chrono.config.trackWindow.trackWindowBackward, f + chrono.config.trackWindow.trackWindowForward]

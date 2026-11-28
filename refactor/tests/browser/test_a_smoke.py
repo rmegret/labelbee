@@ -81,21 +81,18 @@ def test_a6_edit_a_box_and_its_label_and_keep_it(ui, sample_dir):
     assert ui.mod("annotation/Labels.js", "M.bool_acts(arg)", obs)[1] is True   # pollen is the second flag (BEH-701)
 
 
-def test_a7_undo_is_off_for_now(ui, sample_dir):
-    """Undo is deactivated until its own slice (ADR 0008 step 1, Q33): the button is disabled before and after a delete, nothing is
-    pushed on the undo stack, and a delete is final. (Until then it only knew deletions.)"""
+def test_a7_a_delete_is_final(ui, sample_dir):
+    """Undo was removed (ADR 0019 Ez7), to be rebuilt once the command layer is clean: no Undo control, and a delete is final."""
     ui.open()
     ui.load_events(sample_dir / "events_v2.json")
     ui.wait_tracks()
     ui.open_panel("Annotations")
-    assert ui.page.locator("#undoButton").is_disabled()
+    assert ui.page.locator("#undoButton").count() == 0
     n = ui.n_observations()
     ui.click_box("1")
     ui.page.click("#deleteButton")
     ui.wait_js("(n) => !(events.toObject()['0'] || {})['1']", arg=n)     # the emptied frame is pruned
     assert ui.n_observations() == n - 1
-    assert ui.page.locator("#undoButton").is_disabled()
-    assert ui.mod("SelectionControl.js", "M.undoStack.length") == 0
     ui.page.wait_for_timeout(300)
     assert ui.n_observations() == n - 1
 

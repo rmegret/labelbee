@@ -1,24 +1,17 @@
 /*jshint esversion: 6, asi: true */
 // The selection and its actions (ES module, refactor slice 8 step 9c, ADR 0015): select, activate and deselect a bee, swap ID,
-// delete, the undo stack and the edit of the span of the current observation. Part of the former SelectionControl.js; the
+// delete and the edit of the span of the current observation. Part of the former SelectionControl.js; the
 // form and the panels are in Form.js. The functions are installed on window by labelbeeBridge.js.
 import { videoControl, overlay } from './core/PageObjects.js';
-import { instrument } from "./core/RefreshInstrumentBridge.js";
 import { updateSelectionPanels } from "./form/Form.js";
-import { addRectFromObs } from "./overlay/BeeRect.js";
 import { getFramesWithID, getFramesWithSwapID, obs_swapID } from "./annotation/Model.js";
 import { deleteEvent } from "./commands/EditActions.js";
-import { refreshChronogram } from "./chrono/ChronoRender.js";
 import { chronoState } from "./chrono/ChronoState.js";
 import { refresh } from "./annotation/RefreshBridge.js";
 import { selection } from "./annotation/SelectionModelBridge.js";
 import { AnnotationStore, events } from "./annotation/AnnotationStore.js";
 import { printMessage } from "./core/Alerts.js";
 
-function swapID_findAll(ID) {
-    let frames = getFramesWithID([videoControl.getCurrentFrame(),-1],ID)
-
-}
 export function swapID_callback() {
     var activeObject = overlay.getActiveRect();
     if (activeObject === null) {
@@ -123,103 +116,8 @@ export function deleteSelected() {
     overlay.canvas1.remove(activeObject);
     console.log("deleteObjects ", activeObject.id);
     deleteEvent(videoControl.getCurrentFrame(), activeObject.id)
-    //videoControl.refresh()
-    //refreshChronogram();
   }
 }
-
-export function undoAction() {
-  var undoInfo = undoPop();
-  if (typeof undoInfo !== "undefined") {
-    if (undoInfo.action === "delete") {
-      let obs = undoInfo.obs;
-
-      if (obs.frame != videoControl.getCurrentFrame()) {
-        // Put it back in the DB and jump to frame
-        events.commit(obs);
-        videoControl.seekFrame(obs.frame);
-        return;
-      }
-
-      events.commit(obs);
-      let rect = addRectFromObs(obs);
-      console.log("rect=", rect);
-      overlay.setActiveRect(rect);
-      //submit_bee()
-    }
-
-    videoControl.refresh();
-    refreshChronogram();
-  }
-}
-
-/* Undo stack */
-
-export var undoStack = [];
-var UNDO_OFF_TITLE = "Undo is off until its own slice";
-function undoPush(action, info) {
-  if (action === "new") {
-    let obs = info;
-    undoStack.push({ action: action, obs: obs });
-  }
-  if (action === "delete") {
-    let obs = info;
-    undoStack.push({ action: action, obs: obs });
-  }
-  if (action === "move") {
-    let rect = info;
-    undoStack.push({ action: action, oldObs: rect.obs });
-  }
-  updateUndoButton();
-}
-function undoPop() {
-  if (undoStack.length === 0) {
-    console.log("ERROR: undoPop called with empty stack");
-    return undefined;
-  }
-  var undoInfo = undoStack.pop();
-  console.log("undoPop: undoInfo=", undoInfo);
-  var action = undoInfo.action;
-  if (action === "delete") {
-    // Ok, we got it
-  } else {
-    console.log("Undo " + action + ": not implemented");
-    return undefined;
-  }
-  updateUndoButton();
-  return undoInfo;
-}
-export function updateUndoButton() {
-  if (undoStack.length == 0) {
-    // Nothing pushes on the stack any more (undo is deactivated, ADR 0008 step 1): the button stays off.
-    $("#undoButton").addClass("disabled").prop("disabled", true).attr("title", UNDO_OFF_TITLE);
-    $("#undoButton").val("Undo");
-    return;
-  } else {
-    $("#undoButton").removeClass("disabled");
-  }
-
-  var undoInfo = undoStack[undoStack.length - 1];
-  var action = undoInfo.action;
-  if (action === "delete") {
-    let obs = undoInfo.obs;
-    if (obs.frame == videoControl.getCurrentFrame()) {
-      $("#undoButton").html("Undelete " + obs.ID);
-    } else {
-      $("#undoButton").html(
-        "<p class='multiline'>Undelete " +
-          obs.ID +
-          "<br> in frame " +
-          obs.frame +
-          "</p>"
-      );
-    }
-  } else {
-    $("#undoButton").val("Undo?");
-  }
-}
-
-
 
 export function modifyCurrentObsSpan(mode) {
   let r = overlay.getActiveRect()
@@ -277,5 +175,3 @@ export function modifyCurrentObsSpan(mode) {
 
   refresh.chrono()
 }
-// Entry point of the refresh (ADR 0009): the log sees every call, from this module and from the classic scripts
-updateUndoButton = instrument("form", "updateUndoButton", updateUndoButton);

@@ -976,6 +976,8 @@ Current ID in `defaultSelectedBee` (read directly by ChronoControl, ChronoContro
 
 `undoAction` stores the cloned observation (without `span`, DEBT-607) and silently overwrites any observation that now has the same frame and ID; it does not select the restored observation when it is in another frame, and it assigns an undeclared global `rect`. [read]
 
+**Removed** (maintainer, 2026-11-27; ADR 0019 Ez7): all of undo is deleted, to be rebuilt from scratch once the command layer is clean (OQ-009).
+
 - **Code:**
   - `SelectionControl.js`: `undoAction`, `deleteEvent`
 - **Links:** BEH-637, BEH-639, DEBT-607
@@ -984,6 +986,8 @@ Current ID in `defaultSelectedBee` (read directly by ChronoControl, ChronoContro
 
 `undoPush` handles `new` and `move` with no callers; `undoPop` rejects them with "not implemented" after popping; global stack not reset when another video or annotation file is loaded. [read] Intended: general command-based undo (OQ-009 asks for undo).
 
+**Removed** (maintainer, 2026-11-27; ADR 0019 Ez7): all of undo is deleted, to be rebuilt from scratch once the command layer is clean (OQ-009).
+
 - **Code:**
   - `SelectionControl.js`: `undoPush`, `undoPop`, `undoStack`
 - **Links:** BEH-638, OQ-009
@@ -991,6 +995,8 @@ Current ID in `defaultSelectedBee` (read directly by ChronoControl, ChronoContro
 ## DEBT-615: Undo button label uses `.val()` on a `<button>`
 
 `updateUndoButton` sets `.val("Undo")` / `.val("Undo?")` where `.html()` is needed (a `<button>` shows its content), so the caption "Undelete ..." persists after the stack empties. [read]
+
+**Removed** (maintainer, 2026-11-27; ADR 0019 Ez7): all of undo is deleted, to be rebuilt from scratch once the command layer is clean (OQ-009).
 
 - **Code:**
   - `SelectionControl.js`: `updateUndoButton`
@@ -1758,6 +1764,8 @@ _Proposed_: reimplement both (about 80 lines, the data is still there) on `Chron
 [read] `predictId` (`labelbee/static/labelbee/js/overlay/Overlay.js:530`) is named only by two commented-out lines (`labelbee/static/labelbee/js/overlay/Mouse.js:99`, `:232`). Its local `checkMatch` tests `mode == "pointinside"` twice, so the second branch cannot run; that branch reads `w` and `h` (`Overlay.js:564-565`), which are declared nowhere.
 
 _Proposed_: delete `predictId` in a dead-code step.
+
+**Deleted** (ADR 0019 Ez7).
 
 - **Code:**
   - `overlay/Overlay.js`: `IdPredictor.predictId`
