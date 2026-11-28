@@ -456,3 +456,48 @@ def test_a20_tag_seek_mode_walks_the_tags_stored_on_events(ui, sample_dir):
     press("gotoLastEvent", 10, "2")
     press("gotoPreviousEvent", 15, "1")
     press("gotoNextEvent", 10, "2")
+
+
+def test_a21_shortcuts_work_from_both_panes_of_the_two_column_layout(ui, sample_dir):
+    ui.open(hash="#video_id=1")
+    ui.load_events(sample_dir / "events_v2.json")
+    ui.wait_tracks()
+    ui.goto_frame(5)
+    ui.settle()
+    page = ui.page
+    page.set_viewport_size({"width": 1700, "height": 900})
+    page.click("#layout-toggle")
+    page.wait_for_function("() => document.querySelector('#pane-chrono #chronoTab')")
+
+    def focused():
+        return page.evaluate("() => document.activeElement.id")
+
+    def outline():
+        return page.evaluate("() => getComputedStyle(document.querySelector('#pane-main')).outlineStyle")
+
+    def arrow_steps_one_frame():
+        frame = ui.frame()
+        page.keyboard.press("ArrowRight")
+        page.wait_for_function(f"() => videoControl.getCurrentFrame() === {frame + 1}")
+
+    page.evaluate("() => document.activeElement.blur()")
+    assert outline() == "none"
+    plot = page.locator("#svgVisualize").bounding_box()
+    page.mouse.click(plot["x"] + plot["width"] * 0.6, plot["y"] + 20)
+    assert focused() == "pane-chrono" and outline() == "solid"
+    page.wait_for_timeout(500)  # the click seeks
+    arrow_steps_one_frame()
+    ui.open_panel("Annotations")  # the sidebar is outside the shortcut area
+    page.locator("#pane-side").click(position={"x": 5, "y": 5})
+    assert outline() == "none"
+    # A field of a panel in the chronogram pane: no shortcuts, no outline; Escape returns to that pane
+    assert page.evaluate("() => Boolean(document.querySelector('#pane-chrono #selectID'))")
+    if not page.is_visible("#selectID"):  # the "Selected" panel is off by default (Options)
+        page.locator("#showSelected").dispatch_event("click")
+    page.focus("#selectID")
+    assert outline() == "none"
+    page.keyboard.press("Escape")
+    assert focused() == "pane-chrono" and outline() == "solid"
+    page.focus("#left-side")
+    assert outline() == "solid"
+    arrow_steps_one_frame()

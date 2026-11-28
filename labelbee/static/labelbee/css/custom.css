@@ -284,9 +284,14 @@ a.main-menu-item:hover, a.main-menu-item:focus {
 #left-side {
     padding: 5px;
 }
-#left-side:focus {
+#left-side:focus, #pane-chrono:focus {
     outline: none;
-    box-shadow: 0 0 2px 1px #ffe070;
+}
+/* Keyboard shortcuts act while the focus is in the video or chronogram pane, outside a text field (labelBee.js onKeyDown):
+   outline the area that holds both */
+#pane-main:has(> #left-side:focus-within, > #pane-chrono:focus-within):not(:has(input[type="text"]:focus, input:not([type]):focus, textarea:focus, select:focus)) {
+    outline: 2px solid #e6a800;
+    outline-offset: -2px;
 }
 #right-side {
     padding: 5px;

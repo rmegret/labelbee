@@ -1837,3 +1837,17 @@ Now "Tag" is the "Event" search limited to observations that carry a tag. It fol
   - `chrono/ChronoControlInteraction.js`: `gotoNextEvent`, `gotoPreviousEvent`, `findNextObsEvent`, `findPreviousObsEvent`, `hasTag`
 - **Tests:** `test_a20`
 - **Links:** DEBT-311, DEBT-313
+
+## DEBT-847: Keyboard shortcuts did not work from the chronogram pane of the two-column layout
+
+_Resolved 2026-11-28 (maintainer request)._
+
+The key handler was bound to `#left-side` only. The two-column layout moves the chronogram and the panels above it into `#pane-chrono`, outside it. The handler is now bound to both panes, and Escape or Enter that leaves a field gives the focus back to the pane that holds the field.
+
+Visible state: an orange outline around the video and chronogram area while the shortcuts act, that is, while the focus is in one of the two panes and not in a text field or a list. It replaces the faint shadow of `#left-side`. The CSS rule needs `:has()` (current browsers); without it, only the outline is missing. The sidebar and the splitters are outside the area.
+
+- **Code:**
+  - `labelBee.js`: `SHORTCUT_PANES`, `focusShortcutPane`, `onKeyDown`
+  - `labelbee/static/labelbee/css/custom.css`
+- **Tests:** `test_a21`
+- **Links:** ADR 0019

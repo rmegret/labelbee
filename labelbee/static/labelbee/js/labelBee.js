@@ -184,8 +184,9 @@ export function init(videoID, tagID) {
 
   // REMI: use keyboard
   //$(window).on("keydown", onWindowKeyDown);
-  $('#left-side').attr("tabindex", "0")
-  $('#left-side').on("keydown", onKeyDown);
+  // The shortcuts work from the video pane and from the chronogram pane of the two-column layout (layout/ChronoLayout.js);
+  // css/custom.css outlines the area while they do
+  $(SHORTCUT_PANES).attr("tabindex", "0").on("keydown", onKeyDown);
   //$('#video').on("keydown", onKeyDown);
   // Enable keyboard events from video wrapper
   //let videocanvaswrapper = $('.canvaswrapper')[0]
@@ -401,14 +402,22 @@ export function onKeyDown_NewIDEdit(event) {
   }
 }
 
+const SHORTCUT_PANES = "#left-side, #pane-chrono";
+
+// Leaving a field: give the keyboard back to the pane that holds it
+function focusShortcutPane(element) {
+  const pane = $(element).closest(SHORTCUT_PANES)[0] || $("#left-side")[0];
+  pane.focus({ preventScroll: true }); // Use HTML5 API to prevent scroll
+}
+
 function onKeyDown(e) {
   if (logging.keyEvents) console.log("onKeyDown: e=", e);
 
   if (/textarea|select/i.test(e.target.nodeName) || e.target.type === "text") {
     if (e.key == "Escape") {
       if (logging.keyEvents)
-        console.log("onKeyDown: Escape in text field. focus back to canvas/left-side")
-      $('#left-side')[0].focus({ preventScroll: true }) // Use HTML5 API to prevent scroll
+        console.log("onKeyDown: Escape in text field. focus back to its pane")
+      focusShortcutPane(e.target)
       updateForm()
       e.stopPropagation();
       return;
@@ -424,7 +433,7 @@ function onKeyDown(e) {
     if (e.key == "Escape") { //(e.keyCode==27) {
       console.log("onKeyDown: detected keydown ESC happened in textfield #I. Canceling edit.")
       id_field.blur();
-      $('#left-side')[0].focus({ preventScroll: true })
+      focusShortcutPane(id_field)
       updateForm()
       return false
     }
@@ -493,7 +502,7 @@ function onKeyDown(e) {
     if ($(id_field).is(":focus")) {
       id_field.selectionStart = id_field.selectionEnd;
       id_field.blur();
-      $('#left-side')[0].focus({ preventScroll: true })
+      focusShortcutPane(id_field)
       return false;
     } else {
       id_field.focus(); // Facilitate changing the id
@@ -508,7 +517,7 @@ function onKeyDown(e) {
     if ($(id_field).is(':focus')) {
       id_field.selectionStart = id_field.selectionEnd
       id_field.blur();
-      $('#left-side')[0].focus({ preventScroll: true })
+      focusShortcutPane(id_field)
       return false;
     } else {
       id_field.focus(); // Facilitate changing the id
