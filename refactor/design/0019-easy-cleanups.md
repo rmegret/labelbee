@@ -1,67 +1,64 @@
 # ADR 0019: easy cleanups, views follow state
 
-Status: proposed (2026-11-27), not approved ([Q56](../QUESTIONS.md#q56)). No code until then.
+Status: accepted (maintainer, 2026-11-27: [Q56](../QUESTIONS.md#q56) and the follow-up answers below).
 
 ## Context
-Maintainer (2026-11-27): the events notes should have a state in the store, so that nothing refreshes that view directly; the Delete button
-should be enabled from the selection, not directly; find the other easy fixes of the same kind.
-
-"Easy" here: local, no new structure, testable in one commit, and independent of [ADR 0018](0018-dependency-cleanup.md) and
-[Q46](../QUESTIONS.md#q46)-[Q55](../QUESTIONS.md#q55). Paths are under `labelbee/static/labelbee/js/`. `Ez` IDs are step IDs.
+Maintainer (2026-11-27): the events notes should have their state in the store, so that nothing refreshes that view directly; the Delete
+button should be enabled from the selection; find the other easy fixes of the same kind. Paths are under `labelbee/static/labelbee/js/`.
+`Ez` IDs are step IDs. Line numbers are those of commit `247043c7`.
 
 ## Rules for these steps
 1. State has one owner outside the page: the store, the selection model or `chrono.config`.
 2. A widget shows that state. A handler writes the state, never reads another widget to find it.
 3. Code that computes data does not write the page.
-4. No change of when redraws happen, except the removal of a repeat.
+4. Views are redrawn through the refresh hub (`refresh.*`). No change of when redraws happen, except the removal of a repeat.
 
-## Steps that keep behavior (one commit each)
+## Steps (one commit each; Ez1 and Ez2 first)
 
-| Step | Today | Change | Test; risk |
-|---|---|---|---|
-| Ez1 notes | The state is already in the store (`events.info.notes`), but a load must also push it to the page: [read] `commands/Load.js:46` calls `updateEventsNotes()` (`form/EventsNotes.js:19`) | `EventsNotes` subscribes to the store at init and writes `#events-notes` on `replace` (always) and on `setInfo` of `notes` (only if the text differs, so typing keeps the caret), also inside a `batch`. `updateEventsNotes` is no longer exported; `Load.js` forgets the notes | `test_a12`; new: load shows the file's notes, erase empties them. Golden `slice3/annotation-io`: the harness subscribes in place of the call, recorded effects must not change. Low |
-| Ez2 selection buttons | [read] Delete follows the fabric active rectangle (`form/Form.js:487`), updated also from `overlay/Mouse.js:691`. Annotate is enabled from selection and rectangle (`Form.js:346`), and its handler reads the CSS class back (`overlay/Mouse.js:56`). `deleteSelected` takes its target from the rectangle and removes it itself (`SelectionControl.js:117`) | One function in `Form.js` sets both buttons from `selection`: Delete on iff `selection.getKey()`; Annotate off without an id, on without a key, else "active". `newRectForCurrentTag` asks the selection. `deleteSelected` deletes `selection.getKey()`; the rebuild removes the rectangle. The call in `Mouse.js` goes. Unused `activeGroup` goes | `test_a_smoke`, delete in `test_f`, `test_l`; new: button state after each way of deselecting (background click, frame change, ID field, delete, abandoned drag). Medium: a deselect path with no later refresh would show up. One difference [read]: during a ctrl-drag the draft has no key, so Delete is off and Delete/`d` does nothing (today it discards the draft) |
-| Ez3 repeated calls | [read] `labelToggle` updates one label button, then `refresh.update()` updates all of them (`Form.js:546`, `:468`). `ROIChanged`, `excludeRectsChanged` call `onTagsParametersChanged()`, then repeat its two refreshes (`chrono/ChronoData.js:946`, `:971`; [DEBT-818](../intent/debt.md), Rfr7) | Remove the repeats | `refresh_baseline.json` loses entries (diff shown); [ran] the ROI repeat is in [12-refresh-trace](../analysis/12-refresh-trace.txt). Low |
-| Ez4 exclude-rect button | [read] The data module enables `#excludeRectDeleteButton` (`ChronoData.js:967`) | An update function in `chrono/ChronoControlInteraction.js`, called by the five handlers there, the only callers of `excludeRectsChanged` | New: select and delete a rectangle, check the button. Low |
-| Ez5 toggles | [read] Handlers find the old value in a CSS class: ExcludeID, Hide FA/WrongID (`chrono/ChronoControls.js:178`, `:199`), ROI, Exclude rects (`ChronoControlInteraction.js:656`, `:686`), `toggledNewState` (`ChronoControls.js:30`). "No blue" has no state but the class, read while computing filters (`ChronoData.js:837`). Track window scale and shift read the input, not the config (`ChronoControlInteraction.js:575`, `:583`) | Flip the stored value, then set the control from it. "No blue" gets a field in `chrono.config.filter`. Scale and shift read `chrono.config.trackWindow`. The initial classes match the initial flags [read] (template, `chrono/Chrono.js:234`) | One browser test per toggle: click twice, flag and class. Low. A value typed in the track window box and not yet applied would no longer be used by scale/shift |
-| Ez6 default in a draw | [read] A drawing step writes a config default (`chrono/ChronoRender.js:605`, part of Rfr3) | The default moves to the `Chronogram` constructor | Golden and browser as they are. Low |
-| Ez7 dead code | [ran] grep, no caller: `swapID_findAll` (`SelectionControl.js:18`), `update_idAxisMap_input` (`chrono/Chrono.js:142`). [read] `IdPredictor.predictId` ([DEBT-842](../intent/debt.md)); commented-out refresh calls in `SelectionControl.js`. The undo button never changes: [ran] `undoPush` has no caller, the template ships it disabled, yet each overlay refresh redraws it (`overlay/Overlay.js:224`, `overlay/TimelinePicker.js:195`) | Delete the two functions, `predictId` and the comments. Remove the two `updateUndoButton()` calls; keep the stack and the function for the undo slice | `test_a_smoke` (undo stays off); refresh baseline loses `updateUndoButton`. Low |
-
-Order: Ez1, Ez2 (asked for), then Ez3-Ez7 in any order. Targeted tests per step, full golden and browser suites after the last.
-Autocommit when the tests pass with only the changes listed above; stop if another expected result changes.
-
-## Easy, but they change behavior (each needs its own yes, own commit and test)
-
-| Fix | Today | Change |
-|---|---|---|
-| Ez-B1 | [ran] `updateChrono` recomputes the tag intervals and loses labels and filters ([DEBT-311](../intent/debt.md), Rfr2; [OQ-303](../QUESTIONS.md#oq-303)) | Remove that call |
-| Ez-B2 | [read] The "Cache size" field calls a global the page does not have ([DEBT-841](../intent/debt.md)) | Call `videoControl.videoCache` |
-| Ez-B3 | [read] Legacy tag bulk edits redraw only the chronogram: overlay and zoom stay stale (`zoom/ZoomView.js:1934`-`:2003`, Rfr8) | Call `refresh.rebuild()`. To reproduce in a test first |
-| Ez-B4 | [read] Start time and real FPS redraw only the chronogram; the time fields stay stale (`video/VideoList.js:495`, `:511`, Rfr8) | Also update the video time fields. To reproduce first |
-
-## Small, but a choice of behavior first
-
-| Topic | Choice |
+| Step | Change |
 |---|---|
-| ID field after a deselect ([DEBT-835](../intent/debt.md)) | Following the selection means emptying it; today the old id stays and Enter selects it again |
-| `obs.angle = 0` written while drawing (`overlay/BeeRect.js:169`, Rfr3) | Moving it to the load, or dropping it, can change saved files |
-| Two checkboxes without effect ([DEBT-840](../intent/debt.md)) | Reimplement or remove |
+| Ez1 notes | A hub step `refresh.notes()` writes `#events-notes` from `events.info.notes` (only if the text differs, so typing keeps the caret). `refresh.rebuild()` or the loader asks the hub; `commands/Load.js` no longer knows the view. No store subscriber (maintainer: the hub is fine) |
+| Ez2 selected annotation | One value, "the selected annotation": the stored observation of `selection.getKey()`, or the box being dragged or drawn, with its live geometry. One refresh reads it and sets ID, geometry, notes, labels, label buttons, new ID, event tree, ID selection field, Delete and Annotate. The zoom view reads the same value, in its drawing and in the editing paths that find the observation through the active box (maintainer: it is just reading the selection). `deleteSelected` deletes `selection.getKey()`. ID fields: below |
+| Ez3 repeated calls | Remove the direct label button update in `labelToggle` and the repeated refreshes of `ROIChanged`, `excludeRectsChanged` |
+| Ez4 region controls | One hub step sets, from `chrono.config.region`: the ROI toggle, the Exclude rects toggle and the "delete highlighted exclude rect" button. The data module no longer writes the page |
+| Ez5 toggles | Flip the stored value, then set the control from it: ExcludeID, Hide FA/WrongID, ROI, Exclude rects (with Ez4), `toggledNewState`. "No blue" gets a field in `chrono.config.filter`. Track window scale and shift read `chrono.config.trackWindow` |
+| Ez6 default in a draw | The default written by `chrono/ChronoRender.js:605` moves to the `Chronogram` constructor |
+| Ez7 dead code, undo | Delete `swapID_findAll`, `update_idAxisMap_input`, `IdPredictor.predictId`, commented refresh calls. **Remove undo entirely**: button, `editor.undo`, stack, calls, test assertion. It is to be rebuilt from scratch once the command layer is clean |
+| B4 video time base | A hub step for "start time or real FPS changed": chronogram time axis and draw, "Video Time" and "Real Time". No data recompute |
+| Angle (behavior change) | Drawing treats a missing angle as 0 and no longer writes `obs.angle` (`overlay/BeeRect.js:169`). Every export that needs a number treats a missing angle as 0. Saved files are tested |
+
+### ID fields (approved table)
+
+| Situation | ID selection field (`#selectID`) | currID (`#I`) |
+|---|---|---|
+| Box on this frame | its ID | its ID |
+| ID selected, no box on this frame | the ID | empty |
+| Deselected | empty | empty |
+
+## Done or decided apart
+| Item | Outcome |
+|---|---|
+| B1 tag intervals ([DEBT-311](../intent/debt.md)) | Not fixed; "Tag" and "UnlabeledTag" hidden ([DEBT-843](../intent/debt.md)). Note: these modes walk intervals built from the event tag fields (`chronoState.tagMode` is `'Tracks'`) |
+| B2 cache size ([DEBT-841](../intent/debt.md)) | Fixed |
+| B3 bulk tag edits | They edit the separate Tags store: buttons hidden (DEBT-843), no redraw fix |
+| Checkboxes "Show Individual Events", "Show Events with Parts" ([DEBT-840](../intent/debt.md)) | Hidden for now, may come back |
+| Separate Tags feature | Legacy (DEBT-843). Other controls stay. Tag code is kept: it must come to work on the event tag fields |
+
+Skipping cleanups that touch only the separate Tags was allowed. [read] None does: the sample filter (hence "No blue", ROI, Exclude rects)
+applies to `ttags`, built from the event tag fields (`chrono/ChronoData.js:383`, `:419`; `overlay/Drawing.js:658`); ROI also filters the event
+intervals (`chrono/ChronoData.js:361`); "Clean obsolete Events" deletes events by testing `obs.tag` against the exclude rects (`:779`).
 
 ## Not easy, left out
 
 | Topic | Why |
 |---|---|
-| Form and zoom read the active rectangle (Rfr4) | Needs the selected observation or the draft, with live geometry during a drag, as a value |
 | Overlay draws `chronoState.ttags` (Rfr5) | Moves a derived value and its owner |
 | Tag filter texts read from the page when used (`ChronoData.js`, [DEBT-819](../intent/debt.md)) | Typed, unapplied text takes effect today; a stored value changes that |
 | Direct `videoControl.refresh()`, `refreshChronogram()` calls; draws that start draws (Rfr7) | [ADR 0018](0018-dependency-cleanup.md) C and I, [Q55](../QUESTIONS.md#q55) |
 | Dead listeners and publishers (Evt16, Evt17) | Waits for [Q53](../QUESTIONS.md#q53) |
 
-## Decision on Ez1
-A view that subscribes to the store is new here: today only the refresh audit subscribes. It is not the "event bus for everything" that
-[ADR 0018](0018-dependency-cleanup.md) rejects: one field, shown by one widget, and subscribing calls no `refresh`.
-Alternative: a `refresh.notes()` step; the loader would still have to ask for the redraw, which is what this step removes.
+## Tests
+Targeted tests per step, full golden and browser suites after the last. Autocommit when only the expected changes appear.
 
 ## Limits
 The list comes from a search for writes and reads of the page, direct redraws and callers, not from a full reading of every file.
-Line numbers are those of commit `247043c7`.

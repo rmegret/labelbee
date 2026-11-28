@@ -1696,6 +1696,8 @@ Replacement: the displays (zoom, chronogram) derive the rotated tag from `obs.fi
   - `SelectionControl.js`: `updateSelectionPanels`, `updateSelectID`, `onSelectIDChanged`
 - **Links:** ADR 0009
 
+**Decided** (maintainer, 2026-11-27): a deselect empties the field; with an ID selected and no box on the frame the field shows the ID and currID is empty (table in ADR 0019, step Ez2).
+
 ## DEBT-836: Pan and zoom rebuild every rectangle on every mouse event (fixed: drag, wheel; `canvasTransformReset` and `Center` still rebuild)
 
 [read] `onMouseDown_panning` and `onMouseWheel_Zooming` call `videoControl.refresh()` (`labelbee/static/labelbee/js/OverlayControl.js:3716`, `:3723`, `:3850`, `:3862`) per mouse move and wheel tick: `hardRefresh` recreates all rectangles and shows the selection, for a change of the canvas transform only. An update (`refresh.overlayUpdate()`) or a plain re-render would do. Fixed after step 7: `canvasTransformSet`, `Scale` and `Pan` call `refreshOverlay()` (the rects follow their obs), the four `videoControl.refresh()` of the mouse handlers were a second rebuild after the setters' own `hardRefresh()` and are gone; `onTrackWindowChanged` calls `refresh.overlayUpdate()`. A draft rect (no obs) no longer disappears on a pan: it stays at its old canvas position until the next rebuild. `refreshOverlay()` now redraws the video frame itself (`refreshOverlay(true)` skips it, used by `hardRefresh`), which also fixed the tracks piling up after every label edit and drag tick (commit 784cfb2d, test l24); with no valid video an update clears the rects until the next rebuild.
@@ -1769,7 +1771,7 @@ Hidden so far (commented out in `labelbee/blueprints/labelbee/templates/labelbee
 
 | Control | Why [read] |
 |---|---|
-| Seek modes "Tag", "UnlabeledTag" | They walk `chronoState.tagIntervals`, built from the separate Tags (`updateTagIntervals`, `chrono/ChronoData.js`). Default mode is `eventframe` (`chrono/Chrono.js`), and nothing else sets the two modes. The lost labels (DEBT-311, [OQ-303](../QUESTIONS.md#oq-303)) are therefore not fixed |
+| Seek modes "Tag", "UnlabeledTag" | Hidden by the maintainer's decision. Correction: they walk `chronoState.tagIntervals`, which is built from the **event tag fields** (`chronoState.tagMode` is `'Tracks'`, `chrono/ChronoState.js`, never changed; `getFlatTags`, `getTTags` in `chrono/ChronoData.js`), not from the separate Tags store. Default mode is `eventframe` (`chrono/Chrono.js`), and nothing else sets the two modes. The lost labels (DEBT-311, [OQ-303](../QUESTIONS.md#oq-303)) are therefore not fixed |
 | "Delete FA Tags...", "Apply All Tag Fixes...", "Undo All Tag Fixes..." | They edit `AnnotationStore.getTags()` (`zoom/ZoomView.js`, `deleteFalsealarmTags`, `bakeTagFix` through `getCoveredTags`, `undoAllTagFixes`), not `obs.tag`. `bakeTagFix` also writes `obs.fix` and `obs.span` on events. All three redraw only the chronogram. Tests `test_f3`, `test_f12`, `test_g2` call the functions |
 
 Also [read]: in `bakeTagFix` the branch without argument declares an inner `let obs` (`zoom/ZoomView.js`), so the outer `obs` stays undefined and the next line would throw; the only caller found, `bakeAllTagFixes`, passes an argument.
