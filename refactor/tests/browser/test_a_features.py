@@ -309,3 +309,31 @@ def test_a19_a_missing_angle_is_drawn_as_0_and_not_written(ui, sample_dir):
     assert all("angle" not in o for frame in saved.values() for o in frame.values())
     rows = ui.mods({"C": "codecs/AnnotationCodec.js", "S": "annotation/AnnotationStore.js"}, "C.tracksToBBoxes2(S.events.toObject())").strip().split("\n")
     assert [r.split(",")[4] for r in rows[1:]] == ["0"] * (len(rows) - 1)
+
+
+def test_a20_tag_seek_mode_walks_the_tags_stored_on_events(ui, sample_dir):
+    data = json.loads((sample_dir / "events_v2.json").read_text())
+    tagged = []
+    for frame, observations in data["data"].items():
+        for obs in observations:
+            if obs["id"] == "1":
+                x, y = obs["cx"], obs["cy"]
+                obs["tag"] = {"id": 1, "frame": int(frame), "c": [x, y], "hamming": 0, "dm": 50,
+                              "p": [[x - 10, y - 10], [x + 10, y - 10], [x + 10, y + 10], [x - 10, y + 10]]}
+                tagged.append(int(frame))
+    tagged.sort()
+    assert len(tagged) >= 3 and all(b - a > 1 for a, b in zip(tagged, tagged[1:])), tagged  # one interval each
+    ui.open(hash="#video_id=1")
+    ui.load_events(ui.write("tagged.json", data))
+    ui.wait_tracks()
+    ui.open_panel("Annotations")
+    ui.goto_frame(tagged[0])
+    ui.js(f"() => {{ selection.select({tagged[0]}, '1'); refresh.selection() }}")
+    ui.settle()
+    assert ui.page.locator(".eventSeekMode-freetag").count() == 0
+    ui.page.locator(".eventSeekMode-tag").dispatch_event("click")
+    assert ui.js("() => chrono.config.seek.eventSeekMode") == "tag"
+    for button, frame in [("gotoNextEvent", tagged[1]), ("gotoNextEvent", tagged[2]), ("gotoPreviousEvent", tagged[1])]:
+        ui.page.locator(f"button[onclick='chrono.nav.{button}()']").first.dispatch_event("click")
+        ui.page.wait_for_function(f"() => videoControl.getCurrentFrame() === {frame}")
+        ui.settle()

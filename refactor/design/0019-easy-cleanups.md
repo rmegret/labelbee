@@ -39,7 +39,7 @@ button should be enabled from the selection; find the other easy fixes of the sa
 ## Done or decided apart
 | Item | Outcome |
 |---|---|
-| B1 tag intervals ([DEBT-311](../intent/debt.md)) | Not fixed; "Tag" and "UnlabeledTag" hidden ([DEBT-843](../intent/debt.md)). Note: these modes walk intervals built from the event tag fields (`chronoState.tagMode` is `'Tracks'`) |
+| B1 tag intervals ([DEBT-311](../intent/debt.md)) | Not fixed. Both tag modes use the tags stored on the events (`chronoState.tagMode` is `'Tracks'`), not the separate Tags: "Tag" is shown (maintainer, after this correction), "UnlabeledTag" hidden ([DEBT-843](../intent/debt.md)) |
 | B2 cache size ([DEBT-841](../intent/debt.md)) | Fixed |
 | B3 bulk tag edits | They edit the separate Tags store: buttons hidden (DEBT-843), no redraw fix |
 | Checkboxes "Show Individual Events", "Show Events with Parts" ([DEBT-840](../intent/debt.md)) | Hidden for now, may come back |

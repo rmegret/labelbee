@@ -523,7 +523,9 @@ _Resolved in slice 8 step 7b: the file was deleted, see DEBT-840._
   - `ChronoControlInteraction.js`: `isNotLabeled`, `findNextFreeTagEvent`
 - **Links:** BEH-328, BEH-330, BEH-336, BEH-348, OQ-303
 
-**Not to be fixed** (maintainer, 2026-11-27): tag seek modes belong to the legacy separate Tags; their buttons are hidden (DEBT-843).
+**Not fixed** (maintainer, 2026-11-27). Correction: both modes walk intervals built from the tags stored on the events (`chronoState.tagMode` is `'Tracks'`), not from the separate Tags. "Tag" is shown (a browser test steps through such tags, `test_a20`); "UnlabeledTag" stays hidden (DEBT-843).
+
+[inferred, unranked] In `'Tracks'` mode every tag comes from an event, which `updateTagsLabels` would mark as labeled, so a fixed "UnlabeledTag" might find nothing. Not verified.
 
 ## DEBT-312: Dead interaction code
 
@@ -1781,9 +1783,11 @@ The whole separate Tags feature (its own store, loading, drawing and editing) is
 
 Hidden so far (commented out in `labelbee/blueprints/labelbee/templates/labelbee_page.html`, JS kept):
 
+The "Tag" seek mode is shown (maintainer, 2026-11-27, after a correction): it was hidden as part of the separate Tags, but both tag modes walk `chronoState.tagIntervals`, built from the **tags stored on the events** (`chronoState.tagMode` is `'Tracks'`, `chrono/ChronoState.js`, never changed; `getFlatTags`, `getTTags` in `chrono/ChronoData.js`).
+
 | Control | Why [read] |
 |---|---|
-| Seek modes "Tag", "UnlabeledTag" | Hidden by the maintainer's decision. Correction: they walk `chronoState.tagIntervals`, which is built from the **event tag fields** (`chronoState.tagMode` is `'Tracks'`, `chrono/ChronoState.js`, never changed; `getFlatTags`, `getTTags` in `chrono/ChronoData.js`), not from the separate Tags store. Default mode is `eventframe` (`chrono/Chrono.js`), and nothing else sets the two modes. The lost labels (DEBT-311, [OQ-303](../QUESTIONS.md#oq-303)) are therefore not fixed |
+| Seek mode "UnlabeledTag" | It lists every tag interval, like "Tag" (DEBT-311, [OQ-303](../QUESTIONS.md#oq-303), not fixed) |
 | "Delete FA Tags...", "Apply All Tag Fixes...", "Undo All Tag Fixes..." | They edit `AnnotationStore.getTags()` (`zoom/ZoomView.js`, `deleteFalsealarmTags`, `bakeTagFix` through `getCoveredTags`, `undoAllTagFixes`), not `obs.tag`. `bakeTagFix` also writes `obs.fix` and `obs.span` on events. All three redraw only the chronogram. Tests `test_f3`, `test_f12`, `test_g2` call the functions |
 
 Also [read]: in `bakeTagFix` the branch without argument declares an inner `let obs` (`zoom/ZoomView.js`), so the outer `obs` stays undefined and the next line would throw; the only caller found, `bakeAllTagFixes`, passes an argument.

@@ -217,7 +217,8 @@ _Proposed_: The intended behavior is as the code describes it (shift by half spa
 [ran] Confirmed in the page: after a chronogram refresh no tag interval has labels, after the data pass alone it has ([12](analysis/12-refresh-graph.md) Rfr2). Fixing it is removing one call from `updateChrono`.
 _Significance_: `UnlabeledTag` is a review workflow (finding tags without an event); a test must encode intent, not the current accident.
 _Proposed_: The labeled, hide-invalid-filtered list (as built by the data pass) is the intended one.
-**Closed** (maintainer, 2026-11-27): the "Tag" and "UnlabeledTag" modes are hidden as part of the legacy tag features and nothing is fixed ([DEBT-843](intent/debt.md), which notes that these modes walk the event tag fields).
+**Closed** (maintainer, 2026-11-27), nothing fixed. Both modes use the tags stored on the events (`chronoState.tagMode` is `'Tracks'`), not the separate Tags. "Tag" is shown; "UnlabeledTag" stays hidden ([DEBT-843](intent/debt.md)).
+[inferred, unranked] A fixed "UnlabeledTag" might find nothing in `'Tracks'` mode, since each tag comes from an event that would mark it labeled.
 
 **<a id='oq-304'>OQ-304</a>: Wheel with or without Shift**
 Quick Help says Shift+Mousewheel zooms; the code defaults to no Shift needed (checkbox `#mousewheelMode` off) and the checkbox label says the opposite of its default (BEH-306). Is "wheel always zooms/pans over the chronogram" the intended default, and should the option remain?
@@ -843,7 +844,7 @@ _Proposed_: yes as the target, reached in steps: first the repeats that need no 
 [ADR 0019](design/0019-easy-cleanups.md): Ez1-Ez7 keep behavior (differences listed per step); Ez-B1 to Ez-B4 are fixes; three more topics need a choice.
 _Significance_: Ez1-Ez7 do not wait for Q46-Q55.
 _Proposed_: approve Ez1-Ez7 in that order, with Ez1 as a store subscriber; approve Ez-B1 and Ez-B2, reproduce Ez-B3 and Ez-B4 before deciding.
-**Answered** (maintainer, 2026-11-27): approved with changes. Ez1 through the refresh hub; Ez2 with the zoom view; Ez3-Ez7 approved, undo removed entirely; B2 and B4 approved; B1 and B3 buttons hidden instead of fixed; missing angle drawn as 0 without writing it, 0 in exports; the two no-op checkboxes hidden; the ID fields table of [ADR 0019](design/0019-easy-cleanups.md).
+**Answered** (maintainer, 2026-11-27): approved with changes. Ez1 through the refresh hub; Ez2 with the zoom view; Ez3-Ez7 approved, undo removed entirely; B2 and B4 approved; B1 and B3 buttons hidden instead of fixed (the "Tag" mode button was shown again later, [OQ-303](#oq-303)); missing angle drawn as 0 without writing it, 0 in exports; the two no-op checkboxes hidden; the ID fields table of [ADR 0019](design/0019-easy-cleanups.md).
 
 **<a id='q57'>Q57</a>: Is a plain click on the background a deselect?**
 [ran] In the default click mode, such a click drops the box highlight but keeps the selected ID and box ([DEBT-835](intent/debt.md)). With [Ez2](design/0019-easy-cleanups.md#ez2-state), the form and Delete follow the selection, so they would act on a box that is not highlighted.
