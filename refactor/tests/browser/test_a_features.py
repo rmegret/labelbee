@@ -198,3 +198,16 @@ def test_a12_notes_typed_in_the_page_are_saved_in_the_file(ui, sample_dir):
     ui.page.fill("#events-notes", "checked by the browser tests")
     assert ui.tracks_info()["notes"] == "checked by the browser tests"
     assert ui.save_events_v2()["info"]["notes"] == "checked by the browser tests"
+
+
+def test_a12_notes_field_follows_a_load_and_an_erase(ui, sample_dir):
+    ui.open()
+    ui.load_events(sample_dir / "events_v2.json")
+    ui.wait_tracks()
+    ui.open_panel("I/O")
+    ui.open_subpanel("Events info")
+    assert ui.page.input_value("#events-notes") == "two synthetic bees"
+    ui.js("() => { refreshLog.clear() }")
+    ui.mod("commands/Load.js", "M.loadTracks([])")                          # what the erase button does once confirmed
+    assert ui.page.input_value("#events-notes") == ""
+    assert "refresh.notes" in ui.js("() => refreshLog.map(e => e.what)")

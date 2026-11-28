@@ -17,7 +17,7 @@ button should be enabled from the selection; find the other easy fixes of the sa
 
 | Step | Change |
 |---|---|
-| Ez1 notes | A hub step `refresh.notes()` writes `#events-notes` from `events.info.notes` (only if the text differs, so typing keeps the caret). `refresh.rebuild()` or the loader asks the hub; `commands/Load.js` no longer knows the view. No store subscriber (maintainer: the hub is fine) |
+| Ez1 notes | A hub step `refresh.notes()` writes `#events-notes` from `events.info.notes`. The loader asks the hub (never typing, so the caret is not moved); `commands/Load.js` no longer knows the view. No store subscriber (maintainer: the hub is fine) |
 | Ez2 selected annotation | One value, "the selected annotation": the stored observation of `selection.getKey()`, or the box being dragged or drawn, with its live geometry. One refresh reads it and sets ID, geometry, notes, labels, label buttons, new ID, event tree, ID selection field, Delete and Annotate. The zoom view reads the same value, in its drawing and in the editing paths that find the observation through the active box (maintainer: it is just reading the selection). `deleteSelected` deletes `selection.getKey()`. ID fields: below |
 | Ez3 repeated calls | Remove the direct label button update in `labelToggle` and the repeated refreshes of `ROIChanged`, `excludeRectsChanged` |
 | Ez4 region controls | One hub step sets, from `chrono.config.region`: the ROI toggle, the Exclude rects toggle and the "delete highlighted exclude rect" button. The data module no longer writes the page |

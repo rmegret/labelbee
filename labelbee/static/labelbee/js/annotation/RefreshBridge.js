@@ -7,8 +7,10 @@ import { videoControl, overlay, zoomOverlay, chrono, labelForm } from '../core/P
 import { Refresh } from './Refresh.js';
 import { activateSelection } from '../SelectionControl.js';
 import { events } from './AnnotationStore.js';
+import { updateEventsNotes } from '../form/EventsNotes.js';
 
 export const refresh = new Refresh({
+  notes: () => updateEventsNotes(),
   chrono: () => chrono.refresh(),
   chronoHeight: () => chrono.adjustHeight(),
   overlayRebuild: () => videoControl.refresh(),

@@ -18,7 +18,6 @@ import { decodeCSVRows, decodeDBEvents } from '../codecs/Decode.js';
 import { AnnotationStore } from '../annotation/AnnotationStore.js';
 import { logging } from '../core/Notifier.js';
 import { refresh } from '../annotation/RefreshBridge.js';
-import { updateEventsNotes } from '../form/EventsNotes.js';
 
 const { sanitizeEvents, decodeTags, tagsAddFrames } = codec;
 
@@ -43,7 +42,7 @@ export function loadTracks(obj, skipRefresh, options) {
     : undefined;
   AnnotationStore.replaceTracks(evts.data, evts.info, basedOn);
 
-  updateEventsNotes();
+  refresh.notes();
 
   if (!skipRefresh) {
     refresh.chrono();
