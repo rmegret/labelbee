@@ -230,3 +230,12 @@ def test_q13_full_queue_drops_its_last_frame_for_a_priority_request_and_refuses_
     ui.js("__req(101, true)")                                       # known frame, priority: moves, drops nothing
     assert ui.js(QUEUE) == [101, 200, 100]
     assert [ui.js("() => window.__st[%d]" % f) for f in (100, 101, 200)] == ["waiting"] * 3
+
+
+def test_q14_cache_size_field_sets_the_cache_limit(ui, sample_dir):
+    """DEBT-841: the inline handler of "Cache size" reaches the cache of the video."""
+    _start(ui, sample_dir)
+    ui.js("() => { const f = document.querySelector('#videoCacheSize'); f.value = ' 10 '; f.dispatchEvent(new Event('change')); }")
+    assert ui.js("videoControl.videoCache.opts.videoCacheSize") == 10
+    assert ui.js("videoControl.videoCache.lrucache.limit") == 10
+    assert ui.js("document.querySelector('#videoCacheSize').value") == "10"

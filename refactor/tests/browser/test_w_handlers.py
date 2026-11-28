@@ -9,8 +9,8 @@ REPO = Path(__file__).resolve().parents[3]
 TEMPLATE = REPO / "labelbee/blueprints/labelbee/templates/labelbee_page.html"
 JS = REPO / "labelbee/static/labelbee/js"
 
-# Handlers that were broken before this test (the name does not exist on the page): kept as they are, to be fixed apart
-KNOWN_BROKEN = {"videoCache.onVideoCacheParamsChanged"}   # `videoCache` is only a console debug global (DebugGlobals.js)
+# Handlers known to be broken (the name does not exist on the page), to be fixed apart
+KNOWN_BROKEN = set()
 
 TOKEN = re.compile(r"""'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"          # a string: skipped
                     |(?<![\w$.])[A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*|\[\s*'[^']*'\s*\])*   # a name and its members

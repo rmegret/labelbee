@@ -1738,11 +1738,9 @@ _Proposed_: reimplement both (about 80 lines, the data is still there) on `Chron
   - `labelbee/static/labelbee/js/ChronoControl.js`: `flag_showIndividualEvents`, `flag_showPartsOnChrono`, `renderActivities`
 - **Links:** DEBT-310, ADR 0015
 
-## DEBT-841: The "Cache size" field calls a global that the page does not have
+## DEBT-841: The "Cache size" field called a global that the page does not have (fixed)
 
-[read] `#videoCacheSize` has `onchange="videoCache.onVideoCacheParamsChanged(event)"` (`labelbee/blueprints/labelbee/templates/labelbee_page.html:1490`). `window.videoCache` exists only after `installDebugGlobals()` or `?debug_globals` (`labelbee/static/labelbee/js/labelbeeBridge.js:119`), so [inferred, unranked: the field was not driven in a browser] a change throws and the size is not applied. The method exists (`labelbee/static/labelbee/js/video/VideoCache.js:39`). `refactor/tests/browser/test_w_handlers.py` lists the name as its one known exception.
-
-_Proposed_: `videoControl.videoCache.onVideoCacheParamsChanged(event)`, in its own commit with a browser test (behavior change: the field starts working). Needs the maintainer's approval.
+**Fixed** (maintainer approved, 2026-11-27): the handler is `videoControl.videoCache.onVideoCacheParamsChanged(event)` (`labelbee/blueprints/labelbee/templates/labelbee_page.html`, `#videoCacheSize`); test `test_q14` in `refactor/tests/browser/test_q_video_cache_queue.py`, which failed before the fix (the limit stayed 1000). A refactor regression: slice 8 step 10a (commit `7eb11623`) made `window.videoCache` a debug global and left the template on the old name. [ran]
 
 - **Code:**
   - `labelbee_page.html`: `#videoCacheSize`
