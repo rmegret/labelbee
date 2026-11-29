@@ -6,6 +6,7 @@ Defaults marked (d) were chosen by the implementer and await the maintainer's re
 ## Policy
 Applies to the currID field only (Enter on a stored box). Unchanged: new box with a taken ID (takes the next one), draft
 (refused), SwapID (explicit swap over frames), newid (no check).
+A blank currID (empty or spaces), on a stored box or a draft, is refused: dialog, and the field shows the current ID.
 
 `labelForm.config.existingIdPolicy`, default `swap` (d: the previous behavior, now confirmed first); not saved across page loads (d).
 

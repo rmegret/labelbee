@@ -135,3 +135,15 @@ def test_a_free_id_is_changed_without_a_dialog(ui, sample_dir, policy):
     type_id(ui, "1", "9")
     ui.wait_js("!!events.toObject()[10][9]")
     assert ui.page.locator(DIALOG).count() == 0
+
+
+@pytest.mark.parametrize("typed", ["", "   "])
+def test_a_blank_id_is_refused_and_the_field_restored(ui, sample_dir, typed):
+    ready(ui, sample_dir)
+    before = positions(ui)
+    type_id(ui, "1", typed)
+    ui.wait_main_alert("the ID cannot be blank")
+    ui.close_main_alert()
+    assert positions(ui) == before
+    assert ui.page.input_value("#I") == "1"
+    assert last_notification(ui) == ["error", "ID not changed: the ID cannot be blank."]

@@ -6,7 +6,7 @@
 // The objects it builds go to core/PageObjects.js (`setPageObject`); the bridge copies them to `window`.
 // Installed by labelbeeBridge.js (`init`, `toggleFullScreen`, `onKeyDown_*`).
 
-import { videoManager, setPageObject, videoControl, overlay, zoomOverlay, chrono } from './core/PageObjects.js';
+import { videoManager, setPageObject, videoControl, overlay, zoomOverlay, chrono, labelForm } from './core/PageObjects.js';
 import { initEventsNotes } from "./form/EventsNotes.js"
 import { initFileImport } from "./commands/LoadFromFile.js"
 import { initLogin } from "./session/Login.js"
@@ -356,6 +356,12 @@ export function onKeyDown_IDEdit(event) {
     let activeObject = overlay.getActiveRect();
 
     if (!activeObject) return;
+
+    if (new_id.trim() === "") {
+      notify("error", "ID not changed: the ID cannot be blank.", { source: "alert" })
+      labelForm.update() // the field shows the current ID again
+      return
+    }
 
     if (activeObject.draft) {
       activeObject.id = new_id
