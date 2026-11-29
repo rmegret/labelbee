@@ -1,6 +1,6 @@
 # ADR 0021: notification center (PLAN step 15)
 
-Status: proposed (2026-11-28). Open: [Q58](../QUESTIONS.md#q58)-[Q61](../QUESTIONS.md#q61). No code until answered.
+Status: accepted (maintainer, 2026-11-28, [Q58](../QUESTIONS.md#q58)-[Q60](../QUESTIONS.md#q60)); the [decisions](#decided) override the tables where they differ.
 State: [analysis/13](../analysis/13-messages.md) (`Msg` IDs).
 
 ## Context
@@ -8,6 +8,15 @@ Maintainer (2026-11-28): show a top-level dialog the user closes; keep every hig
 a navbar button with a warning sign, left of the two-column button, opens an almost full screen history; send what the message box shows
 there and remove the box; each multi-step use of the box gets its own dialog. Choosing a destination per kind of message (silent, number
 badge, other routes) comes later, as does adapting where a message appears.
+
+## <a id='decided'></a>Decided
+| Topic | Decision |
+|---|---|
+| Dialog | Most messages go to the history only. Load results open the dialog: red when it fails, green when it succeeds. The two former browser alerts (save success, duplicate entries) and the dialogs that already block (main alert) keep opening one (reading of [Q58](../QUESTIONS.md#q58) with [Q60](../QUESTIONS.md#q60)) |
+| Waiting text | Not a notification: not recorded |
+| Server dialog | Still closes by itself after a successful load |
+| Several destinations per message | Later; one destination rule now |
+| Entry file | `notify` is added to `core/Notifier.js`, whose handlers the page already sets ([ADR 0003](0003-notifier.md)). No new folder; [Q61](../QUESTIONS.md#q61) stays open for refresh |
 
 ## Design
 

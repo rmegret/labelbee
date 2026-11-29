@@ -858,23 +858,28 @@ _Proposed_: (a), the behavior of the saved patch.
 [ADR 0021](design/0021-notification-center.md#destinations). The rule asked for is a dialog for each message. Two kinds would then interrupt often: ID change successes, which are never visible today, and frame preload progress, which can follow frame changes.
 _Significance_: it sets how often work is interrupted.
 _Proposed_: errors, warnings and save success open the dialog; other successes go to the history only; progress is dropped.
+**Answered** (maintainer, 2026-11-28): most do not open a dialog. Only loads, for now: red message on failure, green on success.
 
 **<a id='q59'>Q59</a>: What of the dialog messages is recorded?**
 [read] [13-messages](analysis/13-messages.md): dialogs show errors, results and waiting text in their own message area.
 _Significance_: waiting text would bury the useful entries.
 _Proposed_: errors, warnings and results are recorded; "please wait" and loading text are not.
+**Answered** (maintainer, 2026-11-28): waiting text is transient, not a notification.
 
 **<a id='q60'>Q60</a>: Do the browser's own alert boxes move into the center?**
 [read] Save success and the duplicate entries warning use the browser `alert()`. `confirm()` and `prompt()` ask for an answer.
 _Significance_: left alone, those two would be missing from the history.
 _Proposed_: both alerts go through the center and still open a dialog; `confirm()` and `prompt()` are unchanged.
+**Answered** (maintainer, 2026-11-28): yes. A message could have two destinations later; kept simple for now.
 
 **<a id='q61'>Q61</a>: Where do the refresh and notification signals live?** (revises [Q46](#q46))
 The controller that calls the views (and the notification window) goes at the top. But files in low folders must import something to send the signal: [read] 13 files import `refresh`. If that object lives at the top, each of those imports points upwards.
 _Significance_: with one object at the top the cycle stays and has to be declared an exception.
 _Proposed_: two parts: a small signal file that imports no view, in its own folder `signals/` at the bottom (not `core/`, kept for utilities), and the controller at the top, which the page connects to it. Used by `notify` in step 15, and by `refresh` in the later refresh step.
+**Open** (maintainer, 2026-11-28: question not clear). Not needed by step 15 ([ADR 0021](design/0021-notification-center.md#decided)); to take up with the refresh step.
 
 **<a id='q62'>Q62</a>: Approve steps 18a-18d, then step 15?**
 [ADR 0018, revised plan](design/0018-dependency-cleanup.md#revised). 18a answers [Q49](#q49) with yes; 18b is the dead code of [Q53](#q53) and three more items. [Q47](#q47) is settled by ADR 0021 (the caller passes the reporter).
 _Significance_: none of these wait for the refresh step.
 _Proposed_: 18a, 18b, 18c, 18d, then 15a-15f, on a new branch after step 17 and the merge of slice 8 ([Q50](#q50)).
+**Answered** (maintainer, 2026-11-28): only 18c; 18d too vague; no hard rule against new wrong-way dependencies. Step 15 approved, on this branch.

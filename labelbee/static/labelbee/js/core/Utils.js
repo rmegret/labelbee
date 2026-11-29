@@ -40,3 +40,24 @@ export function url_for(path) {
   let route = http_script_name + path;
   return route;
 }
+
+/** Local time as `YYYYMMDD_HHMMSS`, for file names */
+export function getTimestampNow() {
+  function addZero(i) {
+    if (i < 10) {
+      i = "0" + i;
+    }
+    return String(i);
+  }
+
+  let D = new Date();
+  let timestamp =
+    D.getFullYear() +
+    addZero(D.getMonth() + 1) +
+    addZero(D.getDate()) +
+    "_" +
+    addZero(D.getHours()) +
+    addZero(D.getMinutes()) +
+    addZero(D.getSeconds());
+  return timestamp;
+}

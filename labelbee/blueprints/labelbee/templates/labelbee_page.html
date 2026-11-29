@@ -605,9 +605,9 @@
                 <label>Video Info</label>
                 <div>
                   <div class='subpanel'>
-                    <button class="btn btn-default" onclick="videoManager.videoListFromDB()">Load Video from DB</button>
+                    <button id="loadVideoFromDB" type="button" class="btn btn-default">Load Video from DB</button>
                     <a class="btn btn-xs btn-default" onclick="videoManager.clickLoadVideoManual()">From URI</a>
-                    <a class="btn btn-xs btn-default" onclick="videoManager.filePicker.openDialog()">From /data</a>
+                    <a id="loadVideoFromData" class="btn btn-xs btn-default">From /data</a>
                     <br>
                     <label class="primary">
                       <div class="video_id bold" style="display:inline;">ID=??</div>

@@ -22,6 +22,7 @@ import { deleteSelected } from "./SelectionControl.js";
 import { OverlayControl } from "./overlay/Overlay.js";
 import { VideoControl } from "./video/VideoControl.js";
 import { VideoManager } from "./video/VideoList.js";
+import { initVideoListBrowser, fetchVideoList, videoLoadReport } from "./dialogs/VideoListBrowser.js";
 import { initZoomView } from "./zoom/ZoomView.js";
 import { loadEventsFromServerByID } from "./commands/LoadFromServer.js";
 import { loadTracks } from "./commands/Load.js";
@@ -63,6 +64,7 @@ export function init(videoID, tagID) {
 
   // import * from "VideoList.js";
   setPageObject("videoManager", new VideoManager());
+  initVideoListBrowser();
 
   // import * from "VideoNavigation";
   setPageObject("videoControl", new VideoControl("video")); // Attach control to #video
@@ -233,7 +235,7 @@ export function init(videoID, tagID) {
   loadTracks([], true); // skipRefresh
 
   // Preload video list
-  videoManager.receiveVideoSelection();
+  fetchVideoList();
   // Any default video should be handled after receiving the video list
 
   //Will trigger refresh, which should fail if no default video
@@ -272,7 +274,7 @@ window.onhashchange = async function(event) {
     } else {
       console.log('onhashchange: processing hash, selecting video_id ',id)
       //await videoManager.videoSelected(id)
-      await videoManager.selectVideoBy_video_id(id)  // More generic version, can handle uri
+      await videoManager.selectVideoBy_video_id(id, videoLoadReport)  // More generic version, can handle uri
       console.log("onhashchange: videoSelected SUCCESS, video_id=", id)
       if (!parsedHash.has("frame")) {
         // Add default 

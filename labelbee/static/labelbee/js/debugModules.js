@@ -79,6 +79,7 @@ import * as VideoCache from './video/VideoCache.js';
 import * as VideoControl from './video/VideoControl.js';
 import * as VideoInfo from './video/VideoInfo.js';
 import * as VideoList from './video/VideoList.js';
+import * as VideoListBrowser from './dialogs/VideoListBrowser.js';
 import * as ZoomView from './zoom/ZoomView.js';
 
 export const DEBUG_MODULES = Object.freeze({
@@ -87,7 +88,7 @@ export const DEBUG_MODULES = Object.freeze({
   ChronoDragControl, ChronoRender, ChronoState, ChronoUtils, ListenerBag, VideoCacheStatus, VideoKeyframes,
   PageObjects, AnnotationCodec, CsvSchemas, Decode, Export, EditActions, Load, LoadFromFile, LoadFromServer, SaveToFile,
   SaveToServer, Alerts, HashState, Notifier, RefreshInstrumentBridge, StatusWidget, Utils, EventsCSVManualFilePicker,
-  FilePickerFromServerDialog, FromServerDialog, LabelListFromServerDialog, EventsNotes, EventTree, Form, VisitControl,
+  FilePickerFromServerDialog, VideoListBrowser, FromServerDialog, LabelListFromServerDialog, EventsNotes, EventTree, Form, VisitControl,
   Csrf, LocalFile, ServerIO, labelBee, ChronoLayout, FitControls, NavMenu, PanelRows, ShowHide, SplitLayout, TouchResize,
   VideoSettings, BeeRect, Drawing, Mouse, SelectedAnnotation, Overlay, OverlayOptions, TimelinePicker, Transform, SelectionControl, Login,
   HoverControl, VideoCache, VideoControl, VideoInfo, VideoList, ZoomView,

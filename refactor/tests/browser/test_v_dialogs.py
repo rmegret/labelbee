@@ -90,3 +90,22 @@ def test_v5_label_list_dialog_lists_navigates_and_loads(ui):
     ui.page.click(dialog + " button:has-text('labels.json')")
     ui.wait_mod("form/Form.js", "M.labelButtonsArray.length == 2 && M.labelButtonsArray[0].label == 'gurabo-a'")
     ui.page.wait_for_selector(dialog, state="hidden")
+
+
+def test_v6_video_buttons_list_the_database_and_load_a_video(ui):
+    ui.open(hash="", wait_video=False)
+    ui.open_panel("Video Info")
+    ui.page.click("#loadVideoFromDB")
+    ui.page.wait_for_selector("#from-server-dialog #VideoListFromServerTable button[data-video-id]")
+    # a failed request shows the Refresh button and a red message; Refresh asks again
+    ui.page.route("**/api/v1/videos", lambda route: route.fulfill(status=500, body="no"))
+    ui.page.click("#from-server-dialog button:has-text('Refresh Video List')")
+    ui.wait_js("() => document.querySelector('#from-server-dialog .modal-message').textContent.includes('Unable to retrieve video list')")
+    ui.page.unroute("**/api/v1/videos")
+    ui.page.click("#from-server-dialog button:has-text('Refresh Video List')")
+    ui.page.click("#from-server-dialog button[data-video-id='1']")
+    ui.wait_video()
+    ui.page.wait_for_selector("#from-server-dialog", state="hidden")
+    ui.page.click("#loadVideoFromData")
+    ui.page.wait_for_selector(".modal.in .modal-title:has-text('Load Video Manually from Server')")
+    ui.allow("500", "images/sort_")      # the sort arrow images of DataTables are not shipped

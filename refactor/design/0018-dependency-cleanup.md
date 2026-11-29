@@ -117,7 +117,11 @@ Entry points (user input, media, promises, timers) stay.
 
 Each step regenerates the diagrams: the diff of `deps.tsv` and of `edges.md` is the review evidence.
 
-## <a id='revised'></a>Revised plan (2026-11-28, proposed)
+## <a id='revised'></a>Revised plan (2026-11-28)
+**Decided** (maintainer, 2026-11-28, [Q62](../QUESTIONS.md#q62)): only 18c of the steps below, then step 15. 18b is not taken; 18d is too vague as written.
+No failing guard (18a): avoid new wrong-way dependencies, but not as a hard rule while the architecture is not clean. The placement of the refresh
+signal ([Q61](../QUESTIONS.md#q61)) is open, for the refresh step. In 18c the new file binds its own click handlers (no new page global), and owns the "From /data" picker.
+**Done** (18c) [ran]: wrong-way dependencies 28 to 25, largest cycle 26 to 25. `test_v6` covers the four buttons.
 Maintainer (2026-11-28): the refresh controller belongs at the top, not in `core/` (low-level utilities); a refresh call can be seen as a "dirty"
 signal, and the controller calls each module synchronously. That is a full step of its own, later. This replaces the placement in topic A
 ([Q61](../QUESTIONS.md#q61)). Topic B is done by [ADR 0021](0021-notification-center.md).

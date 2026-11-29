@@ -7,19 +7,15 @@
 // The shared table and current index were implicit globals; they are module state now (nothing else reads them).
 let videoListTable;
 let videoListCurrentID;
-let theManager;
 
 // The video metadata is owned by video/VideoInfo.js: `getVideoInfo()` and `setVideoInfoObject()` are installed by labelbeeBridge.js.
 
-import { videoManager, fromServerDialog, videoControl } from '../core/PageObjects.js';
+import { videoManager, videoControl } from '../core/PageObjects.js';
 import { statusWidget } from "../core/StatusWidget.js";
-import { getUserData } from "../session/Login.js";
-import { FilePickerFromServerDialog } from "../dialogs/FilePickerFromServerDialog.js";
-import { htmlCheckmark, url_for } from "../core/Utils.js";
+import { htmlCheckmark, url_for, getTimestampNow } from "../core/Utils.js";
 import { updateChronoXDomainFromVideo } from "../chrono/ChronoRender.js";
 import { refresh } from "../annotation/RefreshBridge.js";
 import { saveCSVToFile, saveObjToJsonFile } from "../io/LocalFile.js";
-import { getTimestampNow } from "../commands/SaveToFile.js";
 import { getVideoInfo, setVideoInfoObject } from "./VideoInfo.js";
 import { logging } from "../core/Notifier.js";
 
@@ -86,24 +82,9 @@ export function VideoManager() {
   //   dialogName: "Load Video List from Server",
   // });
 
-  this.filePicker = new FilePickerFromServerDialog();
-  this.filePicker.initDialog({
-    base_uri: url_for("/api/v1/rawdata/"),
-    // fileLoadedCallback: function (file, content) {
-    //   console.log("fileLoadedCallback: ", file, content);
-    // },
-    loadFileFunction: function (uri) {
-      videoManager.loadVideoManual(uri);
-    },
-    dialogName: "Load Video Manually from Server",
-  });
-
   // Default currentVideoID value
   // Indicates that no video has been chosen
   this.currentVideoID = 0;
-
-  // Video list will be contained here after initial load
-  this.videoListJSON = null;
 }
 
 VideoManager.prototype = {};
@@ -533,142 +514,12 @@ VideoManager.prototype.updateVideoInfoForm = function () {
   $("#videoComments").text(getVideoInfo().comments);
 };
 
-VideoManager.prototype.videoListFromDB = function () {
-  fromServerDialog.resetAllHTML();
-  fromServerDialog.setTitle("Load Video");
-  fromServerDialog.setBody("[...]");
-  fromServerDialog.setMessage("black","Loading video list from server. Please wait...")
-  // fromServerDialog.closeDialog();
-  if (this.videoListJSON == "Error"){
-    fromServerDialog.setBody("<button onclick='videoManager.receiveVideoSelection();'>Refresh Video List</button><br>");
-    let errormsg;
-    if (getUserData().is_authenticated){
-      errormsg = "VideoManager.receiveVideoSelection ERROR: Unable to retrieve video list from server.<br>Press the refresh button above to try again.";
-    }
-    else{
-      errormsg = "VideoManager.receiveVideoSelection ERROR: User is not logged in.<br>Log in and press the refresh button above to try again.";
-    }
-    fromServerDialog.setMessage("red", errormsg);
-  }
-  else if (this.videoListJSON != null){
-    this.makeVideoListTable(this.videoListJSON);
-  }
-
-  fromServerDialog.openDialog();
-}
-
-VideoManager.prototype.makeVideoListTable = function (json){
-  // Default table structure
-  let html =
-    "<button onclick='videoManager.receiveVideoSelection();'>Refresh Video List</button><br><br>" +
-    "<table id='VideoListFromServerTable' style='width:100%'>" +
-    "<thead>" +
-    "<th></th>" +
-    "<th>File Name</th>" +
-    "<th>Created on</th>" +
-    "<th>Video ID</th>" +
-    "<th>Colony</th>" +
-    "<th>FPS</th>" +
-    "<th>W</th>" +
-    "<th>H</th>" +
-    "</thead>" +
-    `<tbody></tbody>
-<tfoot class="nopadding">\
-    <th></th>
-    <th>x</th>
-    <th>x</th>
-    <th>x</th>
-    <th>x</th>
-    <th>x</th>
-    <th>x</th>
-    <th>x</th>
-</tfoot>` +
-    "</table>";
-
-  // Set dialog message and insert table skeleton into modal
-  fromServerDialog.setMessage("black","WARNING: If another video is currently loaded, unsaved event/tag changes may be lost.");
-  fromServerDialog.setBody(html);
-
-  // Convert html table to bootstrap table, insert json contents
-  $("#VideoListFromServerTable").DataTable({
-    data: json["data"],
-    columns:[
-      {data:"id", render: function(id){
-        return "<button onclick='videoManager.videoSelected("+id+")'>Load</button>";
-      }},
-      {data:"file_name"},
-      {data:"timestamp", render: function(timestamp){
-        return timestamp.split('T').join(' ');
-      }},
-      {data:"id"},
-      {data:"colony"},
-      {data:"fps"},
-      {data:"width"},
-      {data:"height"}
-    ],
-    initComplete: function () {
-        this.api()
-            .columns()
-            .every(function () {
-                var column = this;
-                var foot = column.footer();
-                var title = foot.textContent;
-
-                if (foot.textContent)
-                  // Create input element and add event listener
-                  $('<input type="text" placeholder="" style="width:100%;"/>')
-                      .appendTo($(foot).empty())
-                      .on('keyup change clear', function () {
-                          if (column.search() !== this.value) {
-                              column.search(this.value).draw();
-                          }
-                      });
-            });
-    }
-  });
-}
-
-VideoManager.prototype.receiveVideoSelection = function(){
-  console.log("VideoManager.receiveVideoSelection: Loading video list from server.")
-  // Set dialog message to indicate list is loading 
-  fromServerDialog.setBody("[...]")
-  fromServerDialog.setMessage("black","Loading video list from server. Please wait...");
-  // Used to access videoManager object inside ajax function
-  theManager = this;
-  // Request to server to obtain video list
-  $.ajax({
-    url: url_for("/api/v1/videos"),
-    method: 'get',
-    data: "", 
-    dataType: 'json',
-    error: function (){
-        // Display error message in dialog menu
-        fromServerDialog.setBody("<button onclick='videoManager.receiveVideoSelection();'>Refresh Video List</button><br>"); 
-        let errormsg;
-        if (getUserData().is_authenticated){
-          errormsg = "VideoManager.receiveVideoSelection ERROR: Unable to retrieve video list from server.<br>Press the refresh button above to try again.";
-        }
-        else{
-          errormsg = "VideoManager.receiveVideoSelection ERROR: User is not logged in.<br>Log in and press the refresh button above to try again.";
-        }
-        fromServerDialog.setMessage("red", errormsg);
-        theManager.videoListJSON = "Error";
-      },
-    success: function(json){
-      // Save video list json to prevent having to reload the list next time menu is opened
-      theManager.videoListJSON = json;
-      console.log("VideoManager.receiveVideoSelection: Successfully loaded video list from server.")
-      // Display video list bootstrap table in dialog menu
-      theManager.makeVideoListTable(json);
-    }
-  });
-}
-
-VideoManager.prototype.selectVideoBy_video_id = async function (video_id) {
+/* `report` is `{progress(text), error(text)}`: where the caller wants the messages of a load from the database */
+VideoManager.prototype.selectVideoBy_video_id = async function (video_id, report) {
   const id = Number(video_id);
   if (id == video_id) {
     // If numerical ID, assume it is from database
-    this.videoSelected(id)
+    this.videoSelected(id, report)
   } else {
     // Else, this is manually loaded video. video_id is the URI. Load manual
     let uri = url_for('/data')+video_id
@@ -676,7 +527,7 @@ VideoManager.prototype.selectVideoBy_video_id = async function (video_id) {
   }
 };
 
-VideoManager.prototype.videoSelected = async function(id) {
+VideoManager.prototype.videoSelected = async function(id, report) {
   let videoManager = this
   this.loadingVideoId = true
   this.currentVideoID = id;
@@ -693,7 +544,7 @@ VideoManager.prototype.videoSelected = async function(id) {
       error: function (){
           console.log("VideoManager.videoSelected ERROR: Unable to retrieve " +
           "selected video's information from server.")
-          fromServerDialog.setMessage("red", "VideoManager.videoSelected ERROR: Unable to retrieve " +
+          report.error("VideoManager.videoSelected ERROR: Unable to retrieve " +
           "selected video's information from server.");
           videoManager.loadingVideoId = false;
           //throw new Error("VideoManager.videoSelected ERROR: Unable to retrieve video "+id);
@@ -702,7 +553,7 @@ VideoManager.prototype.videoSelected = async function(id) {
         },
         success: function(videoInfoJSON){
           console.log(videoInfoJSON)
-          fromServerDialog.setMessage("black", "Loading Video.")
+          report.progress("Loading Video.")
           if (logging.videoList)
             console.log("VideoManager.videoSelected: Received video information, setting it: ", videoInfoJSON);
           videoManager.setVideoInfo(videoInfoJSON.data)
