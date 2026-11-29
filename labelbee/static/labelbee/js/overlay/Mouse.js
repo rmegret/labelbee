@@ -12,7 +12,7 @@ import { deselectBee, getCurrentTag, selectBeeByIDandFrame } from "../SelectionC
 import { storeUnit, submitDraft } from "../commands/EditActions.js"
 import { updateForm } from "../form/Form.js"
 import { getVideoInfo } from "../video/VideoInfo.js"
-import { logging, notify } from "../core/Notifier.js"
+import { logging, notify, logError } from "../core/Notifier.js"
 import { refresh } from "../annotation/RefreshBridge.js"
 import { selection } from "../annotation/SelectionModelBridge.js"
 
@@ -69,6 +69,28 @@ export function newRectForCurrentTag() {
   refresh.rebuild();
 }
 
+/* The predictions for a new box at `videoXY` on the current frame: {prediction, predictionTag}. `prediction.id` is not
+ * taken on the frame. null when that cannot be had: the user is told and no box must be created. */
+function predictForNewBox(videoXY) {
+  try {
+    let frame = videoControl.getCurrentFrame()
+    let interval = [frame - chrono.config.trackWindow.trackWindowBackward, frame + chrono.config.trackWindow.trackWindowForward]
+    if (interval[0] < 0) interval[0] = 0
+    if (interval[1] >= getVideoInfo().nframes) interval[1] = getVideoInfo().nframes - 1
+    let prediction = overlay.idPredictor.predictIdFromObsMultiframe(interval, videoXY, "distance")
+    prediction = overlay.idPredictor.defaultIfIDExists(prediction)
+    let id = prediction.id
+    if (id == null || String(id).trim() === "" || getObsHandle(frame, id, false) !== undefined) {
+      throw new Error("no free ID, predicted " + id)
+    }
+    return { prediction, predictionTag: overlay.idPredictor.predictIdFromTags(frame, videoXY, "distance") }
+  } catch (error) {
+    logError("predictForNewBox:", error)
+    notify("error", "Box not created: no new ID could be predicted.", { source: "alert" })
+    return null
+  }
+}
+
 /* Create new rect from prediction */
 function onMouseDown_predict(option) {
   var startX = option.e.offsetX,
@@ -83,14 +105,9 @@ function onMouseDown_predict(option) {
   }
 
   // predictId takes video/obs coordinates units
-    let f = videoControl.getCurrentFrame()
-    let interval = [f-chrono.config.trackWindow.trackWindowBackward, f+chrono.config.trackWindow.trackWindowForward]
-    if (interval[0]<0) interval[0]=0
-    if (interval[1]>=getVideoInfo().nframes) interval[1]=getVideoInfo().nframes-1
-    let prediction = overlay.idPredictor.predictIdFromObsMultiframe(interval,videoXY, "distance")
-    prediction = overlay.idPredictor.defaultIfIDExists(prediction)
-  let predictionTag = overlay.idPredictor.predictIdFromTags(videoControl.getCurrentFrame(), videoXY, "distance");
-  //$("#I").val(prediction.id)
+  const predicted = predictForNewBox(videoXY)
+  if (!predicted) return
+  const { prediction, predictionTag } = predicted
 
   if (logging.mouseEvents) {
     console.log(
@@ -162,10 +179,7 @@ function onMouseDown_predict(option) {
       id == null ||
       getObsHandle(videoControl.getCurrentFrame(), id, false) !== undefined
     ) {
-      id = prediction.id;
-    }
-    while (getObsHandle(videoControl.getCurrentFrame(), id, false) !== undefined) {
-      id = id + 1;
+      id = prediction.id; // not taken on the frame
     }
     // Did not find any tag nor rect
     let ds=getDefaultRectSizeCanvas()
@@ -216,12 +230,9 @@ function onMouseDown_interactiveRect(option) {
   let clientXY = { x: option.e.clientX, y: option.e.clientY }
   let videoXY = overlay.canvasToVideoPoint(canvasXY)
 
-  let f = videoControl.getCurrentFrame()
-  let interval = [f - chrono.config.trackWindow.trackWindowBackward, f + chrono.config.trackWindow.trackWindowForward]
-  if (interval[0] < 0) interval[0] = 0
-  if (interval[1] >= getVideoInfo().nframes) interval[1] = getVideoInfo().nframes - 1
-  let prediction = overlay.idPredictor.predictIdFromObsMultiframe(interval, videoXY, "distance")
-  prediction = overlay.idPredictor.defaultIfIDExists(prediction)
+  const predicted = predictForNewBox(videoXY)
+  if (!predicted) return
+  const { prediction } = predicted
   if (logging.mouseEvents)
     console.log("onMouseDown_interactiveRect: prediction", prediction, 'from videoXY', videoXY)
 

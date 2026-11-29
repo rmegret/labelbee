@@ -1808,6 +1808,9 @@ Also [read]: in `bakeTagFix` the branch without argument declares an inner `let 
 
 _Proposed_: return `predictStruct.obs`, in its own commit with a browser test.
 
+**Fixed:** the stored boxes of the frame decide the conflict, and `predicted_obs` is `predictStruct.obs`. A prediction that
+fails or gives a taken ID creates no box and tells the user (`predictForNewBox`, `overlay/Mouse.js`; test_id_predict.py).
+
 - **Code:**
   - `overlay/Overlay.js`: `IdPredictor.defaultIfIDExists`
 - **Links:** DEBT-842, ADR 0019

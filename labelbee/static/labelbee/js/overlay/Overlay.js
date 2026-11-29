@@ -529,11 +529,11 @@ class IdPredictor {
             reason: 'notFound'
         };
     } 
-    if (findRect(id))
+    if (getObsHandle(videoControl.getCurrentFrame(), id, false) !== undefined)
         return {
             id: this.computeDefaultNewID(),
             predicted_id: id,
-            predicted_obs: obs,
+            predicted_obs: predictStruct.obs,
             reason: 'conflict'
         };
     else
