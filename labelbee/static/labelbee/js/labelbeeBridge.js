@@ -48,7 +48,6 @@ import { initPanelRows } from './layout/PanelRows.js';
 import {
   initFromUrl, toggleFullScreen, onKeyDown_IDEdit,
 } from './labelBee.js';
-import { newRectForCurrentTag } from './overlay/Mouse.js';
 import './overlay/Drawing.js';
 import { labelForm } from './form/Form.js';
 import { observePageObjects, setPageObject, videoControl } from './core/PageObjects.js';
@@ -104,7 +103,7 @@ window.page = { toggleFullScreen, toggleHidden };
 
 // Inline handlers of labelbee_page.html, the "Selected" tab and the ID fields: what edits the annotations of the current frame
 window.editor = {
-  newRectForCurrentTag, deleteSelected, swapID: openSwapIdDialog, modifySpan: modifyCurrentObsSpan,
+  deleteSelected, swapID: openSwapIdDialog, modifySpan: modifyCurrentObsSpan,
   onIDKey: onKeyDown_IDEdit,
 };
 

@@ -368,19 +368,6 @@ export function onSelectIDChanged() {
   refresh.selection();
 }
 
-function updateFormButtons() {
-  if (selection.getId() == null) {
-    $("#newRectForCurrentTag").addClass("disabled");
-    $("#newRectForCurrentTag").removeClass("active");
-  } else if (selectedAnnotation() === null) {
-    $("#newRectForCurrentTag").removeClass("disabled");
-    $("#newRectForCurrentTag").removeClass("active");
-  } else {
-    $("#newRectForCurrentTag").addClass("disabled");
-    $("#newRectForCurrentTag").addClass("active");
-  }
-}
-
 function updateButtonsForLabel(obs, label) {
   $('.labeltoggle[thelabel="' + label + '"]').toggleClass(
     "active",
@@ -500,7 +487,6 @@ export function updateSelectionPanels() {
   updateForm();
   updateChronoSelection();
   updateSelectID();
-  updateFormButtons();
   if (typeof zoomOverlay !== "undefined") zoomOverlay.refreshFromSelection(); // not created before initZoomView
 }
 export function updateDeleteButton() {
@@ -646,5 +632,4 @@ export function updateAnnotationStatistics() {
 updateForm = instrument("form", "updateForm", updateForm);
 updateEventTree = instrument("form", "updateEventTree", updateEventTree);
 updateSelectID = instrument("form", "updateSelectID", updateSelectID);
-updateFormButtons = instrument("form", "updateFormButtons", updateFormButtons);
 updateDeleteButton = instrument("form", "updateDeleteButton", updateDeleteButton);

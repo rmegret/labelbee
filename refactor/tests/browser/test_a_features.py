@@ -219,7 +219,7 @@ def test_a12_notes_field_follows_a_load_and_an_erase(ui, sample_dir):
 
 
 PANELS = """() => ({box: overlay.getActiveRect() ? String(overlay.getActiveRect().id) : null, key: selection.getKey(),
-  delete_on: !$('#deleteButton').hasClass('disabled'), annotate_on: !$('#newRectForCurrentTag').hasClass('disabled'),
+  delete_on: !$('#deleteButton').hasClass('disabled'), 
   selectID: $('#selectID').val(), I: $('#I').val()})"""
 
 
@@ -240,13 +240,13 @@ def _background_click(ui, key=None, move=0):
 
 
 def test_a13_buttons_and_id_fields_follow_the_selected_annotation(ui, sample_dir):
-    """ADR 0019 Ez2: Delete and Annotate and the two ID fields after each way to select and deselect."""
+    """ADR 0019 Ez2: Delete and the two ID fields after each way to select and deselect."""
     ui.open()
     ui.load_events(sample_dir / "events_v2.json")
     ui.wait_tracks()
     ui.open_panel("Annotations")
-    selected = {"box": "1", "key": {"frame": 0, "id": "1"}, "delete_on": True, "annotate_on": False, "selectID": "1", "I": "1"}
-    nothing = {"box": None, "key": None, "delete_on": False, "annotate_on": False, "selectID": "", "I": ""}
+    selected = {"box": "1", "key": {"frame": 0, "id": "1"}, "delete_on": True, "selectID": "1", "I": "1"}
+    nothing = {"box": None, "key": None, "delete_on": False, "selectID": "", "I": ""}
     assert ui.js(PANELS) == nothing
     ui.click_box("1")
     ui.settle(300)
@@ -260,20 +260,20 @@ def test_a13_buttons_and_id_fields_follow_the_selected_annotation(ui, sample_dir
     assert ui.js(PANELS) == selected
     ui.goto_frame(2)                                      # no box of that ID on the frame: the ID stays, currID empties
     ui.settle(500)
-    assert ui.js(PANELS) == {"box": None, "key": None, "delete_on": False, "annotate_on": True, "selectID": "1", "I": ""}
+    assert ui.js(PANELS) == {"box": None, "key": None, "delete_on": False, "selectID": "1", "I": ""}
     ui.goto_frame(0)
     ui.settle(500)
     assert ui.js(PANELS) == selected
     ui.js("$('#selectID').val('no-such-id').trigger('change')")      # the field is in a closed panel
     ui.settle(500)
-    assert ui.js(PANELS) == {"box": None, "key": None, "delete_on": False, "annotate_on": True, "selectID": "no-such-id", "I": ""}
+    assert ui.js(PANELS) == {"box": None, "key": None, "delete_on": False, "selectID": "no-such-id", "I": ""}
     ui.js("$('#selectID').val('1').trigger('change')")      # the field is in a closed panel
     ui.settle(500)
     assert ui.js(PANELS) == selected
     ui.page.click("#deleteButton")
     ui.wait_js("!(events.toObject()['0'] || {})['1']")
     ui.settle(500)
-    assert ui.js(PANELS) == {"box": None, "key": None, "delete_on": False, "annotate_on": True, "selectID": "1", "I": ""}
+    assert ui.js(PANELS) == {"box": None, "key": None, "delete_on": False, "selectID": "1", "I": ""}
 
 
 def test_a14_form_and_delete_while_a_box_is_drawn_or_dragged(ui, sample_dir):
