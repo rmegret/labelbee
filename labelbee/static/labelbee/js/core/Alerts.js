@@ -44,6 +44,18 @@ export function reportLoadError(what, report = pageReport) {
   };
 }
 
+/** The `error` callback of an AJAX request for a list of files: told in the dialog of the notification center, as plain
+ * text. `show(text)` also writes it in the window that asked. `what`: "the folder x". */
+export function listingError(what, show) {
+  return function (jqXHR, textStatus, errorThrown) {
+    console.log("AJAX ERROR: listing " + what, jqXHR, textStatus, errorThrown, jqXHR.responseText);
+    const reason = jqXHR.status ? jqXHR.status + " " + (errorThrown || textStatus) : "no answer from the server";
+    const text = "Cannot list " + what + ": " + reason;
+    show(text);
+    notify("error", text, { source: "load" });
+  };
+}
+
 /* AJAX ERRORS (moved from annotation/ServerIO.js, slice 8 step 14c, ADR 0016 rule 7): the `error` callbacks of $.ajax. `typesetAjaxError`
  * hands the formatted HTML to a hook, `showAjaxError` shows it in the main alert (or only logs it). */
 export function typesetAjaxError(title, hook) {

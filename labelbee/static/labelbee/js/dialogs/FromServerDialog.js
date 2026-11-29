@@ -2,7 +2,7 @@
 import { videoManager, setPageObject, fromServerDialog } from '../core/PageObjects.js';
 import { loadEventsFromServerByID, tagsFromServer } from '../commands/LoadFromServer.js';
 import { url_for } from '../core/Utils.js';
-import { typesetAjaxError, showLoadSuccess, recordShown } from '../core/Alerts.js';
+import { typesetAjaxError, listingError, showLoadSuccess, recordShown } from '../core/Alerts.js';
 import { getVideoInfo } from '../video/VideoInfo.js';
 // The dialog that lists the annotation files of the database (recent events or tags, advanced search, metadata) and loads one (ES module, refactor slice 8 step 13c, ADR 0015), moved unchanged from AnnotationIO.js.
 // The instance is `fromServerDialog` of core/PageObjects.js (on `window` for the inline handlers) (read by video/VideoControl.js, dialogs/VideoListBrowser.js, the
@@ -188,12 +188,10 @@ function FromServerDialog() {
       method: 'get',
       data: {video_id : videoManager.currentVideoID, data_type: theDialog.data_type, allusers: allusers}, 
       dataType: 'json',
-      error: typesetAjaxError(
-        "ERROR in EventsFromServer dialog",
-        function (html) {
-          theDialog.setMessage(html);
-        }
-      ),
+      error: listingError("the " + theDialog.data_type + " files", (text) => {
+        theDialog.setMessage("red", "");
+        div.find(".modal-message").text(text);
+      }),
       success: function(json){
       theDialog.json = json["data"];
       console.log("fromServerDialog: (ajax) Load "+ theDialog.data_type + "files data from server: Success", json);

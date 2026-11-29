@@ -270,3 +270,42 @@ def test_f4_database_tags_load_from_the_server_dialog_what_is_shown(ui):
     assert "ERROR" not in ui.page.inner_text("#from-server-dialog")
     assert server_dialog_message(ui) == ""
     assert ui.main_alert() is None
+
+
+@pytest.mark.parametrize("answer, expected", [
+    ({"status": 500, "body": "<h1>boom</h1>"}, "Cannot list the folder {}: 500"),
+    ({"status": 200, "content_type": "application/json", "body": "{}"}, "Format error in server response"),
+], ids=["server error", "bad answer"])
+def test_a_folder_that_cannot_be_listed_is_told_in_a_dialog(ui, answer, expected):
+    ui.allow("500", "AJAX ERROR")
+    ui.open()
+    ui.open_subpanel("Server storage")
+    ui.page.click("a[onclick*='pickEventsCSVDialog']")
+    ui.page.wait_for_selector(".modal.in button:has-text('sample/')")
+    ui.page.route("**/sample*format=json*", lambda route: route.fulfill(**answer))
+    ui.page.click(".modal.in button:has-text('sample/')")
+    shown = ui.wait_main_alert("Format error" if "Format" in expected else "Cannot list the folder")
+    assert expected.split("{}")[0] in shown and "boom" not in shown
+    ui.close_main_alert()
+    assert ui.page.locator("#dialog-filepicker-from-server").is_visible()
+    ui.page.click("#dialog-filepicker-from-server .modal-footer button:has-text('Close')")
+    ui.page.wait_for_selector("#dialog-filepicker-from-server", state="hidden")
+    assert history_rows(ui)[0][:2] == ["error", "load"]
+
+
+def test_an_advanced_list_that_cannot_be_read_is_told_in_a_dialog(ui):
+    ui.allow(r"sort_(both|asc|desc)\.png", "500", "AJAX ERROR")
+    ui.open()
+    ui.js("fromServerDialog.openRecentLoadingDialog('event')")
+    ui.page.wait_for_selector("#from-server-dialog", state="visible")
+    ui.wait_js("!/Please wait/.test(document.querySelector('#from-server-dialog .modal-message').textContent)")
+    ui.settle(500)
+    ui.page.route("**/api/v1/annotations?*", lambda route: route.fulfill(status=500, body="boom"))
+    ui.js("fromServerDialog.showAdvancedLoadingDialog(false)")
+    text = "Cannot list the event files: 500"
+    assert text in ui.wait_main_alert(text)
+    assert text in server_dialog_message(ui)
+    ui.close_main_alert()
+    ui.page.click("#from-server-dialog .modal-footer button")
+    ui.page.wait_for_selector("#from-server-dialog", state="hidden")
+    assert history_rows(ui)[0][:2] == ["error", "load"]

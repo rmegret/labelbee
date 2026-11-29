@@ -1,6 +1,6 @@
 /*jshint esversion: 6, asi: true */
 import { url_for } from "../core/Utils.js"
-import { showAjaxError, typesetAjaxError, recordShown } from "../core/Alerts.js"
+import { showAjaxError, listingError, mainAlert } from "../core/Alerts.js"
 import { notify } from "../core/Notifier.js"
 
 // The dialog that picks a file in a directory of the server (`/rest/...` listing, preview, load) (ES module, refactor slice 8 step 13c, ADR 0015), moved unchanged from labelBee.js.
@@ -152,7 +152,7 @@ export function FilePickerFromServerDialog() {
         ) {
           div.find(".modal-body").html("No valid JSON");
           div.find(".modal-message").html("Format error in server response");
-          recordShown("error", "Format error in server response");
+          mainAlert("Format error in server response", "load");
           return;
         }
 
@@ -210,15 +210,7 @@ export function FilePickerFromServerDialog() {
         // and filled with links to each Track file
         // Clicking on one of the link will trigger eventsFromServer()
       },
-      error: function (data) {
-          console.log('ajax received', data)
-          typesetAjaxError(
-            "FilePickerFromServerDialog: ERROR",
-            function (html) {
-              div.find(".modal-message").html(html);
-            }
-          )
-        }
+      error: listingError("the folder " + route, (text) => div.find(".modal-message").text(text)),
     });
   };
 
