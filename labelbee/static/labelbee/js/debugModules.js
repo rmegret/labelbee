@@ -50,6 +50,7 @@ import * as FromServerDialog from './dialogs/FromServerDialog.js';
 import * as LabelListFromServerDialog from './dialogs/LabelListFromServerDialog.js';
 import * as NotificationCenter from './dialogs/NotificationCenter.js';
 import * as SwapIdDialog from './dialogs/SwapIdDialog.js';
+import * as TimelineDialog from './dialogs/TimelineDialog.js';
 import * as EventsNotes from './form/EventsNotes.js';
 import * as EventTree from './form/EventTree.js';
 import * as Form from './form/Form.js';
@@ -90,7 +91,7 @@ export const DEBUG_MODULES = Object.freeze({
   ChronoDragControl, ChronoRender, ChronoState, ChronoUtils, ListenerBag, VideoCacheStatus, VideoKeyframes,
   PageObjects, AnnotationCodec, CsvSchemas, Decode, Export, EditActions, Load, LoadFromFile, LoadFromServer, SaveToFile,
   SaveToServer, Alerts, HashState, Notifier, RefreshInstrumentBridge, StatusWidget, Utils, EventsCSVManualFilePicker,
-  FilePickerFromServerDialog, VideoListBrowser, FromServerDialog, LabelListFromServerDialog, NotificationCenter, SwapIdDialog, EventsNotes, EventTree, Form, VisitControl,
+  FilePickerFromServerDialog, VideoListBrowser, FromServerDialog, LabelListFromServerDialog, NotificationCenter, SwapIdDialog, TimelineDialog, EventsNotes, EventTree, Form, VisitControl,
   Csrf, LocalFile, ServerIO, labelBee, ChronoLayout, FitControls, NavMenu, PanelRows, ShowHide, SplitLayout, TouchResize,
   VideoSettings, BeeRect, Drawing, Mouse, SelectedAnnotation, Overlay, OverlayOptions, TimelinePicker, Transform, SelectionControl, Login,
   HoverControl, VideoCache, VideoControl, VideoInfo, VideoList, ZoomView,

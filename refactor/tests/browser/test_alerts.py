@@ -100,3 +100,27 @@ def test_load_from_data_video_reports_and_closes_the_picker(ui):
     ui.close_load_success("Video loaded from ")
     ui.page.wait_for_selector("#dialog-filepicker-from-server", state="hidden")
     ui.wait_video()
+
+
+def test_t1_draw_timeline_shows_the_frames_in_its_own_dialog(ui, sample_dir):
+    ui.open()
+    ui.load_events(sample_dir / "events_v2.json")
+    ui.wait_tracks()
+    ui.open_panel("Annotations")
+    ui.click_box("1")
+    draw = lambda: ui.page.dispatch_event("#drawTimelineButton", "click")        # in a section hidden by default
+    draw()
+    ui.page.wait_for_selector("#timelineDialog", state="visible")
+    ui.wait_js("document.querySelectorAll('#timelineDialog .timeline-frames > div').length == 11")
+    ui.wait_js("document.querySelector('#timelineDialog .timeline-status').textContent === ''")
+    assert ui.page.inner_text("#timelineDialog .timeline-frames > div >> nth=5").strip() == "Frame 0"
+    ui.page.click("#timelineDialog .modal-footer button")
+    ui.page.wait_for_selector("#timelineDialog", state="hidden")
+    ui.wait_js("!document.querySelector('.modal-backdrop')")                      # the close has finished
+    ui.mod("SelectionControl.js", "M.deselectBee()")
+    draw()                                                                        # nothing selected
+    ui.wait_js("/please select an annotation/.test(document.querySelector('#timelineDialog .timeline-status').textContent)")
+    assert ui.page.locator("#timelineDialog .timeline-frames > div").count() == 0
+    ui.page.click("#timelineDialog .modal-footer button")
+    ui.page.wait_for_selector("#timelineDialog", state="hidden")
+    assert history_rows(ui)[0] == ["warning", "", "Timeline: please select an annotation"]

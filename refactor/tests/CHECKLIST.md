@@ -37,6 +37,7 @@ Record each run in the log at the end.
 | A10 | Open the zoom view on a tag (needs tags) | Tags are drawn, DM filter responds |
 | A11 | Load tracks with parts (tracks CSV) and show parts | Parts are drawn |
 | A12 | Type in "Notes for current events", then save (D1) | The notes are in the saved file |
+| A13 | Show the "Draw timeline" button (view option), select a box, press it | A "Timeline" window shows the progress, then 11 crops around the annotation; "Close" closes it. With nothing selected it says to select an annotation |
 
 ## B. Annotation store and bridge (slice 3, [ADR 0005](../design/0005-slice-annotation-loaders.md))
 | ID | Do | Expect |

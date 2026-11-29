@@ -34,6 +34,7 @@ import { selection } from "./annotation/SelectionModelBridge.js";
 import { printMessage } from "./core/Alerts.js";
 import { initNotificationCenter } from "./dialogs/NotificationCenter.js";
 import { initSwapIdDialog } from "./dialogs/SwapIdDialog.js";
+import { initTimelineDialog } from "./dialogs/TimelineDialog.js";
 import { toggleHidden } from './layout/ShowHide.js';
 import { setScriptName } from './core/Utils.js';
 
@@ -85,6 +86,7 @@ export function init(videoID, tagID) {
   initLabelListFromServerDialog();
   initFromServerDialog();
   initSwapIdDialog();
+  initTimelineDialog();
   initEventsCSVManualFilePicker();
   initEventsNotes();
 

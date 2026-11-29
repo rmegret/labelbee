@@ -418,7 +418,7 @@
                         class="glyphicon glyphicon-chevron-right small"></span>-</button>
                     <button onclick="editor.modifySpan('setspan')" type="button"
                       class="btn btn-blue-toggle btn-xs setspan" title="Set timespan for this event">Set Span</button>
-                    <button onclick="overlay.modes['pick-frame'].drawTimelineCurrentObject()" type="button"
+                    <button id="drawTimelineButton" type="button"
                       class="btn btn-blue-toggle btn-xs small" title="Show video around this event">Draw
                       timeline<br>(Experimental)</button>
                     <button onclick="editor.modifySpan('restrictright')" type="button"
@@ -1648,6 +1648,25 @@
         <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
         <button type="button" class="btn btn-primary" id="swapIdNext">Swap</button>
         <button type="button" class="btn btn-danger" id="swapIdConfirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Frames around the selected annotation, drawn by js/dialogs/TimelineDialog.js -->
+<div class="modal fade" id="timelineDialog" role="dialog">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+        <h4 class="modal-title">Timeline</h4>
+      </div>
+      <div class="modal-body">
+        <p class="timeline-status"></p>
+        <div class="timeline-frames"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
       </div>
     </div>
   </div>

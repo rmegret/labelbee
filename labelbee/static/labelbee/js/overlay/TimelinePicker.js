@@ -305,64 +305,6 @@ TimelinePicker.prototype.getFrameCropImg = async function(frame, crop) {
         img.src = data
     return img
 }
-TimelinePicker.prototype.getFrameCropCurrentObject = async function(framedelta, size, displaySize) {
-    let rect = this.overlay.getActiveRect()
-    if (!rect) {
-        printMessage("Timeline: please select an annotation")
-        return
-    }
-    let obs = rect.obs
-    if (!obs) {
-        printMessage("Timeline: annotation missing obs internal data. Try changing frame")
-        return
-    }
-    if (!size) {
-        size = obs.width>obs.height ? obs.width : obs.height
-        size *= 4
-    }
-    if (!displaySize) {
-        displaySize = 300
-    }
-    let w = size
-    let h = size
-
-    let cx = obs.x + obs.width/2
-    let cy = obs.y + obs.height/2
-    let crop = {x: Math.round(cx-w/2), y: Math.round(cy-h/2), w: w, h: h}
-    let frame = Number(obs.frame)+Number(framedelta)
-    let data = undefined
-    if (frame>=0) {
-        data = await videoControl.videoCache.getFrameCropDataURL(videoControl.video.src, frame, 20, crop)
-        //console.log(videoControl.video.src, frame)
-        //console.log(crop)
-        //console.log(data)
-    }
-
-    let div = $('<div style="display: inline-block"><small>Frame '+frame+'</small><br></div>')
-    let img = $('<img/>')[0]
-    if (data)
-        img.src = data
-    div.append(img)
-    $('#alerttext').append(div)
-    img.width = displaySize
-    img.height = displaySize
-}
-TimelinePicker.prototype.drawTimelineCurrentObject = async function() {
-    let frames =  [-16,-8,-4,-2,-1,0,1,2,4,8,16]
-    videoControl.pause()
-    printMessage("Paused, need to preload video frames")
-    await videoControl.videoCache.preloadFrames(videoControl.video.src, frames, getVideoInfo().videofps)
-        .then(function() {
-            printMessage("Preload done")
-            overlay.hardRefresh()
-        })
-    console.log('Creating timeline...')
-    printMessage("Timeline:<br>")
-    for (const i of frames) {
-        //console.log(i); 
-        await this.getFrameCropCurrentObject(i, undefined, 200)
-    }
-}
 TimelinePicker.prototype.drawTimelinePickFrameMode = async function(size, displaySize) {
     let overlay = this.overlay
     let centerframe = videoControl.currentFrame

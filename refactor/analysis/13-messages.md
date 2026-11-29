@@ -24,8 +24,6 @@ Paths are under `labelbee/static/labelbee/js/`.
 | Msg10 | `SelectionControl.js:48` | Swap ID, stage 1: new ID field, SWAP, CANCEL | yes [ran] |
 | Msg11 | `SelectionControl.js:37` | Swap ID, stage 2: number of frames and swaps, CONFIRM, CANCEL | yes [ran] |
 | Msg12 | `SelectionControl.js:18`, `:42` | "No bee selected"; "SwapID canceled" | [read] |
-| Msg13 | `overlay/TimelinePicker.js:346`, `:353`-`:360` | "Draw timeline" button: progress, then 11 image crops appended into the box (nothing clickable). The button is in the "Selected" section, hidden by default (a view option shows it) | yes [ran] (called from code); erased on frame change [ran] |
-| Msg14 | `overlay/TimelinePicker.js:311`, `:316` | Draw timeline errors: no annotation selected; annotation data missing | [read] |
 
 ### Warnings and errors
 | Msg | Where | Content | Seen |
@@ -45,6 +43,9 @@ Paths are under `labelbee/static/labelbee/js/`.
 | Msg40 | `overlay/Overlay.js:304`, `:349` | "Preload done", after frames load in the cached and difference views; can follow frame changes | [read] |
 | Msg41 | `overlay/TimelinePicker.js:375`, `:443` | "Paused, need to preload video frames" (pick-frame, pick-flower; their images go to their own panel) | [read] |
 | Msg42 | `form/VisitControl.js:346` | "Paused, need to preload video frames" (whether this is reached was not checked) | [read] |
+
+Msg13 and Msg14 ("Draw timeline" progress, crops and errors) left the box: `dialogs/TimelineDialog.js` shows them in its own window,
+and its errors are also kept in the notification history (step 15c).
 
 Not messages: `overlay/TimelinePicker.js:196`-`:199` (`doSwap2`) has no caller [read]; commented-out calls are ignored.
 Other references to remove with the box: `labelBee.js:203` (resizable), `labelbee/static/labelbee/css/custom.css:1057`.
