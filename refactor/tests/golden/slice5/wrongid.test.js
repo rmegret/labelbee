@@ -22,6 +22,16 @@ test('wrongidToggled off: the label only', async () => {
   assert.deepEqual(W.wrongidToggled({ ID: '1', labels: 'wrongid,pollen', fix: { newid: '9' } }, false), { labels: 'pollen' });
 });
 
+test('wrongidConfirmed: the label and the typed id in one write; empty: the label only, the id unknown', async () => {
+  const W = await load();
+  assert.deepEqual(json(W.wrongidConfirmed({ ID: '1', labels: 'pollen' }, '9')), { labels: 'pollen,wrongid', fix: { newid: '9' }, newid: '9' });
+  assert.deepEqual(json(W.wrongidConfirmed({ ID: '1', labels: '' }, undefined)), { labels: 'wrongid', fix: {} });
+  const obs = { ID: '1', labels: 'wrongid', newid: '4', fix: { newid: '4', tagangle: 90 } };
+  assert.deepEqual(json(W.wrongidConfirmed(obs, '9')), { labels: 'wrongid', newid: '9', fix: { newid: '9', tagangle: 90 } });
+  assert.equal(W.wrongidConfirmed(obs, undefined).newid, undefined);
+  assert.deepEqual(obs.fix, { newid: '4', tagangle: 90 });
+});
+
 test('newidTyped: newid and fix.newid, the label, the other fields of fix kept, the input not mutated', async () => {
   const W = await load();
   assert.deepEqual(json(W.newidTyped({ ID: '1', labels: '' }, '9')), { newid: '9', fix: { newid: '9' }, labels: 'wrongid' });

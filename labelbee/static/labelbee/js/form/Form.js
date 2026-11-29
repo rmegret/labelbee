@@ -16,7 +16,6 @@ import { selectedAnnotation } from "../overlay/SelectedAnnotation.js";
 import { storeUnit } from "../commands/EditActions.js";
 import { updateChronoSelection } from "../chrono/ChronoRender.js";
 import * as EventTree from "./EventTree.js";
-import * as WrongId from "../annotation/WrongId.js";
 import { logging } from "../core/Notifier.js";
 import { refresh } from "../annotation/RefreshBridge.js";
 import { selection } from "../annotation/SelectionModelBridge.js";
@@ -27,6 +26,13 @@ import { createChoiceMenu } from "./ChoiceMenu.js";
 export let labelButtonsArray; // [{label, description, ...}], set by initSelectionControl or by the labels loaded from the server
 export function setLabelButtons(items) {
   labelButtonsArray = items;
+}
+
+/* What wrongID opens (the buttons and the label's access key). The editor is a dialog, a layer above the form:
+ * the page wiring gives it (ADR 0022). */
+let wrongIdEditor;
+export function setWrongIdEditor(editor) {
+  wrongIdEditor = editor;
 }
 
 export function initSelectionControl() {
@@ -436,10 +442,10 @@ export function updateForm() {
   }
 
   if (idPolicyMenu) idPolicyMenu.setValue(labelForm.config.existingIdPolicy); // may be set from the console
-  $("#newid").val("");
+  const newid = annotation === null ? null : annotation.obs.newid;
+  $(".wrongid-newid").text(newid != null ? " \u2192 " + newid : ""); // on the wrongID button of the BeeID panel
   if (annotation === null) {
     $("#I").val("");
-    $("#newid").val("");
 
     $("#X").html("X: -");
     $("#Y").html("Y: -");
@@ -482,8 +488,6 @@ export function updateForm() {
     for (var labelItem of labelButtonsArray) {
       updateButtonsForLabel(obs, labelItem.label);
     }
-
-    if (obs.newid != null) $("#newid").val(obs.newid);
   }
 }
 
@@ -553,11 +557,10 @@ function labelToggle(thelabel, isOn) {
   }
 
   if (thelabel == "wrongid") {
-    // the wrong-id unit has its own editor (ADR 0008 step 5)
-    storeUnit(activeObject, WrongId.wrongidToggled(obs, isOn));
-  } else {
-    storeUnit(activeObject, { labels: Labels.update(obs.labels, thelabel, isOn) });
+    wrongIdEditor(activeObject); // a dialog: it stores and refreshes when it is confirmed
+    return;
   }
+  storeUnit(activeObject, { labels: Labels.update(obs.labels, thelabel, isOn) });
 
   console.log(
     "onLabelToggled: thelabel=",

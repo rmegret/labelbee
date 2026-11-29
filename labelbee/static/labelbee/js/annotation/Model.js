@@ -13,7 +13,6 @@
  */
 import { videoControl } from '../core/PageObjects.js';
 import { AnnotationStore } from './AnnotationStore.js';
-import { logging } from '../core/Notifier.js';
 import { getVideoInfo } from '../video/VideoInfo.js';
 
 const events = AnnotationStore.events;

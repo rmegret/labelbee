@@ -1,6 +1,6 @@
 # ADR 0022: policy for an ID change to a taken ID; wrongID dialog
 
-Status: accepted (maintainer request, 2026-11-29). A change of behavior, asked for by the maintainer; not a refactor step.
+Status: implemented (maintainer request, 2026-11-29). A change of behavior, asked for by the maintainer; not a refactor step.
 Defaults marked (d) were chosen by the implementer and await the maintainer's review.
 
 ## Policy

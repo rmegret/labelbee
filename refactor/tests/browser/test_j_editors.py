@@ -150,23 +150,74 @@ def test_j6_notes_are_stored_and_the_rest_is_untouched(ui, sample_dir):
     assert {k: v for k, v in after.items() if k != "notes"} == {k: v for k, v in before.items() if k != "notes"}
 
 
+WRONGID = "#beeidpanel button[thelabel=wrongid]"
+
+
+def open_wrongid(ui, button=WRONGID):
+    ui.page.click(button)
+    ui.page.wait_for_selector(".choice-dialog.in")
+    ui.wait_js("document.activeElement.classList.contains('choice-dialog-input')")
+
+
+def close_wrongid(ui, choice=None, key=None):
+    if key:
+        ui.page.keyboard.press(key)
+    else:
+        ui.page.click(f".choice-dialog button[data-choice={choice}]")
+    ui.page.wait_for_selector(".choice-dialog", state="detached")
+    ui.settle()
+
+
+def dialog_buttons(ui):
+    return ui.page.locator(".choice-dialog .modal-footer button").all_inner_texts()
+
+
 def test_j7_the_wrong_id_edits(ui, sample_dir):
-    """Three writers of `newid`/`fix` today (ADR 0008 step 5 makes them one): the label toggle creates `fix`, the newid box sets both."""
+    """The wrongID dialog (ADR 0022): Confirm switches the label on with the typed id or none, Remove switches it off and
+    keeps `newid`, which the button shows and the dialog proposes again."""
     ui.open()
     ui.load_events(sample_dir / "events_v2.json")
     ui.wait_tracks()
     open_editor_panels(ui)
     ui.click_box("1")
-    ui.page.click("button.labeltoggle[thelabel=wrongid]:visible")
+    open_wrongid(ui)
+    assert dialog_buttons(ui) == ["Cancel", "Confirm"]
+    assert "wrongid" not in ui.tracks()["0"]["1"]["labels"]             # nothing before the answer
+    close_wrongid(ui, key="Enter")                                      # empty: the correct id is unknown
     obs = ui.tracks()["0"]["1"]
     assert "wrongid" in obs["labels"].split(",")
-    assert obs["fix"] == {}                                             # created empty by the toggle
-    assert "newid" not in obs
-    ui.page.fill("#newid", "9")
-    ui.page.press("#newid", "Enter")
+    assert obs["fix"] == {} and "newid" not in obs
+    assert ui.page.inner_text(WRONGID).strip() == "wrongID"
+
+    open_wrongid(ui)
+    assert dialog_buttons(ui) == ["Cancel", "Remove wrongID", "Confirm"]
+    ui.page.fill(".choice-dialog-input", "9")
+    close_wrongid(ui, key="Enter")
     obs = ui.tracks()["0"]["1"]
     assert obs["newid"] == "9" and obs["fix"] == {"newid": "9"}
     assert "wrongid" in obs["labels"].split(",")
+    assert "\u2192 9" in ui.page.inner_text(WRONGID)
+
+    open_wrongid(ui, "#labeltoggle-panel button[thelabel=wrongid]")     # the button of the Labels panel: the same dialog
+    assert ui.page.input_value(".choice-dialog-input") == "9"
+    close_wrongid(ui, "remove")
+    obs = ui.tracks()["0"]["1"]
+    assert "wrongid" not in obs["labels"].split(",") and obs["newid"] == "9" and obs["fix"] == {"newid": "9"}
+    assert "\u2192 9" in ui.page.inner_text(WRONGID)
+
+
+@pytest.mark.parametrize("how", ["button", "escape"])
+def test_j7d_cancelling_the_wrong_id_dialog_stores_nothing(ui, sample_dir, how):
+    ui.open()
+    ui.load_events(sample_dir / "events_v2.json")
+    ui.wait_tracks()
+    open_editor_panels(ui)
+    ui.click_box("1")
+    before = ui.tracks()
+    open_wrongid(ui)
+    ui.page.fill(".choice-dialog-input", "9")
+    close_wrongid(ui, "cancel") if how == "button" else close_wrongid(ui, key="Escape")
+    assert ui.tracks() == before
 
 
 def test_j7b_the_tag_rotation_and_the_alternate_tag_click(ui, sample_dir):

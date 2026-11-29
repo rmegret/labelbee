@@ -14,9 +14,9 @@ import { initFromServerDialog } from "./dialogs/FromServerDialog.js"
 import { initLabelListFromServerDialog } from "./dialogs/LabelListFromServerDialog.js"
 import { initEventsCSVManualFilePicker } from "./dialogs/EventsCSVManualFilePicker.js"
 import { Chronogram } from "./chrono/Chrono.js";
-import { storeUnit, submitDraft } from "./commands/EditActions.js";
+import { submitDraft } from "./commands/EditActions.js";
 import { initRegionFilters, onTrackWindowChanged } from "./chrono/ChronoControlInteraction.js";
-import { initSelectionControl, labelsProcessKey, updateForm } from "./form/Form.js";
+import { initSelectionControl, labelsProcessKey, updateForm, setWrongIdEditor } from "./form/Form.js";
 import { deleteSelected } from "./SelectionControl.js";
 import { OverlayControl } from "./overlay/Overlay.js";
 import { VideoControl } from "./video/VideoControl.js";
@@ -25,7 +25,6 @@ import { initVideoListBrowser, fetchVideoList, videoLoadReport } from "./dialogs
 import { initZoomView } from "./zoom/ZoomView.js";
 import { loadEventsFromServerByID } from "./commands/LoadFromServer.js";
 import { loadTracks } from "./commands/Load.js";
-import * as WrongId from "./annotation/WrongId.js";
 import { logging, notify } from "./core/Notifier.js";
 import { hashState } from "./core/HashState.js";
 import { refresh } from "./annotation/RefreshBridge.js";
@@ -33,6 +32,7 @@ import { selection } from "./annotation/SelectionModelBridge.js";
 import { initNotificationCenter } from "./dialogs/NotificationCenter.js";
 import { initSwapIdDialog } from "./dialogs/SwapIdDialog.js";
 import { requestIdChange } from "./dialogs/IdChangeDialog.js";
+import { editWrongId } from "./dialogs/WrongIdDialog.js";
 import { initTimelineDialog } from "./dialogs/TimelineDialog.js";
 import { toggleHidden } from './layout/ShowHide.js';
 import { setScriptName } from './core/Utils.js';
@@ -90,6 +90,7 @@ export function init(videoID, tagID) {
 
   // ## Control panel
   // import * from "SelectionControl.js"
+  setWrongIdEditor(editWrongId);
   initSelectionControl();
 
   // Need collapsible before ZoomView
@@ -364,28 +365,6 @@ export function onKeyDown_IDEdit(event) {
     } else { /* status=="db"*/
       requestIdChange(activeObject, new_id) // asks or tells first when the id is taken (ADR 0022)
     }
-  }
-}
-
-export function onKeyDown_NewIDEdit(event) {
-  if (logging.keyEvents) console.log("onKeyDown_NewIDEdit: event=", event);
-  var key = event.which || event.keyCode;
-  if (key == 13) {
-    // Enter
-    let frame = videoControl.getCurrentFrame();
-    let fieldID = document.getElementById("newid");
-    let new_id = fieldID.value;
-
-    if (new_id == "") {
-      new_id = undefined;
-    }
-
-    let activeObject = overlay.getActiveRect();
-
-    if (!activeObject) return;
-
-    // a draft is submitted (and rebuilt) by submitDraft inside storeUnit
-    if (storeUnit(activeObject, WrongId.newidTyped(activeObject.obs, new_id), true)) refresh.rebuild();
   }
 }
 

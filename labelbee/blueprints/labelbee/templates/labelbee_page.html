@@ -751,12 +751,10 @@
                         style="position: inline" id="deleteButton">
                       <span id="idPolicyMenu"></span>
                       <br>
-                      <small style="color:blue">newID<input type="text" size="6" value="" id="newid"
-                          onkeypress="editor.onNewIDKey(event)" enterkeyhint="done"></input></small>
                         <button onclick=" labelForm.onLabelToggled(event)" type="button"
                           class="btn btn-green-toggle btn-sm labeltoggle wrongid" thelabel="wrongid"
-                          title="Toogle WrongID label: when a tag is detected but decoded with an incorrect ID">wrongID
-                        <span class="glyphicon glyphicon-remove small blue"></span></button>
+                          title="WrongID: a tag is detected but decoded with an incorrect ID (asks for the correct ID)">wrongID
+                        <span class="glyphicon glyphicon-remove small blue"></span><b class="wrongid-newid"></b></button>
                         <button type="button" onclick="editor.swapID()" class="btn btn-info btn-sm"
                           style="position: inline" id="swapID">SwapID</button>
                     </div>
