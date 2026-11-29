@@ -208,7 +208,6 @@ export function init(videoID, tagID) {
   selection.clear();
   updateForm();
 
-  $('#alerttextblock').resizable()
 
   // // Loading video tag data
   // $.ajax({

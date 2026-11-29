@@ -3,22 +3,16 @@
 Question it answers: what is shown to the user, where, and what would be lost by removing the message box above the video.
 Paths are under `labelbee/static/labelbee/js/`.
 
-## The message box
-`#alerttext`, under the "Messages" header (`labelbee/blueprints/labelbee/templates/labelbee_page.html:217`). Since step 15d nothing writes
-text in it. Two places still empty it: every redraw of the video controls (`video/VideoControl.js`, `hardRefresh`) and every mouse press
-on the video (`overlay/Mouse.js`). Also left: `printMessage` (`core/Alerts.js`, no caller), `$('#alerttextblock').resizable()`
-(`labelBee.js`), `#alerttext` in `labelbee/static/labelbee/css/custom.css`, and tests that click inside the box
-(`refactor/tests/browser/test_a_smoke.py`, `test_l_refresh.py` in the same folder) [read]. All go in step 15e.
-
-Before step 15 the box lost messages: a redraw erased several of them before they could be seen, and a frame change silently cancelled a
-swap of IDs kept in it [ran].
+## The message box (removed)
+The box under the "Messages" header, above the video, was removed in step 15e with `printMessage` (`core/Alerts.js`). It lost messages: a
+redraw erased several of them before they could be seen, and a frame change silently cancelled a swap of IDs kept in it [ran].
 
 | ID | Sev | Finding | Evidence |
 |---|---|---|---|
 | Msg3 | M | `onKeyDown_IDEdit` reports "ID changed + submitted" even when `submitDraft` refused the box (`labelBee.js`), so the history gets a false success next to the "Conflict of ID" warning. Whether Enter can be pressed during a draft was not checked | [read] |
 
 ## Where the former messages go
-Paths and routing as of step 15d. "History": recorded by the notification center, no dialog.
+Paths and routing since step 15e. "History": recorded by the notification center, no dialog.
 
 | Msg | Source | Content | Now |
 |---|---|---|---|

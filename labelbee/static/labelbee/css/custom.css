@@ -1076,11 +1076,6 @@ fieldset[disabled] .btn-window.focus {
   font-weight: bold;
 }
 
-#alerttext {
-  min-width: 200px;
-  display: inline;
-}
-
 #tagImageDiv {
   vertical-align: baseline;
 }

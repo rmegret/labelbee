@@ -200,7 +200,6 @@ TimelinePicker.prototype.hardRefresh = function () {
   function doSetSpanStart() {
     let f = videoControl.getCurrentFrame()
     events.update(frame, id, { span: { f1: f, f2: obs.span.f2 } })
-    //$('#alerttext').html('Set Start DONE')
     //overlay.setInteractionMode('main')
     refresh.rebuild()
   }
@@ -216,7 +215,6 @@ TimelinePicker.prototype.hardRefresh = function () {
   function doSetSpanEnd() {
     let f = videoControl.getCurrentFrame()
     events.update(frame, id, { span: { f1: obs.span.f1, f2: f } })
-    //$('#alerttext').html('Set Start DONE')
     //overlay.setInteractionMode('main')
     refresh.rebuild()
   }

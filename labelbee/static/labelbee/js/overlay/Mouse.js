@@ -442,8 +442,6 @@ export function onMouseDown(option) {
 
   videoControl.pause();
 
-  $("#alerttext").html("");
-
   if (option.e.altKey) {
     if (logging.mouseEvents)
       console.log('onMouseDown: panning', option)

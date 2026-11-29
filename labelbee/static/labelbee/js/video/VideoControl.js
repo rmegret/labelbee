@@ -576,8 +576,6 @@ VideoControl.prototype.updateVideoControlForm = function () {
     $('.currentFrameDiv').html(`<a href="#video_id=${videoManager.currentVideoID}&frame=${this.currentFrame}" target="_blank">Frame: ${this.currentFrame}</a>`) // Add link to current frame in Labelbee
   }
   this.updateTimeFields();
-
-  $("#alerttext").html("");
 };
 
 VideoControl.prototype.hardRefresh = function () {
