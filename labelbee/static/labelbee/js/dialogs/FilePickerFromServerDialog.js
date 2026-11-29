@@ -86,6 +86,11 @@ export function FilePickerFromServerDialog() {
     div.find(".modal-title").html(theDialog.dialogName);
 
     div.find(".dir-uri-btn").off("click").on("click", theDialog.onClickLoad);
+    div.find(".dir-uri-btn-up").off("click").on("click", theDialog.onClickUp).prop("disabled", true);
+    div.find(".dir-uri-text").val("").off("input").on("input", theDialog.updateUpButton);
+    div.find(".dir-uri-btn-refresh").off("click").on("click", theDialog.onClickRefresh);
+    theDialog.currentRoute = null; // the folder listed last
+    theDialog.json = null;
 
     div
       .find(".dir-uri-btn-preview")
@@ -192,6 +197,9 @@ export function FilePickerFromServerDialog() {
 
         div.find(".dir-uri-text").val(route);
 
+        theDialog.currentRoute = route;
+        theDialog.updateUpButton();
+
         div.find(".modal-message").html("");
         theDialog.applyFilter();
 
@@ -226,12 +234,49 @@ export function FilePickerFromServerDialog() {
     theDialog.updateDialog(uri);
   };
   
+  // True when the path field names a file of the listed folder (a file click writes its download address there)
+  this.isListedFile = function (path) {
+    const files = (theDialog.json && theDialog.json.files) || [];
+    return files.some((item) => path === item["uri"] || path === item["download_uri"]);
+  };
+
+  // The path without its last part; null at the top folder (this.route) or outside it
+  this.parentOf = function (path) {
+    const trim = (p) => p.replace(/^\/+|\/+$/g, "");
+    if (!trim(path).startsWith(trim(theDialog.route) + "/")) return null;
+    return trim(path).split("/").slice(0, -1).join("/");
+  };
+
+  // Where "Up" leads: cutting the file name of a listed file leaves the listed folder
+  this.upTarget = function () {
+    const path = div.find(".dir-uri-text").val();
+    if (theDialog.isListedFile(path)) return theDialog.currentRoute;
+    return theDialog.parentOf(path);
+  };
+
+  this.updateUpButton = function () {
+    div.find(".dir-uri-btn-up").prop("disabled", theDialog.upTarget() == null);
+  };
+
+  this.onClickUp = function () {
+    const target = theDialog.upTarget();
+    if (target != null) theDialog.updateDialog(target);
+  };
+
+  // Reads again what the server has at the path in the field (for a listed file: its folder).
+  // An empty path asks for the top folder.
+  this.onClickRefresh = function () {
+    const path = div.find(".dir-uri-text").val();
+    theDialog.updateDialog(theDialog.isListedFile(path) ? theDialog.currentRoute : path);
+  };
+
   this.onClickFile = function (evt) {
     console.log("FilePickerFromServerDialog: onClickFile ", evt);
     console.log(evt.target);
     const uri = $(evt.target).attr("data-uri");
 
     div.find(".dir-uri-text").val(uri);
+    theDialog.updateUpButton();
     theDialog.previewFile(null);
     if (theDialog.schemaProvider != null) theDialog.validateFile(uri);
     //theDialog.loadFile(uri)

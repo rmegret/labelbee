@@ -122,3 +122,41 @@ def test_k8_show_spans_in_the_chronogram(ui):
     assert bars() <= n_tracks                                           # start and end event of a track give one bar
     ui.js("chrono.config.chronoDisplay.flag_showSpans = false; chrono.refresh()")
     assert bars() == 0
+
+
+def test_k10_up_and_refresh_work_on_the_path_of_the_picker(ui, sample_dir):
+    ui.open()
+    ui.open_subpanel("Server storage")
+    ui.page.click("a[onclick*='pickEventsCSVDialog']")
+    dialog = "#dialog-filepicker-from-server"
+    up, refresh, path = dialog + " .dir-uri-btn-up", dialog + " .dir-uri-btn-refresh", dialog + " .dir-uri-text"
+    entry = lambda text: dialog + " .modal-body button:has-text('%s')" % text
+    same = lambda a, b: a.strip("/") == b.strip("/")
+    ui.page.wait_for_selector(entry("sample/"))
+    assert ui.page.is_disabled(up)                                     # the top folder
+    top = ui.page.input_value(path)
+    ui.page.click(entry("sample/"))
+    ui.page.wait_for_selector(dialog + " .file-row")
+    folder = ui.page.input_value(path)
+    assert not same(folder, top) and ui.page.is_enabled(up)
+    added = sample_dir / "zz_added.csv"
+    ui.page.click(entry("tracks.csv [data]"))                          # the path field now names a file
+    added.write_text("a,b\n1,2\n")
+    try:
+        ui.page.click(refresh)                                         # reads the folder of that file again
+        ui.page.wait_for_selector(entry("zz_added.csv"))
+        assert ui.page.input_value(path) == folder
+    finally:
+        added.unlink()
+    ui.page.click(refresh)
+    ui.page.wait_for_selector(entry("zz_added.csv"), state="detached")
+    ui.page.click(entry("tracks.csv [data]"))
+    ui.page.click(up)                                                  # cuts the file name
+    ui.page.wait_for_function("([s, v]) => document.querySelector(s).value === v", arg=[path, folder])
+    ui.page.click(up)                                                  # cuts the folder name
+    ui.page.wait_for_selector(entry("sample/"))
+    assert same(ui.page.input_value(path), top) and ui.page.is_disabled(up)
+    ui.page.fill(path, folder)                                         # a typed path: Refresh reads it
+    assert ui.page.is_enabled(up)
+    ui.page.click(refresh)
+    ui.page.wait_for_selector(entry("tracks.csv [data]"))

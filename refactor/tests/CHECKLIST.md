@@ -60,6 +60,7 @@ Record each run in the log at the end.
 | C9 ★ | With the video open, change the hash to `#video_id=<video id>&video_data=<data id>&frame=<n>` (address bar, no reload) | The events load, the video seeks to frame `<n>`; moving to another frame removes `frame=` from the hash. Opening such a URL cold seeks too (finding F1, fixed) |
 | C10 **[fail]** | Same with a `video_data` id that does not exist | Alert "ERROR loading events with ID <id>"; the seek to `<n>` still happens |
 | C11 | Tracks CSV: "from URI" with a valid URL, then "from /data" | Tracks load; boxes are 300x600 with the +90 angle convention |
+| C11b | "from /data" picker: open a folder, press "Refresh", then "Up" | "Up" cuts the last part of the path (off at the top folder); "Refresh" reads the path in the field again |
 | C12 **[fail]** | "from URI" with a bad URL | Alert "ERROR loading tracks CSV from <url>" |
 | C13 | "gurabo4 video+tracks_tagged" (needs the dataset) | Video and tracks load |
 
