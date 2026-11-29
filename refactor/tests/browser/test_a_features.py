@@ -524,3 +524,19 @@ def test_a22_center_button_centers_the_chronogram_on_the_current_frame(ui, sampl
     assert sum(after) / 2 == pytest.approx(30, abs=0.01)
     assert after[1] - after[0] == pytest.approx(width)
     assert ui.frame() == 30
+
+
+def test_a23_the_overlaid_sidebar_covers_the_resize_handles_of_the_main_pane(ui):
+    ui.page.set_viewport_size({"width": 420, "height": 800})            # narrow: the sidebar overlays the video and the chronogram
+    ui.open()
+    ui.page.click("#sidebar-toggle")
+    ui.wait_js("!document.getElementById('main-split').classList.contains('collapsed')")
+    ui.settle()
+    under = ui.page.evaluate("""() => {
+      const side = document.getElementById('pane-side'), s = side.getBoundingClientRect();
+      return [...document.querySelectorAll('#pane-main .ui-resizable-handle')].filter((h) => h.getClientRects().length).map((h) => {
+        const r = h.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+        if (!(x > s.left && x < s.right && y > s.top && y < s.bottom)) return null;
+        return [h.parentElement.id, side.contains(document.elementFromPoint(x, y))]; }).filter(Boolean); }""")
+    assert {owner for owner, _ in under} == {"canvasresize", "chronoDiv"}
+    assert all(covered for _, covered in under), under
