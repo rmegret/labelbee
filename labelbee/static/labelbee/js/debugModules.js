@@ -74,6 +74,7 @@ import * as TouchResize from './layout/TouchResize.js';
 import * as VideoSettings from './layout/VideoSettings.js';
 import * as BeeRect from './overlay/BeeRect.js';
 import * as Drawing from './overlay/Drawing.js';
+import * as LongPress from './overlay/LongPress.js';
 import * as Mouse from './overlay/Mouse.js';
 import * as SelectedAnnotation from './overlay/SelectedAnnotation.js';
 import * as Overlay from './overlay/Overlay.js';
@@ -98,6 +99,6 @@ export const DEBUG_MODULES = Object.freeze({
   SaveToServer, Alerts, ChoiceDialog, HashState, Notifier, RefreshInstrumentBridge, StatusWidget, Utils, EventsCSVManualFilePicker,
   FilePickerFromServerDialog, VideoListBrowser, FromServerDialog, IdChangeDialog, LabelListFromServerDialog, NotificationCenter, ChoiceMenu, SwapIdDialog, TimelineDialog, WrongIdDialog, EventsNotes, EventTree, Form, VisitControl,
   Csrf, LocalFile, ServerIO, labelBee, ChronoLayout, FitControls, NavMenu, PanelRows, ShowHide, SplitLayout, TouchResize,
-  VideoSettings, BeeRect, Drawing, Mouse, SelectedAnnotation, Overlay, OverlayOptions, TimelinePicker, Transform, SelectionControl, Login,
+  VideoSettings, BeeRect, Drawing, LongPress, Mouse, SelectedAnnotation, Overlay, OverlayOptions, TimelinePicker, Transform, SelectionControl, Login,
   HoverControl, VideoCache, VideoControl, VideoInfo, VideoList, ZoomView,
 });

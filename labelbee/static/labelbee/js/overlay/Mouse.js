@@ -4,6 +4,7 @@
 // `overlay`, `chrono` and `videoControl` come from core/PageObjects.js.
 
 import { videoControl, overlay, chrono } from '../core/PageObjects.js';
+import { watchLongPress } from "./LongPress.js"
 import { addDraftRect, createRect, rectToGeometry, updateRectObsGeometry } from "./BeeRect.js"
 import { tagAngle } from "./Drawing.js"
 import { getObsHandle } from "../annotation/Model.js"
@@ -515,15 +516,29 @@ export function onMouseDown(option) {
     } else if (option.e.ctrlKey) {
       // If CTRL key, draw the box directly. Try to predict ID using TopLeft corner
       onMouseDown_interactiveRect(option)
-    } else if (overlay.opts.clickModeSelectMultiframe) {
-      // If no key, background click: try to select trajectory
-      onMouseDown_selectMultiframe(option)
-      //$('.overlayOpts-clickModeSelectMultiframe').effect({'effect':"highlight","duration":500,"color":"#ffff00"})
+    } else if (option.e.type === "touchstart") {
+      // On a touch screen a long press is the SHIFT click. What a tap does waits until the finger is lifted (or moves),
+      // so that a long press does not deselect first: the selected ID is used for the new box
+      watchLongPress(option.e, {
+        held: (point) => onMouseDown_predict({ e: point }),
+        released: () => onMouseDown_background(option),
+      });
     } else {
-      // A plain click on the background is a deselect (fabric already dropped the box)
-      deselectBee();
-      refresh.selection();
+      onMouseDown_background(option);
     }
+  }
+}
+
+/* A plain click or tap on the background */
+function onMouseDown_background(option) {
+  if (overlay.opts.clickModeSelectMultiframe) {
+    // If no key, background click: try to select trajectory
+    onMouseDown_selectMultiframe(option)
+    //$('.overlayOpts-clickModeSelectMultiframe').effect({'effect':"highlight","duration":500,"color":"#ffff00"})
+  } else {
+    // A plain click on the background is a deselect (fabric already dropped the box)
+    deselectBee();
+    refresh.selection();
   }
 }
 
@@ -571,6 +586,10 @@ function onMouseWheel_Panning(option) {
 }
 
 export function onMouseDown2(ev) {
+  if (ev.originalEvent && ev.originalEvent.pointerType === "touch") {
+    ev.preventDefault(); // no browser menu on a long press: it creates a box
+    return false;
+  }
   if (ev.ctrlKey) {
     console.log("onMouseDown2", ev);
 

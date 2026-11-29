@@ -419,6 +419,13 @@ div.float-right {
 /*     border: 1px solid black; */
     border: none;
 }
+/* A long press on the video creates a box (overlay/LongPress.js): no text selection or callout of the browser's own */
+.canvaswrapper > div.canvas-container {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
 /* Expand-to-fit button of the video, top-right (in the 16px right padding of #canvasresize) */
 #canvasresize {
     position: relative;
