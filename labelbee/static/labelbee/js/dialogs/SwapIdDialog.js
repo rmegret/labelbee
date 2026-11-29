@@ -6,7 +6,6 @@
 import { videoControl, overlay } from '../core/PageObjects.js';
 import { getFramesWithID, getFramesWithSwapID, obs_swapID } from "../annotation/Model.js";
 import { refresh } from "../annotation/RefreshBridge.js";
-import { printMessage } from "../core/Alerts.js";
 import { notify } from "../core/Notifier.js";
 
 let swap = null; // what the second stage shows: {interval, oldId, newId, summary}
@@ -14,7 +13,7 @@ let swap = null; // what the second stage shows: {interval, oldId, newId, summar
 export function openSwapIdDialog() {
   const activeObject = overlay.getActiveRect();
   if (activeObject === null) {
-    printMessage("No bee selected", "red")
+    notify("warning", "No bee selected")
     return false;
   }
   const frame = videoControl.getCurrentFrame();

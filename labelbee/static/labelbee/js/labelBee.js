@@ -27,11 +27,10 @@ import { initZoomView } from "./zoom/ZoomView.js";
 import { loadEventsFromServerByID } from "./commands/LoadFromServer.js";
 import { loadTracks } from "./commands/Load.js";
 import * as WrongId from "./annotation/WrongId.js";
-import { logging } from "./core/Notifier.js";
+import { logging, notify } from "./core/Notifier.js";
 import { hashState } from "./core/HashState.js";
 import { refresh } from "./annotation/RefreshBridge.js";
 import { selection } from "./annotation/SelectionModelBridge.js";
-import { printMessage } from "./core/Alerts.js";
 import { initNotificationCenter } from "./dialogs/NotificationCenter.js";
 import { initSwapIdDialog } from "./dialogs/SwapIdDialog.js";
 import { initTimelineDialog } from "./dialogs/TimelineDialog.js";
@@ -363,7 +362,7 @@ export function onKeyDown_IDEdit(event) {
       activeObject.id = new_id
       submitDraft(activeObject)
       selection.select(frame, new_id)
-      printMessage("ID changed + submitted", "green")
+      notify("success", "ID changed + submitted")
     } else { /* status=="db"*/
       let old_id = activeObject.id
       if (logging.keyEvents)
@@ -373,14 +372,14 @@ export function onKeyDown_IDEdit(event) {
         // Successfull
         activeObject.id = new_id
         selection.select(frame, new_id)
-        printMessage("ID changed succesfully!", "green")
+        notify("success", "ID changed succesfully!")
       } else {
         console.log("onKeyDown_IDEdit: unsuccessfull ID change", {
           object: activeObject,
           old_id: old_id,
           new_id: new_id,
         });
-        printMessage("ID not changed", "orange");
+        notify("warning", "ID not changed");
       }
 
       //console.log(selection.getId())

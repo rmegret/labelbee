@@ -4,52 +4,34 @@ Question it answers: what is shown to the user, where, and what would be lost by
 Paths are under `labelbee/static/labelbee/js/`.
 
 ## The message box
-`#alerttext`, under the "Messages" header (`labelbee/blueprints/labelbee/templates/labelbee_page.html:192`). Written by `printMessage`
-(`core/Alerts.js:95`) or directly. Two places clear it: every redraw of the video controls, hence every frame change and rebuild
-(`video/VideoControl.js:581`), and every mouse press on the video (`overlay/Mouse.js:449`).
+`#alerttext`, under the "Messages" header (`labelbee/blueprints/labelbee/templates/labelbee_page.html:217`). Since step 15d nothing writes
+text in it. Two places still empty it: every redraw of the video controls (`video/VideoControl.js`, `hardRefresh`) and every mouse press
+on the video (`overlay/Mouse.js`). Also left: `printMessage` (`core/Alerts.js`, no caller), `$('#alerttextblock').resizable()`
+(`labelBee.js`), `#alerttext` in `labelbee/static/labelbee/css/custom.css`, and tests that click inside the box
+(`refactor/tests/browser/test_a_smoke.py`, `test_l_refresh.py` in the same folder) [read]. All go in step 15e.
+
+Before step 15 the box lost messages: a redraw erased several of them before they could be seen, and a frame change silently cancelled a
+swap of IDs kept in it [ran].
 
 | ID | Sev | Finding | Evidence |
 |---|---|---|---|
-| Msg1 | H | A message written just before a redraw is erased before the screen is repainted. Confirmed for both ID-change successes; the swap result is also never confirmed (the box is empty after CONFIRM) | [ran] temporary browser probe (not kept) |
-| Msg2 | H | The two swap prompts live in the box. A frame change or a press on the video erases them, which silently cancels the swap | [ran] frame change; [read] mouse press |
-| Msg3 | M | `onKeyDown_IDEdit` writes "ID changed + submitted" even when `submitDraft` refused the box (`labelBee.js:355`). Whether Enter can be pressed during a draft was not checked | [read] |
+| Msg3 | M | `onKeyDown_IDEdit` reports "ID changed + submitted" even when `submitDraft` refused the box (`labelBee.js`), so the history gets a false success next to the "Conflict of ID" warning. Whether Enter can be pressed during a draft was not checked | [read] |
 
-## Every writer
+## Where the former messages go
+Paths and routing as of step 15d. "History": recorded by the notification center, no dialog.
 
-"Seen" is what the user sees today. Only rows marked [ran] were tried in a browser.
-
-### Multi-step (need their own window)
-| Msg | Where | Content | Seen |
+| Msg | Source | Content | Now |
 |---|---|---|---|
-| Msg10 | `SelectionControl.js:48` | Swap ID, stage 1: new ID field, SWAP, CANCEL | yes [ran] |
-| Msg11 | `SelectionControl.js:37` | Swap ID, stage 2: number of frames and swaps, CONFIRM, CANCEL | yes [ran] |
-| Msg12 | `SelectionControl.js:18`, `:42` | "No bee selected"; "SwapID canceled" | [read] |
-
-### Warnings and errors
-| Msg | Where | Content | Seen |
-|---|---|---|---|
-| Msg20 | `labelBee.js:374` | "ID not changed" | no: redraw at `:378` [read], same path as Msg30 |
-| Msg21 | `overlay/BeeRect.js:315` | "Bee X already exists in this frame: created with id Y" | probably not: the click path redraws after (`overlay/Mouse.js`, end of `onMouseDown_predict`) [read]. The path from the "new box for tag" button was not followed |
-| Msg22 | `commands/EditActions.js:37` | "Conflict of ID" (box refused) | probably not: `overlay/Mouse.js:313` redraws after [read] |
-| Msg23 | `overlay/Mouse.js:61` | "Current tag not visible in this frame. Try Next or Prev event" | yes: returns at once [read] |
-| Msg24 | `dialogs/EventsCSVManualFilePicker.js:44` | "Cannot load FILE: reason" | probably behind the open file picker [inferred] |
-| Msg25 | `overlay/TimelinePicker.js:387`, `:456` | Pick-frame and pick-flower: annotation not found | [read] |
-
-### Success and progress
-| Msg | Where | Content | Seen |
-|---|---|---|---|
-| Msg30 | `labelBee.js:367` | "ID changed succesfully!" (also after a swap with an existing ID) | no [ran] |
-| Msg31 | `labelBee.js:357` | "ID changed + submitted" (draft; see Msg3) | [read] |
-| Msg40 | `overlay/Overlay.js:304`, `:349` | "Preload done", after frames load in the cached and difference views; can follow frame changes | [read] |
-| Msg41 | `overlay/TimelinePicker.js:375`, `:443` | "Paused, need to preload video frames" (pick-frame, pick-flower; their images go to their own panel) | [read] |
-| Msg42 | `form/VisitControl.js:346` | "Paused, need to preload video frames" (whether this is reached was not checked) | [read] |
-
-Msg13 and Msg14 ("Draw timeline" progress, crops and errors) left the box: `dialogs/TimelineDialog.js` shows them in its own window,
-and its errors are also kept in the notification history (step 15c).
-
-Not messages: `overlay/TimelinePicker.js:196`-`:199` (`doSwap2`) has no caller [read]; commented-out calls are ignored.
-Other references to remove with the box: `labelBee.js:203` (resizable), `labelbee/static/labelbee/css/custom.css:1057`.
-Tests that click inside it [ran] search: `refactor/tests/browser/test_a_smoke.py:109`, `test_l_refresh.py:146` (same folder).
+| Msg10, Msg11 | `dialogs/SwapIdDialog.js` | Swap ID, two stages | its own window (15b); the result in the history |
+| Msg12 | `dialogs/SwapIdDialog.js` | "No bee selected" | history |
+| Msg13, Msg14 | `dialogs/TimelineDialog.js` | "Draw timeline": progress, crops, errors | its own window (15c); errors also in the history |
+| Msg20, Msg30, Msg31 | `labelBee.js` | "ID not changed" (same ID typed again), "ID changed succesfully!" (also after a swap with a taken ID), "ID changed + submitted" | history |
+| Msg21 | `overlay/BeeRect.js` | "Bee X already exists in this frame: created with id Y" | history |
+| Msg22 | `commands/EditActions.js` | "Conflict of ID" (box refused) | history |
+| Msg23 | `overlay/Mouse.js` | "Current tag not visible in this frame. Try Next or Prev event" | history |
+| Msg24 | `dialogs/EventsCSVManualFilePicker.js` | "Cannot load FILE: reason" | a failed load: history and dialog, over the file picker [ran] |
+| Msg25 | `overlay/TimelinePicker.js` | Pick-frame and pick-flower: annotation not found | history |
+| Msg40-Msg42 | `overlay/Overlay.js`, `TimelinePicker.js`, `form/VisitControl.js` | "Preload done", "Paused, need to preload video frames" | dropped (progress, [Q59](../QUESTIONS.md#q59)) |
 
 ## Other channels
 
@@ -62,5 +44,5 @@ Tests that click inside it [ran] search: `refactor/tests/browser/test_a_smoke.py
 | Load status rows (`core/StatusWidget.js`) | loads | progress display: unchanged |
 
 ## Limits
-Search for `printMessage`, `alerttext` and `alertextwrapper` in `labelbee/` (without `extern/`, `legacy/`) and the tests [ran]; the other channels come from a search
-for their functions and were not exercised.
+The writers were found by a search for `printMessage`, `alerttext` and `alertextwrapper` in `labelbee/` (without `extern/`, `legacy/`) and the
+tests [ran]; the other channels come from a search for their functions and were not exercised.

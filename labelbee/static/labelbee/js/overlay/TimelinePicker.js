@@ -8,7 +8,7 @@ import { getVideoInfo } from '../video/VideoInfo.js'
 import { refresh } from '../annotation/RefreshBridge.js'
 import { selection } from '../annotation/SelectionModelBridge.js'
 import { events } from '../annotation/AnnotationStore.js'
-import { printMessage } from "../core/Alerts.js";
+import { notify } from "../core/Notifier.js";
 
 // Timeline picking of the overlay: the interaction mode 'pick-frame' (set the span of an observation by picking frames in a
 // timeline, Pick Flower tool) and the timeline displays. Moved as it is out of OverlayControl.js and form/VisitControl.js
@@ -314,7 +314,6 @@ TimelinePicker.prototype.drawTimelinePickFrameMode = async function(size, displa
     }
     let deltas =  intervalRange(-overlay.opts.timelineMaxDelta, overlay.opts.timelineMaxDelta)  //[-3,-2,-1,0,1,2,3,4]
     videoControl.pause()
-    printMessage("Paused, need to preload video frames")
     console.log('Creating timeline...')
 
     if (overlay.interaction.mode != 'pick-frame') {
@@ -326,7 +325,7 @@ TimelinePicker.prototype.drawTimelinePickFrameMode = async function(size, displa
     let frame0 = overlay.interaction.opts.frame
     let obs=getObsHandle(frame0,id) 
     if (!obs) {
-        printMessage("Timeline: didn't find annotation to pick frame for")
+        notify("warning", "Timeline: didn't find annotation to pick frame for")
         return
     }
     if (!size) {
@@ -382,7 +381,6 @@ TimelinePicker.prototype.drawImagePickFlowerMode = async function(size, displayS
     let overlay = this.overlay
     
     videoControl.pause()
-    printMessage("Paused, need to preload video frames")
     console.log('Creating pick flower image ...')
 
     if (overlay.interaction.mode != 'pick-frame') {
@@ -395,7 +393,7 @@ TimelinePicker.prototype.drawImagePickFlowerMode = async function(size, displayS
     let obs=getObsHandle(frame0,id) 
     let currentObs = obs
     if (!obs) {
-        printMessage("Timeline: didn't find annotation to pick flower for")
+        notify("warning", "Timeline: didn't find annotation to pick flower for")
         return
     }
     // The `visit` of the observation is the unit written here, always stored whole with events.update (nothing is

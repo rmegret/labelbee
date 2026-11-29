@@ -14,7 +14,6 @@ import { updateChronoXDomainFromVideo } from "../chrono/ChronoRender.js";
 import { tagsFromServer } from "../commands/LoadFromServer.js";
 import { logging } from "../core/Notifier.js";
 import { selection } from "../annotation/SelectionModelBridge.js";
-import { printMessage } from "../core/Alerts.js";
 
 import { hashState } from "../core/HashState.js";
 
@@ -578,7 +577,7 @@ VideoControl.prototype.updateVideoControlForm = function () {
   }
   this.updateTimeFields();
 
-  printMessage("");
+  $("#alerttext").html("");
 };
 
 VideoControl.prototype.hardRefresh = function () {

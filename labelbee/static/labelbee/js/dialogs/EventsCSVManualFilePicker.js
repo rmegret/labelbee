@@ -7,7 +7,8 @@ import { FilePickerFromServerDialog } from "./FilePickerFromServerDialog.js"
 import { url_for } from "../core/Utils.js"
 import { loadCSVFromServer } from "../commands/LoadFromServer.js"
 import * as CsvSchemas from "../codecs/CsvSchemas.js"
-import { printMessage, showLoadSuccess } from "../core/Alerts.js";
+import { showLoadSuccess } from "../core/Alerts.js";
+import { notify } from "../core/Notifier.js";
 
 // ## Manual load of events
 
@@ -41,7 +42,7 @@ class EventsCSVManualFilePicker {
       return; // validateFile showed the error
     }
     if (!res.canLoad) {
-      printMessage($("<div>").text("Cannot load " + res.filename + ": " + res.message).html(), "red");
+      notify("error", "Cannot load " + res.filename + ": " + res.message, { source: "load" });
       return;
     }
     if (res.status !== "ok" &&

@@ -26,7 +26,6 @@ import { logging } from "../core/Notifier.js"
 import { refresh } from "../annotation/RefreshBridge.js"
 import { selection } from "../annotation/SelectionModelBridge.js"
 import { AnnotationStore } from "../annotation/AnnotationStore.js"
-import { printMessage } from "../core/Alerts.js";
 
 // ## Video + canvas
 
@@ -301,7 +300,6 @@ OverlayControl.prototype.redrawVideoFrameDiff = function() {
         //videoControl.videoCache.preloadFrames(videoUrl, interval(frame-20, frame+20), getVideoInfo().videofps)
         videoControl.videoCache.preloadFrames(videoUrl, interval(frame-1,frame), getVideoInfo().videofps)
         .then(function() {
-            printMessage("Preload done")
             overlay.refreshIfLoaded(videoUrl, frame, [frame, frame-1])
         })
         //videoControl.pause() // pause after to avoid infinite loop?
@@ -346,7 +344,6 @@ OverlayControl.prototype.redrawVideoFromCache = function() {
       //videoControl.videoCache.preloadFrames(videoUrl, interval(frame-20, frame+20), getVideoInfo().videofps)
       videoControl.videoCache.preloadFrames(videoUrl, interval(frame-1,frame), getVideoInfo().videofps)
       .then(function() {
-          printMessage("Preload done")
           overlay.refreshIfLoaded(videoUrl, frame, [frame])
       })
       //videoControl.pause() // pause after to avoid infinite loop?

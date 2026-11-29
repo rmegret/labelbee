@@ -11,10 +11,9 @@ import { deselectBee, getCurrentTag, selectBeeByIDandFrame } from "../SelectionC
 import { storeUnit, submitDraft } from "../commands/EditActions.js"
 import { updateForm } from "../form/Form.js"
 import { getVideoInfo } from "../video/VideoInfo.js"
-import { logging } from "../core/Notifier.js"
+import { logging, notify } from "../core/Notifier.js"
 import { refresh } from "../annotation/RefreshBridge.js"
 import { selection } from "../annotation/SelectionModelBridge.js"
-import { printMessage } from "../core/Alerts.js";
 
 // #MARK # LOW-LEVEL MOUSE EVENTS
 
@@ -58,10 +57,7 @@ export function newRectForCurrentTag() {
   }
   let tag = getCurrentTag();
   if (tag == null) {
-    printMessage(
-      "Current tag not visible in this frame. Try Next or Prev event",
-      "red"
-    );
+    notify("warning", "Current tag not visible in this frame. Try Next or Prev event");
     return;
   }
   var rect = newRectForTag(tag);
@@ -446,7 +442,7 @@ export function onMouseDown(option) {
 
   videoControl.pause();
 
-  printMessage("");
+  $("#alerttext").html("");
 
   if (option.e.altKey) {
     if (logging.mouseEvents)

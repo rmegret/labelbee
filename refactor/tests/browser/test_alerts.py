@@ -1,5 +1,9 @@
 """The dialog of the notification center, reached here through `mainAlert` (core/Alerts.js, used by the load errors)
 and its history (ADR 0021). Finding F3 of README.md, fixed."""
+import pytest
+
+from test_k_csv_dialog_and_tree import open_picker_in_sample
+
 
 
 def test_f3_an_alert_opened_while_the_previous_one_fades_out_still_appears(ui):
@@ -124,3 +128,82 @@ def test_t1_draw_timeline_shows_the_frames_in_its_own_dialog(ui, sample_dir):
     ui.page.click("#timelineDialog .modal-footer button")
     ui.page.wait_for_selector("#timelineDialog", state="hidden")
     assert history_rows(ui)[0] == ["warning", "", "Timeline: please select an annotation"]
+
+
+# The warnings and successes that used to be written in the box above the video (step 15d): history only, no dialog.
+def only_history(ui, *expected):
+    """`expected`: (level, text) newest first; nothing opened a dialog."""
+    assert ui.main_alert() is None
+    assert history_rows(ui)[:len(expected)] == [[level, "", text] for level, text in expected]
+
+
+def with_tracks(ui, sample_dir):
+    ui.open()
+    ui.load_events(sample_dir / "events_v2.json")
+    ui.wait_tracks()
+    ui.open_panel("Annotations")
+
+
+def test_w1_swap_id_with_nothing_selected(ui, sample_dir):
+    with_tracks(ui, sample_dir)
+    ui.page.click("#swapID")
+    only_history(ui, ("warning", "No bee selected"))
+
+
+def test_w2_id_field_refused_then_accepted(ui, sample_dir):
+    with_tracks(ui, sample_dir)
+    ui.open_subpanel("BeeID")
+    ui.goto_frame(10)                                                  # ids 1 and 2
+    ui.click_box("1")
+    ui.page.fill("#I", "1")                                            # the id it already has
+    ui.page.press("#I", "Enter")
+    ui.click_box("1")
+    ui.page.fill("#I", "9")
+    ui.page.press("#I", "Enter")
+    ui.wait_js("!!events.toObject()[10][9]")
+    only_history(ui, ("success", "ID changed succesfully!"), ("warning", "ID not changed"))
+
+
+def test_w3_new_box_with_an_id_already_on_the_frame(ui, sample_dir):
+    with_tracks(ui, sample_dir)
+    ui.mod("overlay/BeeRect.js", "M.createRect('1', 10, 10, 20, 20, 0)")
+    only_history(ui, ("warning", "Bee 1 already exists in this frame: created with id 2"))
+
+
+def test_w4_draft_with_an_id_already_on_the_frame_is_refused(ui, sample_dir):
+    with_tracks(ui, sample_dir)
+    assert ui.mod("commands/EditActions.js", "M.submitDraft({obs: {frame: 0}, id: '1'})") is False
+    only_history(ui, ("warning", "Conflict of ID: bee 1 already exists in this frame."))
+
+
+def test_w5_new_box_for_a_tag_that_is_not_on_the_frame(ui, sample_dir):
+    with_tracks(ui, sample_dir)
+    ui.js("selection.select(0, '99')")
+    ui.mod("overlay/Mouse.js", "M.newRectForCurrentTag()")
+    only_history(ui, ("warning", "Current tag not visible in this frame. Try Next or Prev event"))
+
+
+@pytest.mark.parametrize("method, what", [("drawTimelinePickFrameMode", "frame"), ("drawImagePickFlowerMode", "flower")])
+def test_w6_pick_mode_without_its_annotation(ui, sample_dir, method, what):
+    with_tracks(ui, sample_dir)
+    ui.js("""() => { overlay.interaction.mode = 'pick-frame'; overlay.interaction.opts = {id: '99', frame: 0};
+                    return overlay.modes['pick-frame'].%s() }""" % method)
+    only_history(ui, ("warning", "Timeline: didn't find annotation to pick %s for" % what))
+
+
+def test_w7_a_file_that_cannot_be_loaded_opens_the_dialog_over_the_picker(ui, sample_dir):
+    (sample_dir / "zz_bad.csv").write_text("nothing,useful\n1,2\n")
+    ui.open()
+    open_picker_in_sample(ui)
+    ui.page.click(".modal.in button:has-text('zz_bad.csv [data]')")
+    ui.page.wait_for_selector(".modal.in .file-schema-validation .bad")
+    ui.page.click(".modal.in .modal-footer button:has-text('Load')")
+    assert "Cannot load zz_bad.csv: " in ui.wait_main_alert("Cannot load")
+    ui.close_main_alert()
+    ui.page.wait_for_selector("#dialog-filepicker-from-server", state="visible")   # the picker stays, and still works
+    ui.page.click("#dialog-filepicker-from-server button:has-text('tags.csv [data]')")
+    ui.page.wait_for_selector("#dialog-filepicker-from-server .file-schema-validation .ok")
+    ui.page.click("#dialog-filepicker-from-server .modal-footer button:has-text('Load')")
+    ui.page.wait_for_selector("#dialog-filepicker-from-server", state="hidden")
+    ui.close_load_success("loaded as ")
+    ui.wait_js("document.querySelectorAll('.modal-backdrop').length === 0")

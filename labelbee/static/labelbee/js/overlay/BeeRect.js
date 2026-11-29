@@ -6,9 +6,8 @@
 import { videoControl, overlay, zoomOverlay } from '../core/PageObjects.js';
 import { identifyBeeRect, rotatedRectGeometry } from "./Drawing.js"
 import { getObsHandle, getValidIDsForFrame } from "../annotation/Model.js"
-import { logging } from "../core/Notifier.js"
+import { logging, notify } from "../core/Notifier.js"
 import { events } from "../annotation/AnnotationStore.js"
-import { printMessage } from "../core/Alerts.js";
 
 // #MARK # FABRICJS RECTS MANAGEMENT
 
@@ -312,7 +311,7 @@ export function createRect(id, startX, startY, width, height, angle, source) {
     let free = Number(id);
     if (isNaN(free)) free = 0;
     while (events.has(frame, free) || events.has(frame, String(free))) free++;
-    printMessage("Bee " + id + " already exists in this frame: created with id " + free, "red");
+    notify("warning", "Bee " + id + " already exists in this frame: created with id " + free);
     id = free;
   }
   let canvasRect = { left: startX, top: startY, width: width, height: height };

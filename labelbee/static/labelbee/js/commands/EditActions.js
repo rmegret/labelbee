@@ -8,7 +8,7 @@ import { AnnotationStore } from '../annotation/AnnotationStore.js';
 import { refresh } from '../annotation/RefreshBridge.js';
 import { selection } from '../annotation/SelectionModelBridge.js';
 import { deepcopy, getObsHandle, obsDoesExist } from '../annotation/Model.js';
-import { printMessage } from "../core/Alerts.js";
+import { notify } from "../core/Notifier.js";
 
 const events = AnnotationStore.events;
 
@@ -34,7 +34,7 @@ export function submitDraft(rect) {
   let id = rect.id;
   if (getObsHandle(frame, id, false) !== undefined) {
     console.log("submitDraft: trying to replace existing bee with new observation. ABORT");
-    printMessage("Conflict of ID: bee " + id + " already exists in this frame.", "red");
+    notify("warning", "Conflict of ID: bee " + id + " already exists in this frame.");
     return false;
   }
   rect.obs.ID = id;

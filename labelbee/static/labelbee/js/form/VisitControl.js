@@ -9,7 +9,6 @@ import { selectBeeByIDandFrame } from '../SelectionControl.js'
 import { deleteEvent } from '../commands/EditActions.js'
 import { refresh } from '../annotation/RefreshBridge.js'
 import { events } from '../annotation/AnnotationStore.js'
-import { printMessage } from "../core/Alerts.js";
 
 let default_id
 
@@ -343,7 +342,6 @@ VisitWidget.prototype.open = function() {
     }
     let deltas =  intervalRange(-overlay.opts.timelineMaxDelta, overlay.opts.timelineMaxDelta)  //[-3,-2,-1,0,1,2,3,4]
     videoControl.pause()
-    printMessage("Paused, need to preload video frames")
     console.log('Creating timeline...')
 
 
