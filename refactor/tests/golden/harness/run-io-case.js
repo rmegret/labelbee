@@ -7,6 +7,8 @@ const { withUnhandledRejections } = require('./unhandled');
 async function runIoCase(makeEnv, c) {
   const { ctx, rec } = makeEnv(c);
   const args = c.args();
+  // case.report: the caller passes its own reporter, as a dialog does; what it is told is pinned as an effect
+  if (c.report) args.push({ error: (html) => { rec.fx.push(['report.error', html]); } });
   const out = {};
   // Promise rejections nobody handles (an apply stage that throws inside a loader pipeline), recorded by name
   await withUnhandledRejections((e) => rec.rejections.push(e && e.name), async () => {

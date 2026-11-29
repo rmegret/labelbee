@@ -174,7 +174,7 @@ and is its own commit series and review. The next slice is chosen after the prev
     - (14h) server commands, dialogs import them [x] save, load by id, tags, CSV/URL are commands/; the dialog uses them
     - (14i) `commands/LoadFromFile.js`, `commands/SaveToFile.js` [x] `FileImport`/`FileExport` renamed to `commands/LoadFromFile.js`, `SaveToFile.js`
     - (14j) `EditActions.js` to `commands/` [x] `EditActions.js` moved to `commands/`
-  - (15) user feedback interface [ ] [ADR 0021](design/0021-notification-center.md) accepted (behavior change)
+  - (15) user feedback interface [x] notification center and history; message box removed ([ADR 0021](design/0021-notification-center.md))
   - (16a) globals listed and classified [x] 233 names, 127 necessary, 106 spurious (analysis/09)
   - (16b) no-reader globals not installed [x] 16 names off the bridge, `change_id_force` made local
   - (16c) readers import instead of reading globals [x] window 233 to 175 names; 9 spurious left, 4 need the Refresh design

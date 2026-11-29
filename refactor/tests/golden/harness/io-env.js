@@ -178,6 +178,9 @@ async function loadIoEnv() {
     ctx.AnnotationStore = store;
     ctx.events = store.events;
     ctx.$ = makeJQuery(rec, net, ctx);
+    // The default reporter of core/Alerts.js, the real line
+    const alertsSrc = fs.readFileSync(path.join(JS_DIR, 'core/Alerts.js'), 'utf8');
+    vm.runInContext(/\nexport (const pageReport = .*;)\n/.exec(alertsSrc)[1].replace('const', 'var'), ctx);
     vm.runInContext(code, ctx, { filename: 'Load.js+LoadFromFile.js+LocalFile.js+io/ServerIO.js+ServerIO.js+Alerts.js(extracted)' });
     writeState(ctx, c.init || {});
     return { ctx, rec, fns: ctx };

@@ -5,24 +5,23 @@
  * reject. The success message of the dialog is shown by the dialog after the promise resolves (rule 1: a command shows no dialog message).
  * Installed as globals by labelbeeBridge.js (labelBee.js, VideoControl.js, tests).
  *
- * DEBT: `tagsFromServer` shows a message in the dialog `fromServerDialog` (rule 1, step 15).
  */
-import { videoManager, fromServerDialog } from '../core/PageObjects.js';
+import { videoManager } from '../core/PageObjects.js';
 import { statusWidget } from "../core/StatusWidget.js";
 import { loadTracks, loadTags, loadCSVFromRows } from './Load.js';
 import { classifyFilename } from '../codecs/CsvSchemas.js';
 import { ajaxGetJSON, getJSONPromise, fetchCSVRows } from '../io/ServerIO.js';
-import { reportLoadError, showAjaxError, showLoadSuccess } from '../core/Alerts.js';
+import { reportLoadError, showAjaxError, showLoadSuccess, pageReport } from '../core/Alerts.js';
 import { logging } from '../core/Notifier.js';
 import { url_for } from '../core/Utils.js';
 
 /* A loader is: get (a Promise, io/ServerIO.js) -> payload (Load.js) -> report. Chain the apply stage with `.then(apply, onError)`,
  * never with `.then(apply).catch(onError)`: an exception of the apply stage is not a request error. */
 /* LOADS FROM THE SERVER */
-export async function loadEventsFromServerByID(video_data_id) {
+export async function loadEventsFromServerByID(video_data_id, report) {
     //Sending GET request to flask API to retrieve json containing annotation data
     // Resolves once the events are loaded; rejects when the request fails or the data is invalid
-    // (a failure is also written in the from-server dialog when it is open, core/Alerts.js; its caller shows the success)
+    // (a failure is also told to `report`, by default the main alert, core/Alerts.js; its caller shows the success)
     return ajaxGetJSON(url_for("api/v1/annotation/" + video_data_id)).then(
       function (json) {
         //alert("success");  //response from the server given as alert message
@@ -42,7 +41,7 @@ export async function loadEventsFromServerByID(video_data_id) {
       function () {
         throw new Error("Could not load video_data id="+video_data_id)
       }
-    ).catch(reportLoadError("loading events with ID " + video_data_id));
+    ).catch(reportLoadError("loading events with ID " + video_data_id, report));
 }
 
 export function eventsFromServer(url) {
@@ -77,7 +76,7 @@ export function loadCSVFromServer(url, schema) {
   .catch(reportLoadError("loading " + schema + " CSV from " + url))
 }
 
-export function tagsFromServer(tagFileID) {
+export function tagsFromServer(tagFileID, report = pageReport) {
   if (logging.io) {
     console.log('tagsFromServer: loading tag file with ID "' + tagFileID + '"...');
   }
@@ -92,7 +91,7 @@ export function tagsFromServer(tagFileID) {
       const tags = data["data"]["data"];
       console.log("Loaded tag data:", tags)
       if (tags == null){
-        fromServerDialog.setMessage("red", "ERROR: Tag data stored in server is null.");
+        report.error("ERROR: Tag data stored in server is null.");
         return
       }
       return loadTags(tags);

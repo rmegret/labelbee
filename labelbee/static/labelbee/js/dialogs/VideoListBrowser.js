@@ -20,7 +20,7 @@ let filePicker;
 /* Where `videoManager.videoSelected` reports: the message area of the dialog */
 export const videoLoadReport = {
   progress: (text) => fromServerDialog.setMessage("black", text),
-  error: (text) => fromServerDialog.setMessage("red", text),
+  error: (text) => fromServerDialog.showError(text),
 };
 
 /** Called once, after `videoManager` is built */
@@ -31,7 +31,7 @@ export function initVideoListBrowser() {
       const id = Number($(this).attr("data-video-id"));
       // The dialog itself closes when the video has loaded (VideoControl.onVideoLoaded2)
       videoManager.videoSelected(id, videoLoadReport)
-        .then(() => showLoadSuccess("Video loaded: " + getVideoInfo().name + "."), reportLoadError("loading video " + id));
+        .then(() => showLoadSuccess("Video loaded: " + getVideoInfo().name + "."), reportLoadError("loading video " + id, videoLoadReport));
     });
   $("#loadVideoFromDB").on("click", () => openVideoList());
 
@@ -69,7 +69,7 @@ function openVideoList() {
     else{
       errormsg = "VideoManager.receiveVideoSelection ERROR: User is not logged in.<br>Log in and press the refresh button above to try again.";
     }
-    fromServerDialog.setMessage("red", errormsg);
+    fromServerDialog.showError(errormsg);
   }
   else if (videoListJSON != null){
     makeVideoListTable(videoListJSON);
@@ -170,7 +170,7 @@ function fetchVideoList() {
         else{
           errormsg = "VideoManager.receiveVideoSelection ERROR: User is not logged in.<br>Log in and press the refresh button above to try again.";
         }
-        fromServerDialog.setMessage("red", errormsg);
+        fromServerDialog.showError(errormsg);
         videoListJSON = "Error";
       },
     success: function(json){

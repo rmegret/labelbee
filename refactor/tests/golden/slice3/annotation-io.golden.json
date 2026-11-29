@@ -946,12 +946,6 @@
    ],
    [
     "$",
-    "#from-server-dialog",
-    "is",
-    ":visible"
-   ],
-   [
-    "$",
     "#mainAlertDialog",
     "data",
     "bs.modal"
@@ -1024,12 +1018,6 @@
   "fx": [
    [
     "readAsText"
-   ],
-   [
-    "$",
-    "#from-server-dialog",
-    "is",
-    ":visible"
    ],
    [
     "$",
@@ -1108,12 +1096,6 @@
   "fx": [
    [
     "readAsText"
-   ],
-   [
-    "$",
-    "#from-server-dialog",
-    "is",
-    ":visible"
    ],
    [
     "$",
@@ -2609,12 +2591,6 @@
    ],
    [
     "$",
-    "#from-server-dialog",
-    "is",
-    ":visible"
-   ],
-   [
-    "$",
     "#mainAlertDialog",
     "data",
     "bs.modal"
@@ -2807,12 +2783,6 @@
     "ajax",
     "GET",
     "/some/url"
-   ],
-   [
-    "$",
-    "#from-server-dialog",
-    "is",
-    ":visible"
    ],
    [
     "$",
@@ -3021,12 +2991,6 @@
    ],
    [
     "$",
-    "#from-server-dialog",
-    "is",
-    ":visible"
-   ],
-   [
-    "$",
     "#mainAlertDialog",
     "data",
     "bs.modal"
@@ -3060,7 +3024,7 @@
    12
   ]
  },
- "loadEventsFromServerByID request error with the dialog open writes in the dialog (Q23)": {
+ "loadEventsFromServerByID request error is told to the report of its caller (Q23, ADR 0018 B)": {
   "state": {
    "Tracks": {
     "$": "undefined"
@@ -3083,14 +3047,7 @@
     "URL:api/v1/annotation/12"
    ],
    [
-    "$",
-    "#from-server-dialog",
-    "is",
-    ":visible"
-   ],
-   [
-    "setMessage",
-    "red",
+    "report.error",
     "ERROR loading events with ID 12<br>Could not load video_data id=12"
    ]
   ],
@@ -3104,7 +3061,12 @@
    "loading events with ID 12 Error"
   ],
   "argsAfter": [
-   12
+   12,
+   {
+    "error": {
+     "$": "function"
+    }
+   }
   ]
  },
  "loadEventsFromServerByID request error shows the error and rejects (DEBT-722)": {
@@ -3128,12 +3090,6 @@
     "ajax",
     "GET",
     "URL:api/v1/annotation/12"
-   ],
-   [
-    "$",
-    "#from-server-dialog",
-    "is",
-    ":visible"
    ],
    [
     "$",
@@ -3238,8 +3194,7 @@
   "logs": [],
   "errors": [],
   "argsAfter": [
-   "T1",
-   "div"
+   "T1"
   ]
  },
  "tagsFromServer null data": {
@@ -3294,8 +3249,7 @@
     ""
    ],
    [
-    "setMessage",
-    "red",
+    "report.error",
     "ERROR: Tag data stored in server is null."
    ]
   ],
@@ -3306,7 +3260,11 @@
   "errors": [],
   "argsAfter": [
    "T1",
-   "div"
+   {
+    "error": {
+     "$": "function"
+    }
+   }
   ]
  },
  "tagsFromServer failure empties Tags (DEBT-719)": {
@@ -3356,8 +3314,7 @@
   "logs": [],
   "errors": [],
   "argsAfter": [
-   "T1",
-   "div"
+   "T1"
   ]
  },
  "loadTracksCSVFromServer ok": {
@@ -3513,12 +3470,6 @@
    [
     "csv",
     "/t.csv"
-   ],
-   [
-    "$",
-    "#from-server-dialog",
-    "is",
-    ":visible"
    ],
    [
     "$",

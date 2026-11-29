@@ -2,7 +2,7 @@
 import { setPageObject } from '../core/PageObjects.js';
 import { url_for } from "../core/Utils.js"
 import { hardRefreshLabelTogglePanel, setLabelButtons } from "../form/Form.js"
-import { showAjaxError, typesetAjaxError } from "../core/Alerts.js"
+import { showAjaxError, typesetAjaxError, recordShown } from "../core/Alerts.js"
 
 // The dialog that lists the label lists of the server and loads one (`/rest/config/labellist/`) (ES module, refactor slice 8 step 13c, ADR 0015), moved unchanged from AnnotationIO.js.
 // The instance is `labelListFromServerDialog` of core/PageObjects.js, on `window` because the button of the page and the dialogs it builds call its methods from inline handlers,
@@ -87,6 +87,7 @@ function LabelListFromServerDialog() {
         "ERROR in LabelListFromServerDialog dialog",
         function (html) {
           div.find(".modal-message").html(html);
+          recordShown("error", html);
         }
       ),
     });
@@ -159,6 +160,7 @@ function LabelListFromServerDialog() {
 
     labelListFromServer(url).then(function () {
       div.find(".modal-message").html("Labels loaded. Closing.");
+      recordShown("success", "Labels loaded from " + url + ".");
       theDialog.closeDialog();
     });
   };

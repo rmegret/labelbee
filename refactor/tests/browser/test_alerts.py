@@ -207,3 +207,66 @@ def test_w7_a_file_that_cannot_be_loaded_opens_the_dialog_over_the_picker(ui, sa
     ui.page.wait_for_selector("#dialog-filepicker-from-server", state="hidden")
     ui.close_load_success("loaded as ")
     ui.wait_js("document.querySelectorAll('.modal-backdrop').length === 0")
+
+
+def server_dialog_message(ui):
+    return ui.page.inner_text("#from-server-dialog .modal-message").strip()
+
+
+def test_f1_a_load_started_in_the_server_dialog_reports_there_and_in_the_history(ui):
+    """Step 15f: the dialog passes its reporter; the error stays in it, no second dialog, and the history has it."""
+    ui.allow(r"sort_(both|asc|desc)\.png", "500", "AJAX ERROR", "loading events", "video_data id=4")
+    ui.open()
+    ui.page.route("**/api/v1/annotation/4", lambda route: route.fulfill(status=500, body="boom"))
+    ui.js("fromServerDialog.openRecentLoadingDialog('event')")
+    ui.page.wait_for_selector("#from-server-dialog", state="visible")
+    ui.js("fromServerDialog.showAdvancedLoadingDialog(false)")
+    ui.page.click("#from-server-dialog button:has-text('Load #4')")
+    ui.wait_js("/Could not load video_data id=4/.test(document.querySelector('#from-server-dialog .modal-message').textContent)")
+    assert ui.main_alert() is None
+    ui.page.click("#from-server-dialog .modal-footer button")
+    ui.page.wait_for_selector("#from-server-dialog", state="hidden")
+    rows = history_rows(ui)
+    assert rows[0][:2] == ["error", "load"] and "Could not load video_data id=4" in rows[0][2]
+    assert not any("Please wait" in r[2] for r in rows)                           # waiting texts are not recorded
+
+
+def test_f2_a_load_not_started_in_the_server_dialog_reports_in_the_main_alert_even_while_it_is_open(ui):
+    ui.allow(r"sort_(both|asc|desc)\.png", "404", "AJAX ERROR", "loading events", "nowhere")
+    ui.open()
+    ui.js("fromServerDialog.openRecentLoadingDialog('event')")
+    ui.page.wait_for_selector("#from-server-dialog", state="visible")
+    ui.mod("commands/LoadFromServer.js", "void M.loadCSVFromServer('/nowhere.csv', 'tracks').catch(() => {})")
+    ui.page.wait_for_selector("#mainAlertDialog.in .alert-danger:has-text('loading tracks CSV from /nowhere.csv')")
+    assert "nowhere" not in server_dialog_message(ui)
+
+
+def test_f3_a_failed_video_list_stays_in_the_dialog_and_is_recorded(ui):
+    ui.allow(r"sort_(both|asc|desc)\.png", "500", "video list", "videos")
+    ui.open(hash="", wait_video=False)
+    ui.page.route("**/api/v1/videos", lambda route: route.fulfill(status=500, body="boom"))
+    ui.open_panel("Video Info")
+    ui.page.click("#loadVideoFromDB")
+    ui.page.wait_for_selector("#from-server-dialog", state="visible")
+    ui.mod("dialogs/VideoListBrowser.js", "M.fetchVideoList()")           # the list was fetched before the route was set
+    ui.wait_js("/Unable to retrieve video list|User is not logged in/.test(document.querySelector('#from-server-dialog .modal-message').textContent)")
+    assert ui.main_alert() is None
+    ui.page.click("#from-server-dialog .modal-footer button")
+    ui.page.wait_for_selector("#from-server-dialog", state="hidden")
+    assert [r[:2] for r in history_rows(ui)] == [["error", "load"]]
+
+
+def test_f4_database_tags_load_from_the_server_dialog_what_is_shown(ui):
+    """The Loading/Tags loaded/ERROR lines of `loadEvents` look for an h4 inside the message area, which is the h4 itself."""
+    ui.allow(r"sort_(both|asc|desc)\.png", "404", "rest/v2", "tag file", "loadTags", "tags format")
+    ui.open()
+    ui.js("fromServerDialog.openRecentLoadingDialog('event')")
+    ui.page.wait_for_selector("#from-server-dialog", state="visible")
+    ui.js("fromServerDialog.showAdvancedLoadingDialog(false)")
+    ui.page.wait_for_selector("#from-server-dialog #TagOrEventFileListFromServer tbody tr")
+    ui.js("fromServerDialog.data_type = 'tag'")
+    ui.page.click("#from-server-dialog button:has-text('Load #4')")
+    ui.page.wait_for_timeout(1000)
+    assert "ERROR" not in ui.page.inner_text("#from-server-dialog")
+    assert server_dialog_message(ui) == ""
+    assert ui.main_alert() is None

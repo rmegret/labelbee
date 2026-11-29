@@ -17,7 +17,7 @@ const alertHtml = (rec) => {
 
 test('tagsFromServer keeps returning undefined: FromServerDialog.loadEvents reads it as "success" (DEBT-719)', async () => {
   const { ctx } = (await loadIoEnv())({ net: { getJSON: { ok: { data: { data: { info: { type: 'tags-multiframe' }, data: {} } } } } }, init: { Tags: {} } });
-  assert.equal(ctx.tagsFromServer('T1', 'div'), undefined);
+  assert.equal(ctx.tagsFromServer('T1'), undefined);
   await new Promise((r) => setImmediate(r));
 });
 
@@ -88,15 +88,15 @@ test('an exception of the apply stage is not handled as a request error', async 
   assert.doesNotMatch(alertHtml(rec), /Status:/);
 });
 
-test('a load error goes to the from-server dialog when it is open, else to the main alert (Q23)', async () => {
-  const open = (await loadIoEnv())({ net: { ajax: { err: true }, visible: { '#from-server-dialog': true } } });
-  await assert.rejects(open.ctx.loadEventsFromServerByID(12));
-  assert.equal(open.rec.fx.some((f) => f[0] === 'setMessage' && f[1] === 'red' && /Could not load video_data id=12/.test(f[2])), true);
-  assert.equal(alertHtml(open.rec), undefined);
-  const closed = (await loadIoEnv())({ net: { ajax: { err: true } } });
-  await assert.rejects(closed.ctx.loadEventsFromServerByID(12));
-  assert.equal(closed.rec.fx.some((f) => f[0] === 'setMessage' && f[1] === 'red'), false);
-  assert.match(alertHtml(closed.rec), /Could not load video_data id=12/);
+test('a load error goes to the report of whoever started the load, else to the main alert (Q23)', async () => {
+  const { ctx, rec } = (await loadIoEnv())({ net: { ajax: { err: true } } });
+  const told = [];
+  await assert.rejects(ctx.loadEventsFromServerByID(12, { error: (html) => told.push(html) }));
+  assert.match(told.join(), /Could not load video_data id=12/);
+  assert.equal(alertHtml(rec), undefined);
+  const page = (await loadIoEnv())({ net: { ajax: { err: true } } });
+  await assert.rejects(page.ctx.loadEventsFromServerByID(12));
+  assert.match(alertHtml(page.rec), /Could not load video_data id=12/);
 });
 
 test('markup in an error message or file name is escaped in the alert (Q23)', async () => {

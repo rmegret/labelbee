@@ -1,6 +1,7 @@
 # ADR 0021: notification center (PLAN step 15)
 
 Status: accepted (maintainer, 2026-11-28, [Q58](../QUESTIONS.md#q58)-[Q60](../QUESTIONS.md#q60)); the [decisions](#decided) override the tables where they differ.
+Implemented: 15a-15f.
 State: [analysis/13](../analysis/13-messages.md) (`Msg` IDs).
 
 ## Context

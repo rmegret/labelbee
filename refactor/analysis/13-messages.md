@@ -9,6 +9,8 @@ redraw erased several of them before they could be seen, and a frame change sile
 
 | ID | Sev | Finding | Evidence |
 |---|---|---|---|
+| Msg4 | M | The advanced list of the server dialog shows nothing when its request fails: `setMessage(html)` takes the text as the color (`dialogs/FromServerDialog.js`). The file picker likewise: its `error` callback builds the `typesetAjaxError` callback and never calls it (`dialogs/FilePickerFromServerDialog.js`). Neither is recorded | [read] |
+| Msg5 | M | `loadEvents` of the server dialog writes "Loading…", "Tags loaded successfully." and "ERROR loadTags" into `.modal-message h4`; the message area is itself the `h4`, so none appears (`test_f4`, tag branch) | [ran] |
 | Msg3 | M | `onKeyDown_IDEdit` reports "ID changed + submitted" even when `submitDraft` refused the box (`labelBee.js`), so the history gets a false success next to the "Conflict of ID" warning. Whether Enter can be pressed during a draft was not checked | [read] |
 
 ## Where the former messages go
@@ -29,11 +31,11 @@ Paths and routing since step 15e. "History": recorded by the notification center
 
 ## Other channels
 
-| Channel | Used by | For step 15 |
+| Channel | Used by | Since step 15 |
 |---|---|---|
-| Main alert dialog (`mainAlert`, `core/Alerts.js`) | load errors (`commands/LoadFromFile.js`, `LoadFromServer.js`), server request errors | a blocking dialog already; becomes the center's |
-| Browser `alert()` through `core/Notifier.js` | save success (`commands/SaveToServer.js:49`), duplicate entries (`codecs/AnnotationCodec.js:144`) | into the center |
-| Text inside a dialog (`.modal-message`) | server load, file picker, label list and zoom dialogs; also written from `video/VideoList.js`, `video/VideoControl.js:673`, `commands/LoadFromServer.js:95`; a load error while the server dialog is open (`core/Alerts.js:37`) | stays in place, also recorded |
+| Main alert dialog (`mainAlert`, `core/Alerts.js`) | load errors (`commands/LoadFromFile.js`, `LoadFromServer.js`), server request errors | the center's dialog |
+| Browser `alert()` through `core/Notifier.js` | save success (`commands/SaveToServer.js:49`), duplicate entries (`codecs/AnnotationCodec.js:144`) | in the center |
+| Text inside a dialog (`.modal-message`) | server load, file picker, label list and zoom dialogs. Commands started by the server dialog write there through the `report` it passes; `video/VideoControl.js` (video error) calls its `showError` | stays in place; errors and results also in the history (15f), waiting texts not. Msg4, Msg5 |
 | `confirm()`, `prompt()` | several commands and dialogs | questions, not messages: unchanged |
 | Load status rows (`core/StatusWidget.js`) | loads | progress display: unchanged |
 

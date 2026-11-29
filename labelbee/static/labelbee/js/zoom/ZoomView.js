@@ -15,7 +15,7 @@ import { selectedAnnotation } from "../overlay/SelectedAnnotation.js"
 import { url_for } from "../core/Utils.js"
 import { storeUnit } from "../commands/EditActions.js"
 import { refreshChronogram } from "../chrono/ChronoRender.js"
-import { showAjaxError, typesetAjaxError } from "../core/Alerts.js"
+import { showAjaxError, typesetAjaxError, recordShown } from "../core/Alerts.js"
 import * as WrongId from "../annotation/WrongId.js"
 import { logging } from "../core/Notifier.js"
 import { chronoState } from "../chrono/ChronoState.js"
@@ -248,6 +248,7 @@ function KeypointLabelsFromServerDialog() {
       },
       error: typesetAjaxError(this.dialogName + ": ERROR", function (html) {
         div.find(".modal-message").html(html);
+        recordShown("error", html);
       }),
     });
   };
@@ -304,6 +305,7 @@ function KeypointLabelsFromServerDialog() {
 
     zoomOverlay.keypointLabelsFromServer(url).then(function () {
       div.find(".modal-message").html("Labels loaded. Closing.");
+      recordShown("success", "Labels loaded from " + url + ".");
       theDialog.closeDialog();
     });
   };

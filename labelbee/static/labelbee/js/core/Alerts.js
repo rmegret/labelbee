@@ -4,10 +4,9 @@
  * commands/Load.js (slice 3, ADR 0005, Q23). Shared by the file and the server loaders and the dialogs; it knows nothing of the
  * data.
  *
- * DEBT: globals read at call time: `$`, `fromServerDialog` (the load error goes to its message area while it is open).
+ * DEBT: global read at call time: `$`.
  */
 
-import { fromServerDialog } from './PageObjects.js';
 import { notify } from './Notifier.js';
 
 /** An error the user has to see, as HTML: shown in the dialog of the notification center and kept in its history. */
@@ -15,28 +14,32 @@ export function mainAlert(html, source = "alert") {
   notify("error", html, { html: true, source });
 }
 
-/* LOAD ERRORS (refactor ADR 0005, Q23): a failed load is told to the user, in the from-server dialog when
- * it is open, else in the main alert, and the rejection goes on to whoever awaits the loader. */
+/** An outcome (HTML) that a dialog already shows in its own message area: only kept in the history (ADR 0021). */
+export function recordShown(level, html) {
+  notify(level, html, { html: true, source: "load", shownInline: true });
+}
+
+/** Where a command tells its errors, `{error(html)}`: this one when no dialog started it. A dialog passes its own. */
+export const pageReport = { error: (html) => mainAlert(html, "load") };
+
+/* LOAD ERRORS (refactor ADR 0005, Q23): a failed load is told to the `report` of whoever started it, and the
+ * rejection goes on to whoever awaits the loader. */
 function escapeHTML(text) {
   return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
-function showLoadError(what, error) {
+function showLoadError(what, error, report) {
   console.error(what, error);
   var html = "ERROR " + escapeHTML(what) + "<br>" + escapeHTML((error && error.message) || error);
-  if ($("#from-server-dialog").is(":visible")) {
-    fromServerDialog.setMessage("red", html);
-  } else {
-    mainAlert(html, "load");
-  }
+  report.error(html);
 }
 /** A load the user asked for has succeeded: shown in the dialog of the notification center (ADR 0021). */
 export function showLoadSuccess(text) {
   notify("success", text, { source: "load" });
 }
 // To be used as the last `.catch` of a loader pipeline
-export function reportLoadError(what) {
+export function reportLoadError(what, report = pageReport) {
   return function (error) {
-    showLoadError(what, error);
+    showLoadError(what, error, report);
     throw error;
   };
 }

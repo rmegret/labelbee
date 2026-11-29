@@ -2,10 +2,10 @@
 import { videoManager, setPageObject, fromServerDialog } from '../core/PageObjects.js';
 import { loadEventsFromServerByID, tagsFromServer } from '../commands/LoadFromServer.js';
 import { url_for } from '../core/Utils.js';
-import { typesetAjaxError, showLoadSuccess } from '../core/Alerts.js';
+import { typesetAjaxError, showLoadSuccess, recordShown } from '../core/Alerts.js';
 import { getVideoInfo } from '../video/VideoInfo.js';
 // The dialog that lists the annotation files of the database (recent events or tags, advanced search, metadata) and loads one (ES module, refactor slice 8 step 13c, ADR 0015), moved unchanged from AnnotationIO.js.
-// The instance is `fromServerDialog` of core/PageObjects.js (on `window` for the inline handlers) (read by commands/LoadFromServer.js, core/Alerts.js, video/VideoControl.js, video/VideoList.js, the
+// The instance is `fromServerDialog` of core/PageObjects.js (on `window` for the inline handlers) (read by video/VideoControl.js, dialogs/VideoListBrowser.js, the
 // page and the dialogs it builds from inline handlers), built by `initFromServerDialog`.
 
 // Formerly implicit globals (temporaries of the callbacks), module scope as before
@@ -39,6 +39,15 @@ function FromServerDialog() {
     div.find(".modal-message").html(html);
     return
   }
+
+  /* An error shown in the message area, also kept in the notification history */
+  this.showError = function(html){
+    this.setMessage("red", html);
+    recordShown("error", html);
+  }
+
+  /* Where a command started from this dialog tells its errors (core/Alerts.js) */
+  this.report = { error: (html) => theDialog.showError(html) };
 
   this.resetAllHTML = function(){
     this.setTitle("");
@@ -77,7 +86,7 @@ function FromServerDialog() {
     if (!videoManager.currentVideoID){
       this.resetAllHTML();
       this.setTitle("No video loaded!");
-      this.setMessage("red", "No video has been selected. Please select a video before attempting to load tag/event files.");
+      this.showError("No video has been selected. Please select a video before attempting to load tag/event files.");
       this.openDialog();
       return
     }
@@ -94,7 +103,7 @@ function FromServerDialog() {
       error: typesetAjaxError(
         "ERROR in FromServerDialog.openRecentLoadingDialog",
         function (html) {
-          theDialog.setMessage("red", html)
+          theDialog.showError(html)
         }
       ),
       success: function(json){
@@ -109,7 +118,7 @@ function FromServerDialog() {
           html += "</thead><tbody>";
           fileData = json["data"][0];
           if (fileData == null){
-            fromServerDialog.setMessage("red","Current user has not recently opened any " + data_type + " files for the current video.\
+            fromServerDialog.showError("Current user has not recently opened any " + data_type + " files for the current video.\
             \nUse the advanced loading menu to load a file.");
              return
           }
@@ -257,7 +266,7 @@ function FromServerDialog() {
     div.find(".modal-message h4").html("Loading " + this.dataType + "s from database for file ID " + tag_event_ID + "...");
     // Load tag or event file
     if(this.data_type== "tag"){      // Case: tag file
-      success = tagsFromServer(tag_event_ID);
+      success = tagsFromServer(tag_event_ID, theDialog.report);
       if(success){
         div.find(".modal-message h4").css("color","black");
         div.find('.modal-message h4').html("Tags loaded successfully.")        
@@ -269,7 +278,7 @@ function FromServerDialog() {
     }
     else{                           // Case: event file
       // The request, the loading and the error message (shown here, the dialog is open) are the command's
-      loadEventsFromServerByID(tag_event_ID).then(
+      loadEventsFromServerByID(tag_event_ID, theDialog.report).then(
         function () {
           theDialog.closeDialog();
           showLoadSuccess("Events loaded from the database, file #" + tag_event_ID + ".");

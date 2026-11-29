@@ -656,7 +656,7 @@ VideoControl.prototype.onVideoLoaded = function (event) {
   this.hardRefresh();
 
   statusWidget.statusRequest("tagsLoad", []);
-  tagsFromServer(getVideoInfo().tags.videoTagURL, true); // quiet
+  tagsFromServer(getVideoInfo().tags.videoTagURL);
 };
 VideoControl.prototype.onVideoError = function (event) {
   let rawsrc = this.video.getAttribute('src')
@@ -667,7 +667,7 @@ VideoControl.prototype.onVideoError = function (event) {
 
   } else {
     console.log("onVideoError: could not load ", this.video.src);
-    fromServerDialog.setMessage("red", "onVideoError: could not load \n" + this.video.src);
+    fromServerDialog.showError("onVideoError: could not load \n" + this.video.src);
     statusWidget.statusUpdate("videoLoad", false, []);
     this.isValidVideo = false;
     

@@ -92,13 +92,13 @@ const cases = [
   { name: 'eventsFromServer error', fn: 'eventsFromServer', args: () => ['/some/url'], net: { ajax: { err: true } } },
   { name: 'loadEventsFromServerByID ok sets the lineage (DEBT-722)', fn: 'loadEventsFromServerByID', args: () => [12], net: { ajax: { ok: { data: { data: text(v2()) } } } } },
   { name: 'loadEventsFromServerByID wrong format shows the error and rejects (DEBT-722)', fn: 'loadEventsFromServerByID', args: () => [12], net: { ajax: { ok: { data: { data: text({ a: 1 }) } } } }, init: OLD() },
-  { name: 'loadEventsFromServerByID request error with the dialog open writes in the dialog (Q23)', fn: 'loadEventsFromServerByID', args: () => [12], net: { ajax: { err: true }, visible: { '#from-server-dialog': true } } },
+  { name: 'loadEventsFromServerByID request error is told to the report of its caller (Q23, ADR 0018 B)', fn: 'loadEventsFromServerByID', args: () => [12], report: true, net: { ajax: { err: true } } },
   { name: 'loadEventsFromServerByID request error shows the error and rejects (DEBT-722)', fn: 'loadEventsFromServerByID', args: () => [12], net: { ajax: { err: true } } },
 
   // ---- server: tags ----
-  { name: 'tagsFromServer ok', fn: 'tagsFromServer', args: () => ['T1', 'div'], net: { getJSON: { ok: { data: { data: tagsV2() } } } }, init: { Tags: {} } },
-  { name: 'tagsFromServer null data', fn: 'tagsFromServer', args: () => ['T1', 'div'], net: { getJSON: { ok: { data: { data: null } } } }, init: { Tags: tagsV1() } },
-  { name: 'tagsFromServer failure empties Tags (DEBT-719)', fn: 'tagsFromServer', args: () => ['T1', 'div'], net: { getJSON: { err: true } }, init: { Tags: tagsV1() } },
+  { name: 'tagsFromServer ok', fn: 'tagsFromServer', args: () => ['T1'], net: { getJSON: { ok: { data: { data: tagsV2() } } } }, init: { Tags: {} } },
+  { name: 'tagsFromServer null data', fn: 'tagsFromServer', args: () => ['T1'], report: true, net: { getJSON: { ok: { data: { data: null } } } }, init: { Tags: tagsV1() } },
+  { name: 'tagsFromServer failure empties Tags (DEBT-719)', fn: 'tagsFromServer', args: () => ['T1'], net: { getJSON: { err: true } }, init: { Tags: tagsV1() } },
 
   // ---- CSV, DB ----
   { name: 'loadTracksCSVFromServer ok', fn: 'loadCSVFromServer', args: () => ['/t.csv'], net: { csv: { ok: [csvTrack(0, 1), csvTrack(3, 1)] } } },
