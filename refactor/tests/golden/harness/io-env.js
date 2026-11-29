@@ -159,6 +159,14 @@ async function loadIoEnv() {
       }),
       theDialog: {},
     };
+    // Since step 15a the main alert is drawn by dialogs/NotificationCenter.js, reached through `notify`: the alert is recorded
+    // with the same effects as when `mainAlert` drew it, so the goldens keep pinning what the user is told
+    sandbox.notify = (level, html) => {
+      const modal = ctx.$('#mainAlertDialog');
+      modal.data('bs.modal');
+      ctx.$('#mainAlertDialog .modal-body').html(html);
+      modal.modal('show');
+    };
     CODEC_FUNCTIONS.forEach((n) => { sandbox[n] = codec[n]; });
     sandbox.classifyFilename = classifyFilename;
     const ctx = vm.createContext(sandbox);

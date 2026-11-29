@@ -79,6 +79,9 @@
       </button>
 
       <div class="topbar-actions">
+        <button type="button" id="notifications-button" class="topbar-icon" title="Show notifications history">
+          <span class="glyphicon glyphicon-warning-sign" aria-hidden="true"></span>
+        </button>
         <button type="button" id="layout-toggle" class="topbar-icon" aria-pressed="false"
           title="Chronogram below the video (click: put it beside the video)">
           <!-- two rects: the video (grey) and the chronogram (accent color), stacked or side by side -->
@@ -120,10 +123,32 @@
         <div class="modal-content">
           <div class="modal-header">
             <button type="button" class="close" data-dismiss="modal">&times;</button>
-            <h4 class="modal-title">Alert</h4>
+            <h4 class="modal-title">Notification</h4>
           </div>
-          <div class="modal-body alert alert-warning">
-            <!-- To be filled up by AJAX request -->
+          <div class="modal-body">
+            <!-- One box per notification, added by js/dialogs/NotificationCenter.js -->
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notifications history -->
+    <div class="modal fade" id="notificationsDialog" role="dialog">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <button type="button" class="close" data-dismiss="modal">&times;</button>
+            <h4 class="modal-title">Notifications history</h4>
+          </div>
+          <div class="modal-body">
+            <p class="notifications-empty">No notifications yet.</p>
+            <table class="table table-condensed">
+              <thead><tr><th>Time</th><th>Level</th><th>From</th><th>Message</th></tr></thead>
+              <tbody></tbody>
+            </table>
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>

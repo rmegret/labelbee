@@ -32,6 +32,7 @@ import { hashState } from "./core/HashState.js";
 import { refresh } from "./annotation/RefreshBridge.js";
 import { selection } from "./annotation/SelectionModelBridge.js";
 import { printMessage } from "./core/Alerts.js";
+import { initNotificationCenter } from "./dialogs/NotificationCenter.js";
 import { toggleHidden } from './layout/ShowHide.js';
 import { setScriptName } from './core/Utils.js';
 
@@ -61,6 +62,8 @@ export function init(videoID, tagID) {
 
   // Parameter passed through HTML Jinja template
   setScriptName($('meta[name=http-script-name]').attr('content') || "/");
+
+  initNotificationCenter();
 
   // import * from "VideoList.js";
   setPageObject("videoManager", new VideoManager());

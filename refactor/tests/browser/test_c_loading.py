@@ -30,7 +30,8 @@ def test_c3_duplicate_ids_warn_and_the_events_load(ui, sample_dir):
     ui.open()
     ui.load_events(sample_dir / "events_v2_duplicates.json")
     ui.wait_tracks()
-    assert any("duplicate entries" in m for t, m in ui.dialogs if t == "alert")
+    ui.wait_main_alert("duplicate entries")             # the page dialog since step 15a (ADR 0021), no browser alert
+    assert not ui.dialogs
     for frame in ui.tracks().values():                  # at most one observation per id in a frame
         assert len(frame) == len(set(frame))
 

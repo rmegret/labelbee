@@ -1,5 +1,5 @@
 /*
- * Alerts: the main alert modal, the display of a failed load and the AJAX error callbacks (refactor slice 8 steps 6c and 14c,
+ * Alerts: the main alert, the display of a failed load and the AJAX error callbacks (refactor slice 8 steps 6c and 14c,
  * ADR 0015, 0016). `mainAlert` and the AJAX error callbacks moved from annotation/ServerIO.js, `reportLoadError` from
  * commands/Load.js (slice 3, ADR 0005, Q23). Shared by the file and the server loaders and the dialogs; it knows nothing of the
  * data. Also the one-line message of the page, `printMessage` (from labelBee.js, step 16e).
@@ -8,21 +8,11 @@
  */
 
 import { fromServerDialog } from './PageObjects.js';
-export function mainAlert(text) {
-  var modal = $("#mainAlertDialog");
-  var bs = modal.data("bs.modal");
-  // Bootstrap 3 loses a modal opened while the previous one is still fading out: its pending hide runs after the
-  // new show and hides it again, leaving the backdrop. While a hide is in progress, wait for it to finish.
-  var hiding = bs && !bs.isShown && (bs.$backdrop || modal.is(":visible"));
-  var show = function () {
-    $("#mainAlertDialog .modal-body").html(text);
-    modal.modal("show");
-  };
-  if (hiding) {
-    modal.one("hidden.bs.modal", show);
-  } else {
-    show();
-  }
+import { notify } from './Notifier.js';
+
+/** An error the user has to see, as HTML: shown in the dialog of the notification center and kept in its history. */
+export function mainAlert(html, source = "alert") {
+  notify("error", html, { html: true, source });
 }
 
 /* LOAD ERRORS (refactor ADR 0005, Q23): a failed load is told to the user, in the from-server dialog when
@@ -36,7 +26,7 @@ function showLoadError(what, error) {
   if ($("#from-server-dialog").is(":visible")) {
     fromServerDialog.setMessage("red", html);
   } else {
-    mainAlert(html);
+    mainAlert(html, "load");
   }
 }
 // To be used as the last `.catch` of a loader pipeline

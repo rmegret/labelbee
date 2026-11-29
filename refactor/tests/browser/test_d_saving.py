@@ -129,6 +129,8 @@ def test_d6_save_to_the_server_and_reload_it(ui, sample_dir, saved_dir):
     ui.page.click("#eventsToServerV2")
     row = _wait_saved(saved_dir)[0]
     assert row["data_type"] == "event"
+    assert row["file_name"] in ui.wait_main_alert("to server: Success")     # the page dialog since step 15a (ADR 0021)
+    ui.close_main_alert()
     assert row["created_from_id"] in (None, "", "undefined")           # nothing was loaded from the server before
     doc = json.loads(row["data"])
     assert doc["info"]["type"] == "events-multiframe"

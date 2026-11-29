@@ -60,7 +60,7 @@ The two clears of the box disappear with it.
 ## Steps (one commit each)
 | Step | What | Visible change |
 |---|---|---|
-| 15a | entry, center, button, history window; `mainAlert` and browser alerts go through it (names kept, so the golden harness is unchanged) | button and history; alerts use the page dialog |
+| 15a | entry, center, button, history window; `mainAlert` and browser alerts go through it (names kept; the golden harness only gains a `notify` stand-in, goldens unchanged) | button and history; alerts use the page dialog |
 | 15b | Swap ID dialog; update `test_a8`, `test_l8` | swap in its own window |
 | 15c | Timeline dialog | crops in a window |
 | 15d | the other box messages go to `notify`, one browser test per warning path | warnings appear in the dialog |

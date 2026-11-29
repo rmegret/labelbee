@@ -204,6 +204,28 @@ canvas {
     line-height: 36px;
     cursor: pointer;
 }
+/* Notifications (js/dialogs/NotificationCenter.js). The dialog stays above the other modals of the page */
+#mainAlertDialog {
+    z-index: 1060;
+}
+#mainAlertDialog .modal-body {
+    max-height: 70vh;
+    overflow: auto;
+}
+#mainAlertDialog .notification.plain, #notificationsDialog .notification-text {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+#notificationsDialog .modal-dialog {
+    width: 96vw;
+}
+#notificationsDialog table {
+    width: 100%;
+}
+#notificationsDialog .modal-body {
+    height: calc(100vh - 190px);
+    overflow: auto;
+}
 .topbar-icon:hover, .topbar-icon:focus {
     color: #fff;
     background: #333;
