@@ -73,7 +73,7 @@ No video is loaded by default.
 - **Origin:** essential
 - **Code:**
   - [labelbee/static/labelbee/js/labelBee.js](../../../labelbee/static/labelbee/js/labelBee.js): `init`
-  - [labelbee/static/labelbee/js/VideoList.js](../../../labelbee/static/labelbee/js/VideoList.js): `VideoManager`
+  - [labelbee/static/labelbee/js/video/VideoList.js](../../../labelbee/static/labelbee/js/video/VideoList.js): `VideoManager`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#left-side`
 - **Links:** [BEH-203](#beh-203-load-video-from-the-database-list-dialog "Load video from the database (list dialog)"), [BEH-208](#beh-208-url-hash-router-video_id-video_data-frame "URL hash router (video_id, video_data, frame)"), [BEH-210](#beh-210-video-info-panel-content "Video Info panel content"), [BEH-211](#beh-211-time-and-image-calibration-inputs "Time and image calibration inputs"), [BEH-212](#beh-212-video-size-and-canvas-size "Video size and canvas size"), [BEH-215](#beh-215-showhide-menu-tabs-features-panel "Show/hide menu tabs (Features panel)"), [BEH-216](#beh-216-collapsible-and-sortable-panel-behavior "Collapsible and sortable panel behavior"), [BEH-221](#beh-221-leaving-the-page "Leaving the page"), [BEH-250](#beh-250-global-keyboard-handler-scope-and-dispatch-order "Global keyboard handler: scope and dispatch order"), [SEAM-201](view_seams.md#seam-201-framesync-api-seek-in-presentation-out "FrameSync API (seek in, presentation out)"), [DEBT-214](view_debt.md#debt-214-global-variables-and-implicit-globals "Global variables and implicit globals")
 
@@ -92,8 +92,8 @@ The sibling links "from URI" and "from /data" of the same area load annotation t
 - **Group:** [CAP-201](view_capabilities.md#cap-201-load-video-metadata-and-video "Load video metadata and video")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/VideoList.js](../../../labelbee/static/labelbee/js/VideoList.js): `VideoManager.videoListFromDB`, `VideoManager.clickLoadVideoManual`, `VideoManager.setVideoInfo`, `VideoManager.loadVideoManual`
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `clickLoadTracksTaggedCSVFromServer`
+  - [labelbee/static/labelbee/js/video/VideoList.js](../../../labelbee/static/labelbee/js/video/VideoList.js): `VideoManager.videoListFromDB`, `VideoManager.clickLoadVideoManual`, `VideoManager.setVideoInfo`, `VideoManager.loadVideoManual`
+  - `AnnotationIO.js`: `clickLoadTracksTaggedCSVFromServer`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#videoinfo`
 - **Links:** [BEH-203](#beh-203-load-video-from-the-database-list-dialog "Load video from the database (list dialog)"), [BEH-207](#beh-207-load-a-video-by-uri-or-from-data-manual-load "Load a video by URI or from /data (manual load)"), [BEH-208](#beh-208-url-hash-router-video_id-video_data-frame "URL hash router (video_id, video_data, frame)"), [BEH-214](#beh-214-legacy-video-list-hidden-subpanel "Legacy video list (hidden subpanel)"), [BEH-232](#beh-232-load-a-video-and-its-tracks-from-the-gurabo4-dataset "Load a video and its tracks from the gurabo4 dataset"), [DEBT-204](view_debt.md#debt-204-async-video-selection-does-not-await-what-it-starts "Async video selection does not await what it starts"), [DEBT-230](view_debt.md#debt-230-hard-coded-gurabo4-videotracks-loader "Hard-coded gurabo4 video+tracks loader"), [OQ-201](../../QUESTIONS.md#oq-201 "Which video-loading paths are routine")
 
@@ -114,7 +114,7 @@ The Refresh button calls `receiveVideoSelection()` again, which resets the body 
 - **Group:** [CAP-201](view_capabilities.md#cap-201-load-video-metadata-and-video "Load video metadata and video")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/VideoList.js](../../../labelbee/static/labelbee/js/VideoList.js): `VideoManager.videoListFromDB`, `VideoManager.receiveVideoSelection`, `VideoManager.makeVideoListTable`
+  - [labelbee/static/labelbee/js/video/VideoList.js](../../../labelbee/static/labelbee/js/video/VideoList.js): `VideoManager.videoListFromDB`, `VideoManager.receiveVideoSelection`, `VideoManager.makeVideoListTable`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#from-server-dialog`
 - **Links:** [BEH-204](#beh-204-select-a-database-video-video-id-to-loaded-video "Select a database video (video id to loaded video)"), [BEH-201](#beh-201-page-start-up-state "Page start-up state"), [DEBT-214](view_debt.md#debt-214-global-variables-and-implicit-globals "Global variables and implicit globals"), [OQ-211](../../QUESTIONS.md#oq-211 "Switching video with unsaved edits")
 
@@ -132,7 +132,7 @@ On ajax error it logs, shows the red dialog message "VideoManager.videoSelected 
 - **Group:** [CAP-201](view_capabilities.md#cap-201-load-video-metadata-and-video "Load video metadata and video")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/VideoList.js](../../../labelbee/static/labelbee/js/VideoList.js): `VideoManager.videoSelected`, `VideoManager.setVideoInfo`
+  - [labelbee/static/labelbee/js/video/VideoList.js](../../../labelbee/static/labelbee/js/video/VideoList.js): `VideoManager.videoSelected`, `VideoManager.setVideoInfo`
 - **Links:** [BEH-205](#beh-205-load-the-media-element "Load the media element"), [BEH-210](#beh-210-video-info-panel-content "Video Info panel content"), [BEH-233](#beh-233-state-after-a-failed-video-load "State after a failed video load"), [ENT-003](view_entities.md#ent-003-video "Video"), [DEBT-204](view_debt.md#debt-204-async-video-selection-does-not-await-what-it-starts "Async video selection does not await what it starts"), [DEBT-205](view_debt.md#debt-205-load-errors-throw-inside-callbacks-promises-never-settle "Load errors throw inside callbacks; promises never settle")
 
 ## BEH-205: Load the media element
@@ -144,7 +144,7 @@ The caller chain (`setVideoInfo`, `videoSelected`) returns this promise; a rejec
 - **Group:** [CAP-201](view_capabilities.md#cap-201-load-video-metadata-and-video "Load video metadata and video")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoControl.loadVideo2`, `timeout`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.loadVideo2`, `timeout`
 - **Links:** [BEH-206](#beh-206-video-load-error "Video load error"), [BEH-234](#beh-234-effects-of-a-completed-video-load "Effects of a completed video load"), [DEBT-205](view_debt.md#debt-205-load-errors-throw-inside-callbacks-promises-never-settle "Load errors throw inside callbacks; promises never settle")
 
 ## BEH-206: Video load error
@@ -157,7 +157,7 @@ While `isValidVideo` is false, `onFrameChangedVideo2` still sets `currentFrame` 
 - **Group:** [CAP-201](view_capabilities.md#cap-201-load-video-metadata-and-video "Load video metadata and video")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoControl.onVideoError`, `VideoControl.onFrameChangedVideo2`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.onVideoError`, `VideoControl.onFrameChangedVideo2`
   - [labelbee/static/labelbee/js/labelBee.js](../../../labelbee/static/labelbee/js/labelBee.js): `StatusWidget`
 - **Links:** [BEH-205](#beh-205-load-the-media-element "Load the media element"), [BEH-212](#beh-212-video-size-and-canvas-size "Video size and canvas size"), [BEH-233](#beh-233-state-after-a-failed-video-load "State after a failed video load"), [BEH-258](#beh-258-messages-area-and-io-status-rows "Messages area and I/O status rows"), [DEBT-228](view_debt.md#debt-228-videoload-status-row-request-logged-at-completion-error-before-any-request "videoLoad status row: request logged at completion, error before any request")
 
@@ -173,7 +173,7 @@ Consequence of the sample record: only its `starttime` reaches `videoinfo` (`set
 - **Group:** [CAP-201](view_capabilities.md#cap-201-load-video-metadata-and-video "Load video metadata and video")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/VideoList.js](../../../labelbee/static/labelbee/js/VideoList.js): `VideoManager.loadVideoManual`, `VideoManager.clickLoadVideoManual`
+  - [labelbee/static/labelbee/js/video/VideoList.js](../../../labelbee/static/labelbee/js/video/VideoList.js): `VideoManager.loadVideoManual`, `VideoManager.clickLoadVideoManual`
   - [labelbee/static/labelbee/js/labelBee.js](../../../labelbee/static/labelbee/js/labelBee.js): `FilePickerFromServerDialog`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#dialog-filepicker-from-server`
 - **Links:** [BEH-204](#beh-204-select-a-database-video-video-id-to-loaded-video "Select a database video (video id to loaded video)"), [BEH-208](#beh-208-url-hash-router-video_id-video_data-frame "URL hash router (video_id, video_data, frame)"), [DEBT-204](view_debt.md#debt-204-async-video-selection-does-not-await-what-it-starts "Async video selection does not await what it starts"), [DEBT-215](view_debt.md#debt-215-eval-and-hard-coded-sample-record-in-loadvideomanual "eval and hard-coded sample record in loadVideoManual"), [OQ-201](../../QUESTIONS.md#oq-201 "Which video-loading paths are routine"), [OQ-213](../../QUESTIONS.md#oq-213 "Owner of the server file picker")
@@ -192,8 +192,8 @@ The "Frame: n" link in the Video Info panel and the `.video_id` link produce suc
 - **Origin:** intentional
 - **Code:**
   - [labelbee/static/labelbee/js/labelBee.js](../../../labelbee/static/labelbee/js/labelBee.js): `onhashchange`, `lasthash`
-  - [labelbee/static/labelbee/js/VideoList.js](../../../labelbee/static/labelbee/js/VideoList.js): `VideoManager.selectVideoBy_video_id`
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoControl.onFrameChanged`
+  - [labelbee/static/labelbee/js/video/VideoList.js](../../../labelbee/static/labelbee/js/video/VideoList.js): `VideoManager.selectVideoBy_video_id`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.onFrameChanged`
 - **Links:** [BEH-204](#beh-204-select-a-database-video-video-id-to-loaded-video "Select a database video (video id to loaded video)"), [BEH-207](#beh-207-load-a-video-by-uri-or-from-data-manual-load "Load a video by URI or from /data (manual load)"), [BEH-209](#beh-209-delayed-seek-seek-requested-before-the-video-is-ready "Delayed seek (seek requested before the video is ready)"), [BEH-217](#beh-217-frame-hash-removal-on-navigation "Frame hash removal on navigation"), [DEBT-202](view_debt.md#debt-202-delayedseekframe-is-cleared-before-it-is-used "delayedSeekFrame is cleared before it is used"), [DEBT-203](view_debt.md#debt-203-router-and-hash-listener-bugs "Router and hash-listener bugs"), [DEBT-204](view_debt.md#debt-204-async-video-selection-does-not-await-what-it-starts "Async video selection does not await what it starts"), [OQ-202](../../QUESTIONS.md#oq-202 "Deep links `#video_id=..&frame=..`")
 
 ## BEH-209: Delayed seek (seek requested before the video is ready)
@@ -205,7 +205,7 @@ Intended result: after the video has loaded, the requested frame is shown. Curre
 - **Group:** [CAP-202](view_capabilities.md#cap-202-play-and-seek "Play and seek")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoControl.delayedSeek`, `VideoControl.onVideoLoaded2`, `VideoControl.seekFrame`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.delayedSeek`, `VideoControl.onVideoLoaded2`, `VideoControl.seekFrame`
 - **Links:** [BEH-205](#beh-205-load-the-media-element "Load the media element"), [BEH-208](#beh-208-url-hash-router-video_id-video_data-frame "URL hash router (video_id, video_data, frame)"), [BEH-218](#beh-218-seek-to-a-frame-number-core-seek "Seek to a frame number (core seek)"), [BEH-234](#beh-234-effects-of-a-completed-video-load "Effects of a completed video load"), [DEBT-202](view_debt.md#debt-202-delayedseekframe-is-cleared-before-it-is-used "delayedSeekFrame is cleared before it is used"), [OQ-202](../../QUESTIONS.md#oq-202 "Deep links `#video_id=..&frame=..`")
 
 ## BEH-210: Video Info panel content
@@ -220,8 +220,8 @@ Before any video is loaded the `VideoManager` constructor calls `updateVideoInfo
 - **Group:** [CAP-201](view_capabilities.md#cap-201-load-video-metadata-and-video "Load video metadata and video")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoControl.updateVideoControlForm`, `VideoControl.getCurrentRealDate`
-  - [labelbee/static/labelbee/js/VideoList.js](../../../labelbee/static/labelbee/js/VideoList.js): `VideoManager.updateVideoInfoForm`, `VideoManager`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.updateVideoControlForm`, `VideoControl.getCurrentRealDate`
+  - [labelbee/static/labelbee/js/video/VideoList.js](../../../labelbee/static/labelbee/js/video/VideoList.js): `VideoManager.updateVideoInfoForm`, `VideoManager`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#videoName`, `#vidTime`, `#realTime`
 - **Links:** [BEH-208](#beh-208-url-hash-router-video_id-video_data-frame "URL hash router (video_id, video_data, frame)"), [BEH-228](#beh-228-frame-time-and-real-time-conversions "Frame, time and real-time conversions"), [BEH-234](#beh-234-effects-of-a-completed-video-load "Effects of a completed video load"), [DEBT-208](view_debt.md#debt-208-obsolete-videopreview-code-still-shipped "Obsolete video/preview code still shipped"), [DEBT-221](view_debt.md#debt-221-time-conversions-disagree-on-frameoffset-local-iso-formatting "Time conversions disagree on frameoffset; local ISO formatting"), [DEBT-227](view_debt.md#debt-227-video_id-shows-video_idundefined-before-any-video "`.video_id` shows `#video_id=undefined` before any video")
 
@@ -239,8 +239,8 @@ Defaults before any video: `name "No video loaded"`, `videoPath ""`, `videofps 2
 - **Group:** [CAP-201](view_capabilities.md#cap-201-load-video-metadata-and-video "Load video metadata and video")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/VideoList.js](../../../labelbee/static/labelbee/js/VideoList.js): `VideoManager.changeStartTime`, `VideoManager.changeVideoFPS`, `VideoManager.changeFPS`, `VideoManager.changeFrameOffset`, `videoinfo`
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoControl.onVideoInfoChanged`, `VideoControl.frameToTime`
+  - [labelbee/static/labelbee/js/video/VideoList.js](../../../labelbee/static/labelbee/js/video/VideoList.js): `VideoManager.changeStartTime`, `VideoManager.changeVideoFPS`, `VideoManager.changeFPS`, `VideoManager.changeFrameOffset`, `videoinfo`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.onVideoInfoChanged`, `VideoControl.frameToTime`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#startTime`, `#realfps`, `#videofps`, `#frameoffset`
 - **Links:** [BEH-228](#beh-228-frame-time-and-real-time-conversions "Frame, time and real-time conversions"), [ENT-003](view_entities.md#ent-003-video "Video"), [DEBT-208](view_debt.md#debt-208-obsolete-videopreview-code-still-shipped "Obsolete video/preview code still shipped"), [DEBT-216](view_debt.md#debt-216-frame-offset-and-fps-edits-recompute-inconsistently "Frame offset and fps edits recompute inconsistently"), [DEBT-221](view_debt.md#debt-221-time-conversions-disagree-on-frameoffset-local-iso-formatting "Time conversions disagree on frameoffset; local ISO formatting"), [OQ-205](../../QUESTIONS.md#oq-205 "Time units for steps (1 s, 10 s, 60 s) and fractional fps"), [OQ-206](../../QUESTIONS.md#oq-206 "Preview video and frame offset features")
 
@@ -253,8 +253,8 @@ The "Fixed Aspect" toggle button of the Video block (`overlay.optsClick('fixedAs
 - **Group:** [CAP-201](view_capabilities.md#cap-201-load-video-metadata-and-video "Load video metadata and video")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoControl.onVideoSizeChanged`, `VideoControl.videoSize`
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `OverlayControl.canvasSetVideoSize`, `OverlayControl.optsClick`, `updateROIFromVideo`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.onVideoSizeChanged`, `VideoControl.videoSize`
+  - `OverlayControl.js`: `OverlayControl.canvasSetVideoSize`, `OverlayControl.optsClick`, `updateROIFromVideo`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#canvasresize`
 - **Links:** [BEH-206](#beh-206-video-load-error "Video load error"), [BEH-234](#beh-234-effects-of-a-completed-video-load "Effects of a completed video load"), [BEH-213](#beh-213-video-and-canvases-stack "Video and canvases stack"), [SEAM-202](view_seams.md#seam-202-frame-image-source-what-the-overlay-draws "Frame image source (what the overlay draws)")
 
@@ -268,7 +268,7 @@ All claims of this item are [unverified] in the last revision (stacking order, z
 - **Group:** [CAP-202](view_capabilities.md#cap-202-play-and-seek "Play and seek")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoControl`, `VideoControl.refresh`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl`, `VideoControl.refresh`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#video`, `#canvas`, `#canvas1`, `#canvasresize`
 - **Links:** [SEAM-202](view_seams.md#seam-202-frame-image-source-what-the-overlay-draws "Frame image source (what the overlay draws)"), [INV-002](view_invariants.md#inv-002-interactive-responsiveness "Interactive responsiveness")
 
@@ -284,8 +284,8 @@ All claims of this item are [unverified] in the last revision (first reading onl
 - **Group:** [CAP-201](view_capabilities.md#cap-201-load-video-metadata-and-video "Load video metadata and video")
 - **Origin:** debt
 - **Code:**
-  - [labelbee/static/labelbee/js/VideoList.js](../../../labelbee/static/labelbee/js/VideoList.js): `VideoManager.setVideoList`, `VideoManager.setVideoListFromCSV`, `VideoManager.setVideoListFromJSON`, `VideoManager.saveVideoListToFile`, `VideoManager.checkVideoList`, `VideoManager.selectVideoByID`, `VideoManager.addVideoClick`
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoControl.loadVideo`
+  - [labelbee/static/labelbee/js/video/VideoList.js](../../../labelbee/static/labelbee/js/video/VideoList.js): `VideoManager.setVideoList`, `VideoManager.setVideoListFromCSV`, `VideoManager.setVideoListFromJSON`, `VideoManager.saveVideoListToFile`, `VideoManager.checkVideoList`, `VideoManager.selectVideoByID`, `VideoManager.addVideoClick`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.loadVideo`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#videoList`, `#selectboxVideo`
 - **Links:** [BEH-202](#beh-202-ways-to-choose-a-video "Ways to choose a video"), [DEBT-208](view_debt.md#debt-208-obsolete-videopreview-code-still-shipped "Obsolete video/preview code still shipped"), [OQ-203](../../QUESTIONS.md#oq-203 "Legacy 'Video List' subpanel")
 
@@ -339,7 +339,7 @@ When the flag is set and the user stays on the requested frame, nothing is remov
 - **Group:** [CAP-202](view_capabilities.md#cap-202-play-and-seek "Play and seek")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoControl.onFrameChanged`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.onFrameChanged`
   - [labelbee/static/labelbee/js/labelBee.js](../../../labelbee/static/labelbee/js/labelBee.js): `lasthash`, `onhashchange`
 - **Links:** [BEH-208](#beh-208-url-hash-router-video_id-video_data-frame "URL hash router (video_id, video_data, frame)"), [DEBT-203](view_debt.md#debt-203-router-and-hash-listener-bugs "Router and hash-listener bugs")
 
@@ -355,7 +355,7 @@ Otherwise `startSeekTimer()` and, by `currentMode`:
 - **Group:** [CAP-202](view_capabilities.md#cap-202-play-and-seek "Play and seek")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoControl.seekFrame`, `VideoControl.startSeekTimer`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.seekFrame`, `VideoControl.startSeekTimer`
 - **Links:** [BEH-224](#beh-224-frame-changed-pipeline-single-refresh-path "Frame-changed pipeline (single refresh path)"), [BEH-226](#beh-226-preview-while-ctrlmoving-over-the-chronogram-cache-preview-mode "Preview while Ctrl+moving over the chronogram (cache-preview mode)"), [BEH-235](#beh-235-seek-and-display-in-cache-mode "Seek and display in cache mode"), [DEBT-219](view_debt.md#debt-219-frame-bounds-test-lets-nanundefined-through "Frame bounds test lets NaN/undefined through"), [INV-002](view_invariants.md#inv-002-interactive-responsiveness "Interactive responsiveness")
 
 ## BEH-219: Frame textbox
@@ -366,7 +366,7 @@ Keyboard focus in this field stops the global shortcuts ([BEH-250](#beh-250-glob
 - **Group:** [CAP-202](view_capabilities.md#cap-202-play-and-seek "Play and seek")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoControl.onFrameTextChanged`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.onFrameTextChanged`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#currentFrame`
 - **Links:** [BEH-218](#beh-218-seek-to-a-frame-number-core-seek "Seek to a frame number (core seek)"), [BEH-250](#beh-250-global-keyboard-handler-scope-and-dispatch-order "Global keyboard handler: scope and dispatch order"), [DEBT-219](view_debt.md#debt-219-frame-bounds-test-lets-nanundefined-through "Frame bounds test lets NaN/undefined through")
 
@@ -382,7 +382,7 @@ Relative moves in `video` mode pause a playing video; `seekFrame` (via `seekTo`)
 - **Group:** [CAP-202](view_capabilities.md#cap-202-play-and-seek "Play and seek")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoControl.rewind`, `VideoControl.forward`, `VideoControl.rewind2`, `VideoControl.forward2`, `VideoControl.rewind3`, `VideoControl.forward3`, `VideoControl.rewind4`, `VideoControl.forward4`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.rewind`, `VideoControl.forward`, `VideoControl.rewind2`, `VideoControl.forward2`, `VideoControl.rewind3`, `VideoControl.forward3`, `VideoControl.rewind4`, `VideoControl.forward4`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#videocontrol`, `#playbackward`, `#play`, `#playRate`
 - **Links:** [BEH-251](#beh-251-frame-stepping-keys-full-table "Frame stepping keys (full table)"), [BEH-223](#beh-223-playback-in-video-mode-play-play-backwards-speed-x4 "Playback in video mode (Play, Play Backwards, speed, x4)"), [DEBT-216](view_debt.md#debt-216-frame-offset-and-fps-edits-recompute-inconsistently "Frame offset and fps edits recompute inconsistently"), [DEBT-219](view_debt.md#debt-219-frame-bounds-test-lets-nanundefined-through "Frame bounds test lets NaN/undefined through"), [DEBT-223](view_debt.md#debt-223-fixed-20-fps-assumptions "Fixed 20 fps assumptions"), [OQ-205](../../QUESTIONS.md#oq-205 "Time units for steps (1 s, 10 s, 60 s) and fractional fps")
 
@@ -408,7 +408,7 @@ Default of the option: off [unverified]. Image Diff (`showImageDiff`) uses the c
 - **Group:** [CAP-202](view_capabilities.md#cap-202-play-and-seek "Play and seek")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `OverlayControl.optsClick`
+  - `OverlayControl.js`: `OverlayControl.optsClick`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#videocontrol`
 - **Links:** [BEH-235](#beh-235-seek-and-display-in-cache-mode "Seek and display in cache mode"), [DEBT-213](view_debt.md#debt-213-mode-switch-does-not-resynchronize-the-displayed-frame "Mode switch does not resynchronize the displayed frame"), [SEAM-201](view_seams.md#seam-201-framesync-api-seek-in-presentation-out "FrameSync API (seek in, presentation out)"), [OQ-204](../../QUESTIONS.md#oq-204 "Cache mode semantics")
 
@@ -424,7 +424,7 @@ The play buttons' look (`playing` class) is updated by `updateNavigationView` fr
 - **Group:** [CAP-202](view_capabilities.md#cap-202-play-and-seek "Play and seek")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoControl.playPauseVideo`, `VideoControl.playPauseVideoBackward`, `VideoControl.playForwards`, `VideoControl.playBackwards`, `VideoControl.pause`, `VideoControl.playRateInputChanged`, `VideoControl.updateNavigationView`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.playPauseVideo`, `VideoControl.playPauseVideoBackward`, `VideoControl.playForwards`, `VideoControl.playBackwards`, `VideoControl.pause`, `VideoControl.playRateInputChanged`, `VideoControl.updateNavigationView`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#play`, `#playbackward`, `#playRate`
 - **Links:** [BEH-224](#beh-224-frame-changed-pipeline-single-refresh-path "Frame-changed pipeline (single refresh path)"), [BEH-225](#beh-225-playback-in-cache-mode "Playback in cache mode"), [BEH-252](#beh-252-play--pause-keys "Play / pause keys"), [DEBT-211](view_debt.md#debt-211-play-button-state-display "Play button state display"), [DEBT-220](view_debt.md#debt-220-cache-mode-playback-never-stops-at-the-end "Cache-mode playback never stops at the end")
 
@@ -438,7 +438,7 @@ Other modes call `onFrameChanged` from their own callbacks with `currentFrame` s
 - **Group:** [CAP-202](view_capabilities.md#cap-202-play-and-seek "Play and seek")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoControl.onFrameChangedVideo2`, `VideoControl.onFrameChanged`, `VideoControl.hardRefresh`, `VideoControl.refresh`, `VideoControl.getCurrentFrame`, `VideoControl.getCurrentVideoFrame`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.onFrameChangedVideo2`, `VideoControl.onFrameChanged`, `VideoControl.hardRefresh`, `VideoControl.refresh`, `VideoControl.getCurrentFrame`, `VideoControl.getCurrentVideoFrame`
 - **Links:** [BEH-210](#beh-210-video-info-panel-content "Video Info panel content"), [BEH-217](#beh-217-frame-hash-removal-on-navigation "Frame hash removal on navigation"), [BEH-218](#beh-218-seek-to-a-frame-number-core-seek "Seek to a frame number (core seek)"), [SEAM-201](view_seams.md#seam-201-framesync-api-seek-in-presentation-out "FrameSync API (seek in, presentation out)"), [SEAM-202](view_seams.md#seam-202-frame-image-source-what-the-overlay-draws "Frame image source (what the overlay draws)"), [INV-002](view_invariants.md#inv-002-interactive-responsiveness "Interactive responsiveness")
 
 ## BEH-225: Playback in cache mode
@@ -449,7 +449,7 @@ The loop ends when `playingState` becomes `paused` (the tick checks it). At the 
 - **Group:** [CAP-202](view_capabilities.md#cap-202-play-and-seek "Play and seek")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoControl.playStart`, `VideoControl.playTick`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.playStart`, `VideoControl.playTick`
 - **Links:** [BEH-223](#beh-223-playback-in-video-mode-play-play-backwards-speed-x4 "Playback in video mode (Play, Play Backwards, speed, x4)"), [BEH-235](#beh-235-seek-and-display-in-cache-mode "Seek and display in cache mode"), [DEBT-220](view_debt.md#debt-220-cache-mode-playback-never-stops-at-the-end "Cache-mode playback never stops at the end")
 
 ## BEH-226: Preview while Ctrl+moving over the chronogram (cache-preview mode)
@@ -462,9 +462,9 @@ While in `cache-preview`, `onFrameChangedVideo2` events are dismissed; selection
 - **Group:** [CAP-202](view_capabilities.md#cap-202-play-and-seek "Play and seek")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoControl.seekFrame`, `VideoControl.onFrameChangedCachePreview`
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `endPreview`
-  - [labelbee/static/labelbee/js/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/ChronoControlInteraction.js): `onAxesMoved`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.seekFrame`, `VideoControl.onFrameChangedCachePreview`
+  - `ChronoControl.js`: `endPreview`
+  - [labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js): `onAxesMoved`
 - **Links:** [BEH-224](#beh-224-frame-changed-pipeline-single-refresh-path "Frame-changed pipeline (single refresh path)"), [BEH-229](#beh-229-videocache-storage-queue-and-decoding "VideoCache: storage, queue and decoding"), [CAP-301](view_capabilities.md#cap-301-time-axis-and-view-window "Time axis and view window"), [DEBT-208](view_debt.md#debt-208-obsolete-videopreview-code-still-shipped "Obsolete video/preview code still shipped"), [DEBT-213](view_debt.md#debt-213-mode-switch-does-not-resynchronize-the-displayed-frame "Mode switch does not resynchronize the displayed frame"), [SEAM-201](view_seams.md#seam-201-framesync-api-seek-in-presentation-out "FrameSync API (seek in, presentation out)")
 
 ## BEH-227: Preview video (scale4.mp4) legacy mode
@@ -475,7 +475,7 @@ Nothing in the code read sets `currentMode = "preview"`, and `loadPreviewVideo()
 - **Group:** [CAP-202](view_capabilities.md#cap-202-play-and-seek "Play and seek")
 - **Origin:** debt
 - **Code:**
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoControl.loadPreviewVideo`, `VideoControl.loadPreviewVideoInfo`, `VideoControl.setPreviewVideoStatus`, `VideoControl.onPreviewFrameChanged`, `VideoControl.changePreviewVideoName`, `VideoControl.changePreviewVideoInfo`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.loadPreviewVideo`, `VideoControl.loadPreviewVideoInfo`, `VideoControl.setPreviewVideoStatus`, `VideoControl.onPreviewFrameChanged`, `VideoControl.changePreviewVideoName`, `VideoControl.changePreviewVideoInfo`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#panel_preview`, `#previewVideoName`, `#previewVideoTimeScale`, `#previewVideoStatus`
 - **Links:** [BEH-226](#beh-226-preview-while-ctrlmoving-over-the-chronogram-cache-preview-mode "Preview while Ctrl+moving over the chronogram (cache-preview mode)"), [DEBT-208](view_debt.md#debt-208-obsolete-videopreview-code-still-shipped "Obsolete video/preview code still shipped"), [OQ-206](../../QUESTIONS.md#oq-206 "Preview video and frame offset features")
 
@@ -487,7 +487,7 @@ Nothing in the code read sets `currentMode = "preview"`, and `loadPreviewVideo()
 - **Group:** [CAP-202](view_capabilities.md#cap-202-play-and-seek "Play and seek")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoControl.getCurrentVideoFrame`, `VideoControl.getCurrentVideoTime`, `VideoControl.getCurrentRealDate`, `VideoControl.frameToTime`, `VideoControl.maxframe`, `VideoControl.onVideoInfoChanged`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.getCurrentVideoFrame`, `VideoControl.getCurrentVideoTime`, `VideoControl.getCurrentRealDate`, `VideoControl.frameToTime`, `VideoControl.maxframe`, `VideoControl.onVideoInfoChanged`
 - **Links:** [BEH-211](#beh-211-time-and-image-calibration-inputs "Time and image calibration inputs"), [ENT-003](view_entities.md#ent-003-video "Video"), [DEBT-221](view_debt.md#debt-221-time-conversions-disagree-on-frameoffset-local-iso-formatting "Time conversions disagree on frameoffset; local ISO formatting")
 
 ## BEH-229: VideoCache: storage, queue and decoding
@@ -504,7 +504,7 @@ Frame numbers passed in are media frames (`frame + frameoffset`) in `seekFrame`,
 - **Group:** [CAP-202](view_capabilities.md#cap-202-play-and-seek "Play and seek")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoCache`, `VideoCache.enqueueFrame`, `VideoCache.processQueue`, `VideoCache.getImageForce`, `VideoCache.getFrameDataURLForce`, `VideoCache.seekWithCallback`, `VideoCache.getFrameImageSync`, `VideoCache.getFrameImageAsync`, `VideoCache.getFrameCropDataURL`, `VideoCache.preloadFrames`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoCache`, `VideoCache.enqueueFrame`, `VideoCache.processQueue`, `VideoCache.getImageForce`, `VideoCache.getFrameDataURLForce`, `VideoCache.seekWithCallback`, `VideoCache.getFrameImageSync`, `VideoCache.getFrameImageAsync`, `VideoCache.getFrameCropDataURL`, `VideoCache.preloadFrames`
 - **Links:** [BEH-222](#beh-222-use-cache-toggle-and-mode-switch "Use Cache toggle and mode switch"), [BEH-230](#beh-230-cache-controls-preload-cancel-reset-status-size "Cache controls (Preload, Cancel, Reset, status, size)"), [BEH-231](#beh-231-cancel-leaves-waiting-seeks-unresolved "Cancel leaves waiting seeks unresolved"), [DEBT-210](view_debt.md#debt-210-videocache-queue-defects "VideoCache queue defects"), [SEAM-203](view_seams.md#seam-203-videocache-interface "VideoCache interface")
 
 ## BEH-230: Cache controls (Preload, Cancel, Reset, status, size)
@@ -519,7 +519,7 @@ Buttons next to "Use Cache":
 - **Group:** [CAP-202](view_capabilities.md#cap-202-play-and-seek "Play and seek")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoControl.preloadCache`, `VideoCache.cancelQueue`, `VideoCache.resetCache`, `VideoCache.updateStatus`, `VideoCache.setCacheSize`, `VideoCache.onVideoCacheParamsChanged`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.preloadCache`, `VideoCache.cancelQueue`, `VideoCache.resetCache`, `VideoCache.updateStatus`, `VideoCache.setCacheSize`, `VideoCache.onVideoCacheParamsChanged`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#cache-status`, `#videoCacheSize`
 - **Links:** [BEH-229](#beh-229-videocache-storage-queue-and-decoding "VideoCache: storage, queue and decoding"), [BEH-231](#beh-231-cancel-leaves-waiting-seeks-unresolved "Cancel leaves waiting seeks unresolved"), [DEBT-210](view_debt.md#debt-210-videocache-queue-defects "VideoCache queue defects")
 
@@ -531,7 +531,7 @@ If Cancel is pressed while the decode loop is awaiting an image, `processingQueu
 - **Group:** [CAP-202](view_capabilities.md#cap-202-play-and-seek "Play and seek")
 - **Origin:** accident
 - **Code:**
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoCache.cancelQueue`, `VideoCache.processQueue`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoCache.cancelQueue`, `VideoCache.processQueue`
 - **Links:** [BEH-229](#beh-229-videocache-storage-queue-and-decoding "VideoCache: storage, queue and decoding"), [BEH-230](#beh-230-cache-controls-preload-cancel-reset-status-size "Cache controls (Preload, Cancel, Reset, status, size)"), [DEBT-210](view_debt.md#debt-210-videocache-queue-defects "VideoCache queue defects"), [OQ-204](../../QUESTIONS.md#oq-204 "Cache mode semantics")
 
 ## BEH-232: Load a video and its tracks from the gurabo4 dataset
@@ -542,7 +542,7 @@ The dataset name is hard-coded. The log message of the cancel branch names `clic
 - **Group:** [CAP-201](view_capabilities.md#cap-201-load-video-metadata-and-video "Load video metadata and video")
 - **Origin:** debt
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `clickLoadTracksTaggedCSVFromServer`
+  - `AnnotationIO.js`: `clickLoadTracksTaggedCSVFromServer`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#videoinfo`
 - **Links:** [BEH-202](#beh-202-ways-to-choose-a-video "Ways to choose a video"), [BEH-207](#beh-207-load-a-video-by-uri-or-from-data-manual-load "Load a video by URI or from /data (manual load)"), [DEBT-230](view_debt.md#debt-230-hard-coded-gurabo4-videotracks-loader "Hard-coded gurabo4 video+tracks loader"), [OQ-201](../../QUESTIONS.md#oq-201 "Which video-loading paths are routine")
 
@@ -556,8 +556,8 @@ No automatic recovery or message other than the red dialog messages of [BEH-204]
 - **Group:** [CAP-201](view_capabilities.md#cap-201-load-video-metadata-and-video "Load video metadata and video")
 - **Origin:** accident
 - **Code:**
-  - [labelbee/static/labelbee/js/VideoList.js](../../../labelbee/static/labelbee/js/VideoList.js): `VideoManager.videoSelected`, `VideoManager.setVideoInfo`
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoControl.onVideoError`
+  - [labelbee/static/labelbee/js/video/VideoList.js](../../../labelbee/static/labelbee/js/video/VideoList.js): `VideoManager.videoSelected`, `VideoManager.setVideoInfo`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.onVideoError`
 - **Links:** [BEH-204](#beh-204-select-a-database-video-video-id-to-loaded-video "Select a database video (video id to loaded video)"), [BEH-206](#beh-206-video-load-error "Video load error"), [BEH-208](#beh-208-url-hash-router-video_id-video_data-frame "URL hash router (video_id, video_data, frame)"), [DEBT-205](view_debt.md#debt-205-load-errors-throw-inside-callbacks-promises-never-settle "Load errors throw inside callbacks; promises never settle")
 
 ## BEH-234: Effects of a completed video load
@@ -569,7 +569,7 @@ Loading a new video does not clear `Tracks`/`Tags` (the warning in [BEH-203](#be
 - **Group:** [CAP-201](view_capabilities.md#cap-201-load-video-metadata-and-video "Load video metadata and video")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoControl.onVideoLoaded2`, `VideoControl.hardRefresh`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.onVideoLoaded2`, `VideoControl.hardRefresh`
 - **Links:** [BEH-205](#beh-205-load-the-media-element "Load the media element"), [BEH-209](#beh-209-delayed-seek-seek-requested-before-the-video-is-ready "Delayed seek (seek requested before the video is ready)"), [BEH-210](#beh-210-video-info-panel-content "Video Info panel content"), [BEH-212](#beh-212-video-size-and-canvas-size "Video size and canvas size"), [DEBT-202](view_debt.md#debt-202-delayedseekframe-is-cleared-before-it-is-used "delayedSeekFrame is cleared before it is used"), [DEBT-208](view_debt.md#debt-208-obsolete-videopreview-code-still-shipped "Obsolete video/preview code still shipped"), [DEBT-228](view_debt.md#debt-228-videoload-status-row-request-logged-at-completion-error-before-any-request "videoLoad status row: request logged at completion, error before any request"), [OQ-211](../../QUESTIONS.md#oq-211 "Switching video with unsaved edits"), [OQ-214](../../QUESTIONS.md#oq-214 "Frame shown right after a video has loaded")
 
 ## BEH-235: Seek and display in cache mode
@@ -582,7 +582,7 @@ Frames are exact decoded images ([BEH-229](#beh-229-videocache-storage-queue-and
 - **Group:** [CAP-202](view_capabilities.md#cap-202-play-and-seek "Play and seek")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoControl.seekFrame`, `VideoControl.onFrameChangedCache`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.seekFrame`, `VideoControl.onFrameChangedCache`
 - **Links:** [BEH-222](#beh-222-use-cache-toggle-and-mode-switch "Use Cache toggle and mode switch"), [BEH-224](#beh-224-frame-changed-pipeline-single-refresh-path "Frame-changed pipeline (single refresh path)"), [BEH-229](#beh-229-videocache-storage-queue-and-decoding "VideoCache: storage, queue and decoding"), [BEH-231](#beh-231-cancel-leaves-waiting-seeks-unresolved "Cancel leaves waiting seeks unresolved"), [DEBT-209](view_debt.md#debt-209-cache-seeks-have-no-staleness-check "Cache seeks have no staleness check"), [OQ-204](../../QUESTIONS.md#oq-204 "Cache mode semantics")
 
 ## BEH-250: Global keyboard handler: scope and dispatch order
@@ -620,7 +620,7 @@ All variants return `false`. The same moves are available on the buttons ([BEH-2
 - **Origin:** essential
 - **Code:**
   - [labelbee/static/labelbee/js/labelBee.js](../../../labelbee/static/labelbee/js/labelBee.js): `onKeyDown`
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoControl.rewind`, `VideoControl.forward`, `VideoControl.rewind4`, `VideoControl.forward4`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.rewind`, `VideoControl.forward`, `VideoControl.rewind4`, `VideoControl.forward4`
 - **Links:** [BEH-220](#beh-220-step-buttons-and-relative-moves "Step buttons and relative moves"), [BEH-250](#beh-250-global-keyboard-handler-scope-and-dispatch-order "Global keyboard handler: scope and dispatch order"), [DEC-004](view_decisions.md#dec-004-the-code-is-the-reference-for-behavior "The code is the reference for behavior"), [DEBT-201](view_debt.md#debt-201-ctrlright-and-ctrlshiftright-fall-through-to-a-second-move "Ctrl+Right and Ctrl+Shift+Right fall through to a second move"), [DEBT-217](view_debt.md#debt-217-quick-help-contradicts-the-code "Quick Help contradicts the code"), [OQ-207](../../QUESTIONS.md#oq-207 "Intended keyboard step distances")
 
 ## BEH-252: Play / pause keys
@@ -631,7 +631,7 @@ All variants return `false`. The same moves are available on the buttons ([BEH-2
 - **Origin:** essential
 - **Code:**
   - [labelbee/static/labelbee/js/labelBee.js](../../../labelbee/static/labelbee/js/labelBee.js): `onKeyDown`
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoControl.playPauseVideo`, `VideoControl.playPauseVideoBackward`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.playPauseVideo`, `VideoControl.playPauseVideoBackward`
 - **Links:** [BEH-223](#beh-223-playback-in-video-mode-play-play-backwards-speed-x4 "Playback in video mode (Play, Play Backwards, speed, x4)"), [BEH-225](#beh-225-playback-in-cache-mode "Playback in cache mode"), [BEH-250](#beh-250-global-keyboard-handler-scope-and-dispatch-order "Global keyboard handler: scope and dispatch order")
 
 ## BEH-253: Escape and Enter move focus to the bee ID field

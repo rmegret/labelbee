@@ -36,7 +36,7 @@ Explained in [12-refresh-graph.md](12-refresh-graph.md).
 | `o.tagtxt` | Tag details text | Video | `tags` `frame` | inside plotTags |
 | `o.info` | Frame and time fields | Video | `vid` `frame` | updateVideoControlForm |
 | `p.form` | Annotation form | Panels | `cur` `lcfg` | updateForm, updateEventTree |
-| `p.btns` | Selection buttons, ID field | Panels | `cur` | updateDeleteButton, updateFormButtons, updateSelectID |
+| `p.btns` | Selection buttons, ID field | Panels | `cur` | updateDeleteButton, updateSelectID |
 | `p.labels` | Label toggle panel | Panels | `lcfg` | hardRefreshLabelTogglePanel |
 | `p.notes` | Events notes | Panels | `obs` | updateEventsNotes |
 | `p.vform` | Video info form | Panels | `vid` | updateVideoInfoForm |

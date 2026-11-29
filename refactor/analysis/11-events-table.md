@@ -185,13 +185,22 @@ Calls that make other listeners run.
 
 | File and function | Mechanism | Target | Event | Handler | × |
 |---|---|---|---|---|---|
-| `core/Alerts.js` mainAlert › show | bootstrap .modal() | `modal` | `show` |  |  |
+| `dialogs/ChoiceDialog.js` askDialog | bootstrap .modal() | `dialog` | `hide` |  |  |
+| `dialogs/ChoiceDialog.js` askDialog | trigger | `primary` | `click` |  |  |
+| `dialogs/ChoiceDialog.js` askDialog | bootstrap .modal() | `dialog .on("shown.bs.modal", () => (input \|\|…` | `show` |  |  |
+| `dialogs/ChoiceDialog.js` askDialog | trigger | `input \|\| primary \|\| dialog` | `focus` |  |  |
 | `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.openDialog | bootstrap .modal() | `div` | `show` |  |  |
 | `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.closeDialog | bootstrap .modal() | `div` | `hide` |  |  |
 | `dialogs/FromServerDialog.js` FromServerDialog › this.openDialog | bootstrap .modal() | `div` | `show` |  |  |
 | `dialogs/FromServerDialog.js` FromServerDialog › this.closeDialog | bootstrap .modal() | `div` | `hide` |  |  |
 | `dialogs/LabelListFromServerDialog.js` LabelListFromServerDialog › this.openDialog | bootstrap .modal() | `div` | `show` |  |  |
 | `dialogs/LabelListFromServerDialog.js` LabelListFromServerDialog › this.closeDialog | bootstrap .modal() | `div` | `hide` |  |  |
+| `dialogs/NotificationCenter.js` openDialog | bootstrap .modal() | `$("#mainAlertDialog")` | `show` |  |  |
+| `dialogs/NotificationCenter.js` openHistory | bootstrap .modal() | `$("#notificationsDialog")` | `show` |  |  |
+| `dialogs/SwapIdDialog.js` openSwapIdDialog | bootstrap .modal() | `$("#swapIdDialog")` | `show` |  |  |
+| `dialogs/SwapIdDialog.js` confirmSwap | bootstrap .modal() | `$("#swapIdDialog")` | `hide` |  |  |
+| `dialogs/SwapIdDialog.js` initSwapIdDialog | trigger | `$("#swapNewIDInput")` | `focus` |  |  |
+| `dialogs/TimelineDialog.js` openTimelineDialog | bootstrap .modal() | `$("#timelineDialog")` | `show` |  |  |
 | `io/LocalFile.js` saveBlobToFile | method .click() | `a` | `click` |  |  |
 | `labelBee.js` onKeyDown | method .blur() | `id_field` | `blur` |  | ×3 |
 | `labelBee.js` onKeyDown | trigger | `$("#P")` | `change` |  |  |
@@ -211,10 +220,6 @@ Entry points: user input, media, widgets.
 
 | File and function | Mechanism | Target | Event | Handler | × |
 |---|---|---|---|---|---|
-| `SelectionControl.js` swapID_callback › doSwap | jQuery shorthand | `$('<button>CONFIRM</button>')` | `click` | (inline) |  |
-| `SelectionControl.js` swapID_callback › doSwap | jQuery shorthand | `$('<button>CANCEL</button>')` | `click` | `cancelSwap` |  |
-| `SelectionControl.js` swapID_callback | jQuery shorthand | `$('<button>SWAP</button>')` | `click` | `doSwap` |  |
-| `SelectionControl.js` swapID_callback | jQuery shorthand | `$('<button>CANCEL</button>')` | `click` | `cancelSwap` |  |
 | `chrono/Chrono.js` initChrono | on | `$("#chrono-drag-keyframes")` | `change` | `syncKeyframesOption` |  |
 | `chrono/Chrono.js` initChrono › initDragMenu | on | `$menu.off("change.drag")` | `change.drag [input[name=chronoDrag]]` | (inline) |  |
 | `chrono/Chrono.js` initChrono › initDragMenu | on | `$button.off("click.drag")` | `click.drag` | (inline) |  |
@@ -248,14 +253,34 @@ Entry points: user input, media, widgets.
 | `chrono/ListenerBag.js` ListenerBag › add | DOM | `target` | `<type>` | `fn` |  |
 | `commands/LoadFromFile.js` initFileImport | DOM | `document.getElementById("load")` | `change` | `loadEventsFromFile` |  |
 | `commands/LoadFromFile.js` initFileImport | DOM | `document.getElementById("loadtags")` | `change` | `loadTagsFromFile` |  |
-| `core/Alerts.js` mainAlert | one | `modal` | `hidden.bs.modal` | `show` |  |
+| `dialogs/ChoiceDialog.js` askDialog | on | `$('<button type="button" class="btn">')` | `click` | (inline) |  |
+| `dialogs/ChoiceDialog.js` askDialog | on | `input` | `keydown` | (inline) |  |
+| `dialogs/ChoiceDialog.js` askDialog | on | `dialog .on("shown.bs.modal", () => (input \|\|…` | `hidden.bs.modal` | (inline) |  |
+| `dialogs/ChoiceDialog.js` askDialog | on | `dialog` | `shown.bs.modal` | (inline) |  |
 | `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.openDialog | on | `div.find(".dir-uri-btn").off("click")` | `click` | `theDialog.onClickLoad` |  |
+| `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.openDialog | on | `div.find(".dir-uri-btn-up").off("click")` | `click` | `theDialog.onClickUp` |  |
+| `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.openDialog | on | `div.find(".dir-uri-text").val("").off("input…` | `input` | `theDialog.updateUpButton` |  |
+| `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.openDialog | on | `div.find(".dir-uri-btn-refresh").off("click")` | `click` | `theDialog.onClickRefresh` |  |
 | `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.openDialog | on | `div .find(".dir-uri-btn-preview") .off("clic…` | `click` | `theDialog.onClickPreview` |  |
 | `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.updateDialog › success | on | `button2` | `click` | `theDialog.onClickFile` |  |
 | `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.updateDialog › success | on | `button` | `click` | `theDialog.onClickFile` |  |
 | `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.updateDialog › success | on | `button` | `click` | `theDialog.onClickDir` |  |
 | `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.setupFilter | on | `select.off("change")` | `change` | `theDialog.applyFilter` |  |
 | `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.makeSchemaFileRow | on | `button` | `click` | `theDialog.onClickFile` |  |
+| `dialogs/NotificationCenter.js` showInDialog | one | `modal` | `hidden.bs.modal` | (inline) |  |
+| `dialogs/NotificationCenter.js` initNotificationCenter | on | `$("#notifications-button")` | `click` | `openHistory` |  |
+| `dialogs/SwapIdDialog.js` initSwapIdDialog | on | `$("#swapIdNext")` | `click` | `showSummary` |  |
+| `dialogs/SwapIdDialog.js` initSwapIdDialog | on | `$("#swapIdConfirm")` | `click` | `confirmSwap` |  |
+| `dialogs/SwapIdDialog.js` initSwapIdDialog | on | `$("#swapIdDialog")` | `shown.bs.modal` | (inline) |  |
+| `dialogs/TimelineDialog.js` initTimelineDialog | on | `$("#drawTimelineButton")` | `click` | `openTimelineDialog` |  |
+| `dialogs/TimelineDialog.js` initTimelineDialog | on | `$("#timelineDialog")` | `hide.bs.modal` | (inline) |  |
+| `dialogs/VideoListBrowser.js` initVideoListBrowser | on | `$("#from-server-dialog")` | `click [button[data-video-id]]` | (inline) |  |
+| `dialogs/VideoListBrowser.js` initVideoListBrowser | on | `$("#from-server-dialog")` | `click [[data-video-action='refresh']]` | (inline) |  |
+| `dialogs/VideoListBrowser.js` initVideoListBrowser | on | `$("#loadVideoFromDB")` | `click` | (inline) |  |
+| `dialogs/VideoListBrowser.js` initVideoListBrowser | on | `$("#loadVideoFromData, #videoListLoadFromDat…` | `click` | (inline) |  |
+| `dialogs/VideoListBrowser.js` makeVideoListTable › initComplete | on | `$('<input type="text" placeholder="" style="…` | `keyup change clear` | (inline) |  |
+| `form/ChoiceMenu.js` createChoiceMenu | on | `$('<a href="#">')` | `click` | (inline) |  |
+| `form/ChoiceMenu.js` createChoiceMenu | on | `$(container)` | `shown.bs.dropdown` | (inline) |  |
 | `form/EventTree.js` renderNode | DOM | `details` | `toggle` | (inline) |  |
 | `form/EventsNotes.js` initEventsNotes | on | `$("#events-notes")` | `input` | `onChanged_events_notes` |  |
 | `form/Form.js` initSelectionControl | jQuery shorthand | `$(".labeltoggle")` | `change` | `onLabelToggled` |  |
@@ -276,7 +301,7 @@ Entry points: user input, media, widgets.
 | `labelBee.js` init | on | `$(".inline-collapsible > .block-header")` | `click` | (inline) |  |
 | `labelBee.js` init | on | `$(".inline-collapsible")` | `collapsibleexpand` | (inline) |  |
 | `labelBee.js` init | on | `$(".inline-collapsible")` | `collapsiblecollapse` | (inline) |  |
-| `labelBee.js` init | on | `$('#left-side')` | `keydown` | `onKeyDown` |  |
+| `labelBee.js` init | on | `$(SHORTCUT_PANES)` | `keydown` | `onKeyDown` |  |
 | `labelBee.js` init | property | `window` | `beforeunload` | (inline) |  |
 | `labelBee.js` (module top level) | DOM | `window` | `hashchange` | `onhashchange` |  |
 | `labelBee.js` (module top level) | property | `window` | `hashchange` | (inline) |  |
@@ -314,6 +339,7 @@ Entry points: user input, media, widgets.
 | `layout/VideoSettings.js` initVideoSettings | on | `$("#toolbar-show-speed")` | `change` | (inline) |  |
 | `layout/VideoSettings.js` initVideoSettings | on | `s.input` | `change` | (inline) |  |
 | `layout/VideoSettings.js` initVideoSettings | DOM | `button` | `click` | (inline) |  |
+| `overlay/LongPress.js` watchLongPress | DOM | `document` | `<type>` | `fn` |  |
 | `overlay/Mouse.js` onMouseDown_interactiveRect | on | `overlay.canvas1` | `mouse:up` | `onMouseUp_interactiveRect` |  |
 | `overlay/Mouse.js` onMouseDown_interactiveRect | on | `overlay.canvas1` | `mouse:move` | `onMouseMove_interactiveRect` |  |
 | `overlay/Mouse.js` onMouseDown_panning | on | `overlay.canvas1` | `mouse:up` | `onMouseUp_panning` |  |
@@ -369,7 +395,6 @@ Entry points: user input, media, widgets.
 | `video/VideoList.js` VideoManager | DOM | `document .getElementById("loadvideolistjson")` | `change` | (inline) |  |
 | `video/VideoList.js` VideoManager | DOM | `document .getElementById("loadvideolistcsv")` | `change` | (inline) |  |
 | `video/VideoList.js` VideoManager.loadVideoListFromFile | property | `reader` | `load` | `onReaderLoad` |  |
-| `video/VideoList.js` VideoManager.makeVideoListTable › initComplete | on | `$('<input type="text" placeholder="" style="…` | `keyup change clear` | (inline) |  |
 | `zoom/ZoomView.js` ZoomOverlay | on | `$("#zoomresize")` | `resizestop` | `this.refreshZoomSize` |  |
 | `zoom/ZoomView.js` ZoomOverlay | on | `$("#tagImage")` | `load` | (inline) |  |
 | `zoom/ZoomView.js` ZoomOverlay | jQuery shorthand | `$('#partLabel')` | `change` | `this.onPartLabelTextChanged` |  |
@@ -395,6 +420,9 @@ Subscriptions that change while the page runs.
 | `chrono/ListenerBag.js` ListenerBag › add | DOM | `target` | `<type>` | `fn` |  |
 | `chrono/VideoCacheStatus.js` VideoCacheStatus › destroy | off | `$(this.axes)` | `.cacheStatus` |  |  |
 | `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.openDialog | off | `div.find(".dir-uri-btn")` | `click` |  |  |
+| `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.openDialog | off | `div.find(".dir-uri-btn-up")` | `click` |  |  |
+| `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.openDialog | off | `div.find(".dir-uri-text").val("")` | `input` |  |  |
+| `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.openDialog | off | `div.find(".dir-uri-btn-refresh")` | `click` |  |  |
 | `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.openDialog | off | `div .find(".dir-uri-btn-preview")` | `click` |  |  |
 | `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.closeDialog | off | `div.find(".dir-uri-btn")` | `click` |  |  |
 | `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.setupFilter | off | `select` | `change` |  |  |
@@ -407,6 +435,7 @@ Subscriptions that change while the page runs.
 | `layout/TouchResize.js` initTouchResize › $.ui.resizable._mouseInit › onEnd | DOM | `document` | `touchmove` | `onMove` |  |
 | `layout/TouchResize.js` initTouchResize › $.ui.resizable._mouseInit › onEnd | DOM | `document` | `touchend` | `onEnd` |  |
 | `layout/TouchResize.js` initTouchResize › $.ui.resizable._mouseInit › onEnd | DOM | `document` | `touchcancel` | `onEnd` |  |
+| `overlay/LongPress.js` watchLongPress › finish | DOM | `document` | `<type>` | `fn` |  |
 | `overlay/Mouse.js` onMouseDown_interactiveRect › onMouseUp_interactiveRect | off | `overlay.canvas1` | `mouse:move` | `onMouseMove_interactiveRect` |  |
 | `overlay/Mouse.js` onMouseDown_interactiveRect › onMouseUp_interactiveRect | off | `overlay.canvas1` | `mouse:up` | `onMouseUp_interactiveRect` |  |
 | `overlay/Mouse.js` onMouseDown_panning › onMouseUp_panning | off | `overlay.canvas1` | `mouse:move` | `onMouseMove_panning` |  |
@@ -432,6 +461,7 @@ Functions handed to a widget in its options.
 | `dialogs/FromServerDialog.js` FromServerDialog › this.initDialog | widget modal | `div` | `close` | (inline) |  |
 | `dialogs/LabelListFromServerDialog.js` LabelListFromServerDialog › this.initDialog | widget modal | `div` | `open` | (inline) |  |
 | `dialogs/LabelListFromServerDialog.js` LabelListFromServerDialog › this.initDialog | widget modal | `div` | `close` | (inline) |  |
+| `dialogs/VideoListBrowser.js` makeVideoListTable | widget DataTable | `$("#VideoListFromServerTable")` | `initComplete` | (inline) |  |
 | `form/Form.js` LabelListDialog › this.openDialog | widget jsGrid | `grid` | `rowClass` | (inline) |  |
 | `form/Form.js` LabelListDialog › this.openDialog | widget jsGrid | `grid` | `onRefreshed` | (inline) |  |
 | `form/Form.js` LabelListDialog › this.openDialog | widget jsGrid | `grid` | `onDataLoaded` | (inline) |  |
@@ -448,7 +478,6 @@ Functions handed to a widget in its options.
 | `session/Login.js` LoginDialog › this.initDialog | widget dialog | `div` | `buttons.Cancel` | (inline) |  |
 | `session/Login.js` LoginDialog › this.initDialog | widget dialog | `div` | `open` | (inline) |  |
 | `session/Login.js` LoginDialog › this.initDialog | widget dialog | `div` | `close` | (inline) |  |
-| `video/VideoList.js` VideoManager.makeVideoListTable | widget DataTable | `$("#VideoListFromServerTable")` | `initComplete` | (inline) |  |
 | `zoom/ZoomView.js` ZoomOverlay | widget accordion | `$("#videozoom")` | `activate` | (inline) |  |
 | `zoom/ZoomView.js` KeypointLabelsFromServerDialog › this.initDialog | widget modal | `div` | `open` | (inline) |  |
 | `zoom/ZoomView.js` KeypointLabelsFromServerDialog › this.initDialog | widget modal | `div` | `close` | (inline) |  |
@@ -470,6 +499,7 @@ Runs later than the code that schedules it.
 | `chrono/ChronoUtils.js` flash | setInterval | `(inline) after 100 ms` |  |
 | `chrono/ChronoUtils.js` debouncer | setTimeout | `(inline) after timeout ms` |  |
 | `chrono/VideoCacheStatus.js` VideoCacheStatus › _schedule | requestAnimationFrame | (inline) |  |
+| `overlay/LongPress.js` watchLongPress | setTimeout | `(inline) after HOLD_MS ms` |  |
 | `video/VideoCache.js` VideoCache.processQueue › sleep | setTimeout | `resolve after ms ms` |  |
 | `video/VideoCache.js` VideoCache.processQueue | setTimeout | `(inline) after this.opts.deco… ms` |  |
 | `video/VideoCache.js` VideoCache.seekToFrame | setTimeout | `r after 1000 ms` |  |

@@ -20,7 +20,7 @@ A long session of manual work is never corrupted or silently dropped, by editing
 or loading. The v1 save used to violate it (C1 in [analysis/06](../../analysis/06-smells-and-risks.md): it mutated live `Tracks`); fixed in slice 2 step 4 ([DEBT-707](view_debt.md#debt-707-c1-converttrackstov1-mutates-live-tracks "C1, convertTracksToV1 mutates live Tracks")), as was the mutation of `TracksInfo` by the v2 save ([DEBT-706](view_debt.md#debt-706-v2-save-mutates-tracksinfo-and-crashes-when-history-is-a-string "v2 save mutates TracksInfo and crashes when history is a string")). Defines what the first characterization tests protect.
 
 - **Code:**
-  - [labelbee/static/labelbee/js/annotation/AnnotationCodec.js](../../../labelbee/static/labelbee/js/annotation/AnnotationCodec.js): `convertTracksToV1`
+  - `annotation/AnnotationCodec.js`: `convertTracksToV1`
 - **Links:** [CAP-701](view_capabilities.md#cap-701-annotation-model-selection-and-undo "Annotation model, selection and undo"), [CAP-702](view_capabilities.md#cap-702-local-file-load-and-save "Local file load and save"), [CAP-703](view_capabilities.md#cap-703-server-load-and-save "Server load and save"), [OQ-003](../../QUESTIONS.md#oq-003 "What the saved annotations are used for")
 
 ## INV-002: Interactive responsiveness
@@ -36,6 +36,6 @@ mouse shortcuts and click modes: the behavior-preserving rule applies to each of
 Readers for JSON v1, CSV and `tracks_tagged` files survive the refactor.
 
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `setTags`
-  - [labelbee/static/labelbee/js/annotation/AnnotationCodec.js](../../../labelbee/static/labelbee/js/annotation/AnnotationCodec.js): `sanitizeEvents`, `decodeTags`, `tracks_tagged_csv_to_json`
+  - `AnnotationIO.js`: `setTags`
+  - `annotation/AnnotationCodec.js`: `sanitizeEvents`, `decodeTags`, `tracks_tagged_csv_to_json`
 - **Links:** [ENT-004](view_entities.md#ent-004-annotation-file--record "Annotation file / record"), [CAP-702](view_capabilities.md#cap-702-local-file-load-and-save "Local file load and save"), [CAP-704](view_capabilities.md#cap-704-external-tool-import "External-tool import"), [CAP-707](view_capabilities.md#cap-707-load-time-sanitising "Load-time sanitising"), [OQ-003](../../QUESTIONS.md#oq-003 "What the saved annotations are used for")

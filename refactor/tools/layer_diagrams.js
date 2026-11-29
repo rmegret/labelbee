@@ -49,7 +49,7 @@ const CAUSE_OF = {
   "chrono/ChronoControlInteraction.js>overlay/Overlay.js": "Lay5", "chrono/ChronoControlInteraction.js>overlay/Mouse.js": "Lay5",
   "overlay/BeeRect.js>zoom/ZoomView.js": "Lay5",
   "video/VideoControl.js>annotation/SelectionModelBridge.js": "Lay6", "video/VideoList.js>commands/SaveToFile.js": "Lay6",
-  "commands/Load.js>form/EventsNotes.js": "Lay6",
+  "commands/Load.js>form/EventsNotes.js": "Lay6", "video/VideoList.js>annotation/RefreshBridge.js": "Lay6",
 };
 
 // ---------------------------------------------------------------- graph

@@ -99,7 +99,7 @@ videoinfo, {useOrdinalScale:true})`, adds four layer groups inside `axes.plotAre
 
 - **Group:** [CAP-301](view_capabilities.md#cap-301-time-axis-and-view-window "Time axis and view window")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `Chronogram`, `initChrono`, `initTooltip`
+  - `ChronoControl.js`: `Chronogram`, `initChrono`, `initTooltip`
   - [labelbee/static/labelbee/js/labelBee.js](../../../labelbee/static/labelbee/js/labelBee.js): `chrono`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#svgVisualize`, `#chronoDiv`
 - **Links:** [ENT-003](view_entities.md#ent-003-video "Video"), [DEBT-302](view_debt.md#debt-302-chronogram-is-a-god-object-over-free-globals "Chronogram is a god object over free globals"), [SEAM-301](view_seams.md#seam-301-chronogram-and-the-frameselection-owners "Chronogram and the frame/selection owners")
@@ -116,7 +116,7 @@ re-registers the x range (keeping the visible x domain) and emits `axes:changed`
 
 - **Group:** [CAP-301](view_capabilities.md#cap-301-time-axis-and-view-window "Time axis and view window")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoAxes.js](../../../labelbee/static/labelbee/js/ChronoAxes.js): `ChronoAxes`, `refreshLayout`, `recomputeSizes`
+  - [labelbee/static/labelbee/js/chrono/ChronoAxes.js](../../../labelbee/static/labelbee/js/chrono/ChronoAxes.js): `ChronoAxes`, `refreshLayout`, `recomputeSizes`
 - **Links:** [BEH-311](#beh-311-axes-changes-trigger-a-lightweight-redraw "Axes changes trigger a lightweight redraw"), [BEH-313](#beh-313-chronogram-size-buttons "Chronogram size buttons")
 
 ## BEH-303: Frame axis and time axis
@@ -133,7 +133,7 @@ and `fps = videoinfo.realfps` (copied by `axes.updateVideoinfo`). Tick labels us
 
 - **Group:** [CAP-301](view_capabilities.md#cap-301-time-axis-and-view-window "Time axis and view window")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoAxes.js](../../../labelbee/static/labelbee/js/ChronoAxes.js): `xAxisInit`, `tAxisInit`, `updateTDomain`, `customTimeFormat`, `refreshAxes`, `updateVideoinfo`
+  - [labelbee/static/labelbee/js/chrono/ChronoAxes.js](../../../labelbee/static/labelbee/js/chrono/ChronoAxes.js): `xAxisInit`, `tAxisInit`, `updateTDomain`, `customTimeFormat`, `refreshAxes`, `updateVideoinfo`
 - **Links:** [ENT-003](view_entities.md#ent-003-video "Video")
 
 ## BEH-304: X domain initialised from the video
@@ -148,9 +148,9 @@ parameters change (VideoControl, VideoList, OverlayControl). The "Video" button
 
 - **Group:** [CAP-301](view_capabilities.md#cap-301-time-axis-and-view-window "Time axis and view window")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `updateChronoXDomainFromVideo`, `domainxFromVideo`
-  - [labelbee/static/labelbee/js/ChronoAxes.js](../../../labelbee/static/labelbee/js/ChronoAxes.js): `xdomain`
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `onClickFocusVideo`
+  - `ChronoControl.js`: `updateChronoXDomainFromVideo`, `domainxFromVideo`
+  - [labelbee/static/labelbee/js/chrono/ChronoAxes.js](../../../labelbee/static/labelbee/js/chrono/ChronoAxes.js): `xdomain`
+  - `OverlayControl.js`: `onClickFocusVideo`
 - **Links:** [ENT-003](view_entities.md#ent-003-video "Video"), [CAP-201](view_capabilities.md#cap-201-load-video-metadata-and-video "Load video metadata and video")
 
 ## BEH-305: Pan and zoom with mouse drag and wheel
@@ -174,7 +174,7 @@ The x scale is driven by a `d3.zoom` on `g#chronoGroup`.
 
 - **Group:** [CAP-301](view_capabilities.md#cap-301-time-axis-and-view-window "Time axis and view window")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoAxes.js](../../../labelbee/static/labelbee/js/ChronoAxes.js): `onZoom`, `reinitZoom`, `injectEventFilter`
+  - [labelbee/static/labelbee/js/chrono/ChronoAxes.js](../../../labelbee/static/labelbee/js/chrono/ChronoAxes.js): `onZoom`, `reinitZoom`, `injectEventFilter`
 - **Links:** [DEC-004](view_decisions.md#dec-004-the-code-is-the-reference-for-behavior "The code is the reference for behavior"), [DEBT-303](view_debt.md#debt-303-wrong-commentbehavior-for-the-pan-clamp "Wrong comment/behavior for the pan clamp"), [DEBT-305](view_debt.md#debt-305-redraw-and-layout-are-expensive-and-loop-prone "Redraw and layout are expensive and loop-prone"), [BEH-306](#beh-306-mousewheel-mode-option "Mousewheel mode option")
 
 ## BEH-306: Mousewheel mode option
@@ -189,8 +189,8 @@ the wheel always pans/zooms when over the chronogram, without Shift (differs fro
 
 - **Group:** [CAP-301](view_capabilities.md#cap-301-time-axis-and-view-window "Time axis and view window")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `onMousewheelModeToggled`, `updateMousewheelModeButton`
-  - [labelbee/static/labelbee/js/ChronoAxes.js](../../../labelbee/static/labelbee/js/ChronoAxes.js): `injectEventFilter`
+  - `ChronoControl.js`: `onMousewheelModeToggled`, `updateMousewheelModeButton`
+  - [labelbee/static/labelbee/js/chrono/ChronoAxes.js](../../../labelbee/static/labelbee/js/chrono/ChronoAxes.js): `injectEventFilter`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#mousewheelMode`
 - **Links:** [DEC-004](view_decisions.md#dec-004-the-code-is-the-reference-for-behavior "The code is the reference for behavior"), [OQ-304](../../QUESTIONS.md#oq-304 "Wheel with or without Shift")
 
@@ -208,8 +208,8 @@ edge, width 2, class `timeMark out` (dashed, no fill).
 
 - **Group:** [CAP-301](view_capabilities.md#cap-301-time-axis-and-view-window "Time axis and view window")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `updateTimeMark`, `updatePreviewTimeMark`
-  - [labelbee/static/labelbee/js/ChronoAxes.js](../../../labelbee/static/labelbee/js/ChronoAxes.js): `setTimeMark`, `refreshTimeMark`, `insertTimeMark`
+  - `ChronoControl.js`: `updateTimeMark`, `updatePreviewTimeMark`
+  - [labelbee/static/labelbee/js/chrono/ChronoAxes.js](../../../labelbee/static/labelbee/js/chrono/ChronoAxes.js): `setTimeMark`, `refreshTimeMark`, `insertTimeMark`
 - **Links:** [INV-002](view_invariants.md#inv-002-interactive-responsiveness "Interactive responsiveness"), [CAP-201](view_capabilities.md#cap-201-load-video-metadata-and-video "Load video metadata and video"), [SEAM-301](view_seams.md#seam-301-chronogram-and-the-frameselection-owners "Chronogram and the frame/selection owners")
 
 ## BEH-308: Video span bar
@@ -223,7 +223,7 @@ frame, keep the selected ID).
 
 - **Group:** [CAP-301](view_capabilities.md#cap-301-time-axis-and-view-window "Time axis and view window")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `initVideoSpan`, `updateVideoSpan`
+  - `ChronoControl.js`: `initVideoSpan`, `updateVideoSpan`
 - **Links:** [ENT-003](view_entities.md#ent-003-video "Video"), [BEH-331](#beh-331-click-on-the-chronogram-seeks-a-frame-and-selects-an-id "Click on the chronogram seeks a frame and selects an ID")
 
 ## BEH-309: Track-window span bar and focus window
@@ -238,7 +238,7 @@ and is used by "R:Focus" (restrict to IDs seen in the window) and `getIdsInFocus
 
 - **Group:** [CAP-301](view_capabilities.md#cap-301-time-axis-and-view-window "Time axis and view window")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `initTrackWindowSpan`, `updateTrackWindowSpan`, `getWindow`
+  - `ChronoControl.js`: `initTrackWindowSpan`, `updateTrackWindowSpan`, `getWindow`
 - **Links:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes"), [CAP-801](view_capabilities.md#cap-801-filters "Filters"), [SEAM-301](view_seams.md#seam-301-chronogram-and-the-frameselection-owners "Chronogram and the frame/selection owners")
 
 ## BEH-310: Follow-window toggle and Video button (view recentring)
@@ -253,8 +253,8 @@ belong to the overlay ([CAP-401](view_capabilities.md#cap-401-bee-track-boxes "B
 
 - **Group:** [CAP-301](view_capabilities.md#cap-301-time-axis-and-view-window "Time axis and view window")
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `onClickFocusTrackWindow`, `focusTrackWindow`, `setFocusTrackWindow`, `updateFocusTrackWindowButton`
-  - [labelbee/static/labelbee/js/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/ChronoControlInteraction.js): `nextSeekFocusWindow`, `gotoEvent_seekCB`
+  - `OverlayControl.js`: `onClickFocusTrackWindow`, `focusTrackWindow`, `setFocusTrackWindow`, `updateFocusTrackWindowButton`
+  - [labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js): `nextSeekFocusWindow`, `gotoEvent_seekCB`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#focusTrackWindow`
 - **Links:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes"), [DEBT-304](view_debt.md#debt-304-xdomainfocus-uses-a-zoom-api-that-d3-no-longer-has-typeerror "xdomainFocus uses a zoom API that D3 no longer has (TypeError)"), [BEH-304](#beh-304-x-domain-initialised-from-the-video "X domain initialised from the video")
 
@@ -270,9 +270,9 @@ ydomain update is therefore in `updateChronoYDomain`, called by `drawChrono`, no
 
 - **Group:** [CAP-301](view_capabilities.md#cap-301-time-axis-and-view-window "Time axis and view window")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoAxes.js](../../../labelbee/static/labelbee/js/ChronoAxes.js): `refreshAxes`
-  - [labelbee/static/labelbee/js/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/ChronoControlInteraction.js): `onAxesChanged`
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `updateChrono`, `drawChrono`, `refreshChronogram`
+  - [labelbee/static/labelbee/js/chrono/ChronoAxes.js](../../../labelbee/static/labelbee/js/chrono/ChronoAxes.js): `refreshAxes`
+  - [labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js): `onAxesChanged`
+  - `ChronoControl.js`: `updateChrono`, `drawChrono`, `refreshChronogram`
 - **Links:** [INV-002](view_invariants.md#inv-002-interactive-responsiveness "Interactive responsiveness"), [CAP-802](view_capabilities.md#cap-802-derived-structure-pipelines "Derived-structure pipelines"), [DEBT-305](view_debt.md#debt-305-redraw-and-layout-are-expensive-and-loop-prone "Redraw and layout are expensive and loop-prone")
 
 ## BEH-312: Z+, Z-, shift buttons and the time-domain operations
@@ -287,8 +287,8 @@ its first line and these buttons had no effect ([DEBT-304](view_debt.md#debt-304
 
 - **Group:** [CAP-301](view_capabilities.md#cap-301-time-axis-and-view-window "Time axis and view window")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `scaleTimeDomain`, `shiftTimeDomain`
-  - [labelbee/static/labelbee/js/ChronoAxes.js](../../../labelbee/static/labelbee/js/ChronoAxes.js): `xdomainFocus`, `xdomainScale`, `xdomainCenter`
+  - `ChronoControl.js`: `scaleTimeDomain`, `shiftTimeDomain`
+  - [labelbee/static/labelbee/js/chrono/ChronoAxes.js](../../../labelbee/static/labelbee/js/chrono/ChronoAxes.js): `xdomainFocus`, `xdomainScale`, `xdomainCenter`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#chronoTab`
 - **Links:** [DEBT-304](view_debt.md#debt-304-xdomainfocus-uses-a-zoom-api-that-d3-no-longer-has-typeerror "xdomainFocus uses a zoom API that D3 no longer has (TypeError)"), [OQ-302](../../QUESTIONS.md#oq-302 "What should the view-window controls do?")
 
@@ -306,7 +306,7 @@ data refresh the div height fits the number of rows. `getChronoItemHeight` compu
 
 - **Group:** [CAP-301](view_capabilities.md#cap-301-time-axis-and-view-window "Time axis and view window")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `chronoAdjust`, `adjustChronogramHeight`, `getChronoItemHeight`, `updateChronoYDomain`
+  - `ChronoControl.js`: `chronoAdjust`, `adjustChronogramHeight`, `getChronoItemHeight`, `updateChronoYDomain`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#chronoDiv`
 - **Links:** [BEH-347](#beh-347-layout-refresh-and-collapsed-chronogram "Layout refresh and collapsed chronogram"), [BEH-346](#beh-346-user-resize-of-the-chronogram-div "User resize of the chronogram div"), [DEBT-305](view_debt.md#debt-305-redraw-and-layout-are-expensive-and-loop-prone "Redraw and layout are expensive and loop-prone"), [INV-002](view_invariants.md#inv-002-interactive-responsiveness "Interactive responsiveness")
 
@@ -320,7 +320,7 @@ update `chronoUpdate` is undefined and X shows NaN.
 
 - **Group:** [CAP-301](view_capabilities.md#cap-301-time-axis-and-view-window "Time axis and view window")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `updateChrono`, `updateChronoData`
+  - `ChronoControl.js`: `updateChrono`, `updateChronoData`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#chronoStatusBar`
 - **Links:** [INV-002](view_invariants.md#inv-002-interactive-responsiveness "Interactive responsiveness")
 
@@ -341,8 +341,8 @@ before the y domain is computed. This only matters when `tagMode != 'Tracks'`.
 
 - **Group:** [CAP-302](view_capabilities.md#cap-302-id-axis-and-layout "ID axis and layout")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `updateChronoYDomain`, `validIdsChrono`, `validIdsDomain`, `validTagIdsDomain`, `sortIds`, `updateChronoData`
-  - [labelbee/static/labelbee/js/ChronoAxes.js](../../../labelbee/static/labelbee/js/ChronoAxes.js): `ydomain`
+  - `ChronoControl.js`: `updateChronoYDomain`, `validIdsChrono`, `validIdsDomain`, `validTagIdsDomain`, `sortIds`, `updateChronoData`
+  - [labelbee/static/labelbee/js/chrono/ChronoAxes.js](../../../labelbee/static/labelbee/js/chrono/ChronoAxes.js): `ydomain`
 - **Links:** [CAP-801](view_capabilities.md#cap-801-filters "Filters"), [CAP-802](view_capabilities.md#cap-802-derived-structure-pipelines "Derived-structure pipelines"), [DEBT-306](view_debt.md#debt-306-id-axis-ordering-and-remap-fall-through "ID axis ordering and remap fall-through"), [DEBT-318](view_debt.md#debt-318-tag-branch-of-validtagidsdomain-reads-a-field-tag-intervals-do-not-have "Tag branch of validTagIdsDomain reads a field tag intervals do not have"), [OQ-307](../../QUESTIONS.md#oq-307 "ID order for mixed IDs")
 
 ## BEH-316: ID axis rendering and row grid
@@ -353,7 +353,7 @@ line under the last row). Row height is `plotHeight/N` (D3 band scale, default p
 
 - **Group:** [CAP-302](view_capabilities.md#cap-302-id-axis-and-layout "ID axis and layout")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoAxes.js](../../../labelbee/static/labelbee/js/ChronoAxes.js): `yAxisInit`, `yAxisResized`, `yAxis`
+  - [labelbee/static/labelbee/js/chrono/ChronoAxes.js](../../../labelbee/static/labelbee/js/chrono/ChronoAxes.js): `yAxisInit`, `yAxisResized`, `yAxis`
 - **Links:** [BEH-313](#beh-313-chronogram-size-buttons "Chronogram size buttons")
 
 ## BEH-317: Selected ID highlight on the axes
@@ -372,8 +372,8 @@ intervals is separate ([BEH-322](#beh-322-selected-id-outline-on-intervals "Sele
 
 - **Group:** [CAP-302](view_capabilities.md#cap-302-id-axis-and-layout "ID axis and layout")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `updateChronoSelection`
-  - [labelbee/static/labelbee/js/ChronoAxes.js](../../../labelbee/static/labelbee/js/ChronoAxes.js): `selectId`, `refreshIdSelection`
+  - `ChronoControl.js`: `updateChronoSelection`
+  - [labelbee/static/labelbee/js/chrono/ChronoAxes.js](../../../labelbee/static/labelbee/js/chrono/ChronoAxes.js): `selectId`, `refreshIdSelection`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `selectBeeByID`
 - **Links:** [CAP-501](view_capabilities.md#cap-501-skeleton-labelling "Skeleton labelling"), [SEAM-301](view_seams.md#seam-301-chronogram-and-the-frameselection-owners "Chronogram and the frame/selection owners"), [DEBT-317](view_debt.md#debt-317-selected-id-outline-for-an-id-without-a-row "Selected-ID outline for an ID without a row")
 
@@ -389,7 +389,7 @@ and incomplete in the code (`$('#')`).
 
 - **Group:** [CAP-302](view_capabilities.md#cap-302-id-axis-and-layout "ID axis and layout")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `click_setIdAxisMap`, `update_idAxisMap`, `idAxisMap_inputChanged`
+  - `ChronoControl.js`: `click_setIdAxisMap`, `update_idAxisMap`, `idAxisMap_inputChanged`
 - **Links:** [CAP-802](view_capabilities.md#cap-802-derived-structure-pipelines "Derived-structure pipelines"), [DEBT-306](view_debt.md#debt-306-id-axis-ordering-and-remap-fall-through "ID axis ordering and remap fall-through"), [OQ-306](../../QUESTIONS.md#oq-306 "ID Remap purpose and selection in modulo mode"), [BEH-331](#beh-331-click-on-the-chronogram-seeks-a-frame-and-selects-an-id "Click on the chronogram seeks a frame and selects an ID"), [BEH-332](#beh-332-click-on-an-event-interval "Click on an event interval")
 
 ## BEH-319: Filter and restriction effects on the display
@@ -403,7 +403,7 @@ except the frame-filter min/max fields which only flash the "Filter" or "Refresh
 
 - **Group:** [CAP-302](view_capabilities.md#cap-302-id-axis-and-layout "ID axis and layout")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `setRestrictID`, `click_restrictID`, `click_excludeID`, `click_hideInvalid`, `click_hideFlowers`, `Chronogram`, `flash`
+  - `ChronoControl.js`: `setRestrictID`, `click_restrictID`, `click_excludeID`, `click_hideInvalid`, `click_hideFlowers`, `Chronogram`, `flash`
 - **Links:** [CAP-801](view_capabilities.md#cap-801-filters "Filters"), [CAP-802](view_capabilities.md#cap-802-derived-structure-pipelines "Derived-structure pipelines")
 
 ## BEH-320: Event interval rectangles
@@ -416,7 +416,7 @@ by key. A single-frame interval is a one-frame wide rect; at low zoom it may be 
 
 - **Group:** [CAP-303](view_capabilities.md#cap-303-event-display "Event display")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `renderActivities`, `ChronoIntervals`, `Chronogram`
+  - `ChronoControl.js`: `renderActivities`, `ChronoIntervals`, `Chronogram`
 - **Links:** [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [CAP-802](view_capabilities.md#cap-802-derived-structure-pipelines "Derived-structure pipelines")
 
 ## BEH-321: Event interval colors by label
@@ -429,7 +429,7 @@ falsealarm) changes the fill. Labels are open vocabulary ([DEC-003](view_decisio
 
 - **Group:** [CAP-303](view_capabilities.md#cap-303-event-display "Event display")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `renderEnterLeavePollen`
+  - `ChronoControl.js`: `renderEnterLeavePollen`
 - **Links:** [DEC-003](view_decisions.md#dec-003-labels-are-generic "Labels are generic"), [DEBT-307](view_debt.md#debt-307-four-label-colors-hard-coded-in-css-and-js "Four label colors hard-coded in CSS and JS"), [OQ-305](../../QUESTIONS.md#oq-305 "Label colors and precedence on intervals"), [CAP-802](view_capabilities.md#cap-802-derived-structure-pipelines "Derived-structure pipelines")
 
 ## BEH-322: Selected-ID outline on intervals
@@ -440,7 +440,7 @@ behind the row highlight ([BEH-317](#beh-317-selected-id-highlight-on-the-axes "
 
 - **Group:** [CAP-303](view_capabilities.md#cap-303-event-display "Event display")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `renderSelection`, `renderActivities`
+  - `ChronoControl.js`: `renderSelection`, `renderActivities`
 - **Links:** [BEH-317](#beh-317-selected-id-highlight-on-the-axes "Selected ID highlight on the axes")
 
 ## BEH-323: Interval hover tooltip
@@ -452,7 +452,7 @@ Mouse over an interval shows the shared `chrono.tooltip` (`div.tooltip`, absolut
 
 - **Group:** [CAP-303](view_capabilities.md#cap-303-event-display "Event display")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `intervalMouseOver`, `intervalMouseOut`, `format_HMS`, `initTooltip`
+  - `ChronoControl.js`: `intervalMouseOver`, `intervalMouseOut`, `format_HMS`, `initTooltip`
 - **Links:** [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)")
 
 ## BEH-324: Dangling track start/end marks
@@ -467,8 +467,8 @@ The default marks tracks that begin or end inside the arena (they should have en
 
 - **Group:** [CAP-303](view_capabilities.md#cap-303-event-display "Event display")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `renderChrono_danglingTracks`
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `ROI`
+  - `ChronoControl.js`: `renderChrono_danglingTracks`
+  - `OverlayControl.js`: `ROI`
 - **Links:** [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [CAP-802](view_capabilities.md#cap-802-derived-structure-pipelines "Derived-structure pipelines"), [DEBT-308](view_debt.md#debt-308-hard-coded-roi-and-dangling-mark-colors "Hard-coded ROI and dangling-mark colors"), [OQ-308](../../QUESTIONS.md#oq-308 "Dangling marks and the ROI")
 
 ## BEH-325: "Show Events" option
@@ -480,8 +480,8 @@ Checkbox `#showObsChrono` (Options > Chronogram > "Show Events", default checked
 
 - **Group:** [CAP-303](view_capabilities.md#cap-303-event-display "Event display")
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `onChronoParametersChanged`
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `updateChronoData`
+  - `OverlayControl.js`: `onChronoParametersChanged`
+  - `ChronoControl.js`: `updateChronoData`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#showObsChrono`
 - **Links:** [CAP-802](view_capabilities.md#cap-802-derived-structure-pipelines "Derived-structure pipelines"), [DEBT-309](view_debt.md#debt-309-show-events-off-leaves-stale-intervals "Show Events off leaves stale intervals")
 
@@ -495,8 +495,8 @@ HTML reads as checked; it is shown unchecked only because `initChrono` resets it
 
 - **Group:** [CAP-303](view_capabilities.md#cap-303-event-display "Event display")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `onToggleButton_showIndividualEvents`, `toggledNewState`, `updateButtons`
-  - [labelbee/static/labelbee/js/ChronoControlActivitiesLegacy.js](../../../labelbee/static/labelbee/js/ChronoControlActivitiesLegacy.js): `updateActivities`
+  - `ChronoControl.js`: `onToggleButton_showIndividualEvents`, `toggledNewState`, `updateButtons`
+  - `ChronoControlActivitiesLegacy.js`: `updateActivities`
 - **Links:** [DEBT-301](view_debt.md#debt-301-default-renderer-omits-tag-intervals-crosses-parts-and-individual-events "Default renderer omits tag intervals, crosses, parts and individual events"), [CAP-602](view_capabilities.md#cap-602-pollination-visits "Pollination visits"), [OQ-301](../../QUESTIONS.md#oq-301 "Tags, parts and individual events on the chronogram"), [SEAM-303](view_seams.md#seam-303-chronogram-view-and-its-dom-page "Chronogram view and its DOM page")
 
 ## BEH-327: Legacy activity renderer (not active by default)
@@ -513,8 +513,8 @@ intervals (no pointer events), `rect.partsAvailable` squares for events with par
 - **Group:** [CAP-303](view_capabilities.md#cap-303-event-display "Event display")
 - **Origin:** debt
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControlActivitiesLegacy.js](../../../labelbee/static/labelbee/js/ChronoControlActivitiesLegacy.js): `updateActivities`, `removeActivities`, `initActivities`, `setGeomActivity`, `updateObsSpan`, `updateAlertCircle`, `createIntervalList_legacy`, `renderChrono_Parts`, `onActivityClick`, `onObsSpanClick`
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `renderActivities`
+  - `ChronoControlActivitiesLegacy.js`: `updateActivities`, `removeActivities`, `initActivities`, `setGeomActivity`, `updateObsSpan`, `updateAlertCircle`, `createIntervalList_legacy`, `renderChrono_Parts`, `onActivityClick`, `onObsSpanClick`
+  - `ChronoControl.js`: `renderActivities`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#chronoTab`
 - **Links:** [DEBT-301](view_debt.md#debt-301-default-renderer-omits-tag-intervals-crosses-parts-and-individual-events "Default renderer omits tag intervals, crosses, parts and individual events"), [DEBT-310](view_debt.md#debt-310-legacy-file-contains-live-and-dead-code-and-is-always-loaded "Legacy file contains live and dead code, and is always loaded"), [OQ-301](../../QUESTIONS.md#oq-301 "Tags, parts and individual events on the chronogram"), [CAP-602](view_capabilities.md#cap-602-pollination-visits "Pollination visits")
 
@@ -528,7 +528,7 @@ intervals (no pointer events), `rect.partsAvailable` squares for events with par
 
 - **Group:** [CAP-304](view_capabilities.md#cap-304-tag-display "Tag display")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `updateChrono`, `updateTagIntervals`, `updateTagsLabels`, `updateChronoData`
+  - `ChronoControl.js`: `updateChrono`, `updateTagIntervals`, `updateTagsLabels`, `updateChronoData`
 - **Links:** [CAP-802](view_capabilities.md#cap-802-derived-structure-pipelines "Derived-structure pipelines"), [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection"), [DEBT-311](view_debt.md#debt-311-redraw-overwrites-labeledvirtual-tag-intervals "Redraw overwrites labeled/virtual tag intervals"), [DEBT-301](view_debt.md#debt-301-default-renderer-omits-tag-intervals-crosses-parts-and-individual-events "Default renderer omits tag intervals, crosses, parts and individual events"), [OQ-303](../../QUESTIONS.md#oq-303 "Tag-interval labels after a redraw")
 
 ## BEH-329: Tag interval rendering (legacy file, not invoked)
@@ -542,8 +542,8 @@ intervals (no pointer events), `rect.partsAvailable` squares for events with par
 - **Group:** [CAP-304](view_capabilities.md#cap-304-tag-display "Tag display")
 - **Origin:** debt
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControlActivitiesLegacy.js](../../../labelbee/static/labelbee/js/ChronoControlActivitiesLegacy.js): `renderTagIntervals`, `insertTag`, `setTagGeom`, `onTagClick`, `initTagIntervals`
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `initChrono`
+  - `ChronoControlActivitiesLegacy.js`: `renderTagIntervals`, `insertTag`, `setTagGeom`, `onTagClick`, `initTagIntervals`
+  - `ChronoControl.js`: `initChrono`
 - **Links:** [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection"), [DEBT-301](view_debt.md#debt-301-default-renderer-omits-tag-intervals-crosses-parts-and-individual-events "Default renderer omits tag intervals, crosses, parts and individual events"), [OQ-301](../../QUESTIONS.md#oq-301 "Tags, parts and individual events on the chronogram")
 
 ## BEH-330: "Show Tags" option
@@ -554,8 +554,8 @@ the list used for the display or the tag/freetag navigation modes.
 
 - **Group:** [CAP-304](view_capabilities.md#cap-304-tag-display "Tag display")
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `onChronoParametersChanged`
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `updateChronoData`
+  - `OverlayControl.js`: `onChronoParametersChanged`
+  - `ChronoControl.js`: `updateChronoData`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#showTagsChrono`
 - **Links:** [DEBT-311](view_debt.md#debt-311-redraw-overwrites-labeledvirtual-tag-intervals "Redraw overwrites labeled/virtual tag intervals"), [BEH-328](#beh-328-tag-intervals-refreshed-at-every-redraw "Tag intervals refreshed at every redraw")
 
@@ -570,8 +570,8 @@ Clicking below the last row in `id` mode therefore clears the selection ([BEH-33
 
 - **Group:** [CAP-305](view_capabilities.md#cap-305-event-navigation "Event navigation")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoAxes.js](../../../labelbee/static/labelbee/js/ChronoAxes.js): `onAxesClick`, `invertYScale`, `getFrameFromEvent`
-  - [labelbee/static/labelbee/js/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/ChronoControlInteraction.js): `onAxesClick`
+  - [labelbee/static/labelbee/js/chrono/ChronoAxes.js](../../../labelbee/static/labelbee/js/chrono/ChronoAxes.js): `onAxesClick`, `invertYScale`, `getFrameFromEvent`
+  - [labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js): `onAxesClick`
 - **Links:** [OQ-306](../../QUESTIONS.md#oq-306 "ID Remap purpose and selection in modulo mode"), [CAP-201](view_capabilities.md#cap-201-load-video-metadata-and-video "Load video metadata and video"), [CAP-501](view_capabilities.md#cap-501-skeleton-labelling "Skeleton labelling"), [BEH-318](#beh-318-id-remap-buttons-id-modulo "ID remap buttons (ID, Modulo)"), [BEH-332](#beh-332-click-on-an-event-interval "Click on an event interval")
 
 ## BEH-332: Click on an event interval
@@ -582,8 +582,8 @@ the interval, in both `id` and `modulo` remap modes ([BEH-318](#beh-318-id-remap
 
 - **Group:** [CAP-305](view_capabilities.md#cap-305-event-navigation "Event navigation")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `intervalClicked`
-  - [labelbee/static/labelbee/js/ChronoAxes.js](../../../labelbee/static/labelbee/js/ChronoAxes.js): `getFrameFromEvent`
+  - `ChronoControl.js`: `intervalClicked`
+  - [labelbee/static/labelbee/js/chrono/ChronoAxes.js](../../../labelbee/static/labelbee/js/chrono/ChronoAxes.js): `getFrameFromEvent`
 - **Links:** [BEH-334](#beh-334-double-click-on-the-chronogram "Double click on the chronogram"), [BEH-318](#beh-318-id-remap-buttons-id-modulo "ID remap buttons (ID, Modulo)"), [BEH-331](#beh-331-click-on-the-chronogram-seeks-a-frame-and-selects-an-id "Click on the chronogram seeks a frame and selects an ID"), [OQ-306](../../QUESTIONS.md#oq-306 "ID Remap purpose and selection in modulo mode")
 
 ## BEH-333: gotoEvent(frame, id)
@@ -595,9 +595,9 @@ the selection is applied when the new frame loads. If `overlay.opts.clickModeAut
 
 - **Group:** [CAP-305](view_capabilities.md#cap-305-event-navigation "Event navigation")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/ChronoControlInteraction.js): `gotoEvent`
+  - [labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js): `gotoEvent`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `selectBeeByID`
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `autoCentering`
+  - `OverlayControl.js`: `autoCentering`
 - **Links:** [CAP-201](view_capabilities.md#cap-201-load-video-metadata-and-video "Load video metadata and video"), [CAP-501](view_capabilities.md#cap-501-skeleton-labelling "Skeleton labelling"), [INV-002](view_invariants.md#inv-002-interactive-responsiveness "Interactive responsiveness"), [SEAM-301](view_seams.md#seam-301-chronogram-and-the-frameselection-owners "Chronogram and the frame/selection owners")
 
 ## BEH-334: Double click on the chronogram
@@ -609,8 +609,8 @@ two single clicks first (two `gotoEvent` calls).
 
 - **Group:** [CAP-305](view_capabilities.md#cap-305-event-navigation "Event navigation")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/ChronoControlInteraction.js): `onAxesDblClick`
-  - [labelbee/static/labelbee/js/ChronoAxes.js](../../../labelbee/static/labelbee/js/ChronoAxes.js): `onAxesDblClick`
+  - [labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js): `onAxesDblClick`
+  - [labelbee/static/labelbee/js/chrono/ChronoAxes.js](../../../labelbee/static/labelbee/js/chrono/ChronoAxes.js): `onAxesDblClick`
 - **Links:** [DEBT-304](view_debt.md#debt-304-xdomainfocus-uses-a-zoom-api-that-d3-no-longer-has-typeerror "xdomainFocus uses a zoom API that D3 no longer has (TypeError)"), [DEBT-312](view_debt.md#debt-312-dead-interaction-code "Dead interaction code"), [OQ-302](../../QUESTIONS.md#oq-302 "What should the view-window controls do?")
 
 ## BEH-335: Event-seek mode buttons
@@ -621,7 +621,7 @@ Events tab buttons `Tag`, `UnlabeledTag`, `Event`, `Frame` (class `eventSeekMode
 
 - **Group:** [CAP-305](view_capabilities.md#cap-305-event-navigation "Event navigation")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/ChronoControlInteraction.js): `eventSeekModeClicked`, `updateEventSeekMode`
+  - [labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js): `eventSeekModeClicked`, `updateEventSeekMode`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#eventsTab`
 - **Links:** [CAP-802](view_capabilities.md#cap-802-derived-structure-pipelines "Derived-structure pipelines")
 
@@ -637,7 +637,7 @@ does not call `selectBeeByID`).
 
 - **Group:** [CAP-305](view_capabilities.md#cap-305-event-navigation "Event navigation")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/ChronoControlInteraction.js): `gotoNextEvent`, `gotoPreviousEvent`, `gotoFrameId`
+  - [labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js): `gotoNextEvent`, `gotoPreviousEvent`, `gotoFrameId`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#eventsTab`
 - **Links:** [BEH-348](#beh-348-candidate-lists-of-event-navigation "Candidate lists of event navigation"), [BEH-337](#beh-337-ordering-of-events-across-ids "Ordering of events across IDs"), [BEH-338](#beh-338-first--last-event-and-autoseek "First / Last event and AutoSeek"), [BEH-335](#beh-335-event-seek-mode-buttons "Event-seek mode buttons")
 
@@ -650,7 +650,7 @@ mode non-auto only the same ID is considered. `eventframe` mode ignores IDs and 
 
 - **Group:** [CAP-305](view_capabilities.md#cap-305-event-navigation "Event navigation")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/ChronoControlInteraction.js): `getIdCoord`, `compareIncreasingIdFrame`, `funGreaterThanIdFrame`, `compareIncreasingIdBegin`, `funGreaterThanIdBegin`
+  - [labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js): `getIdCoord`, `compareIncreasingIdFrame`, `funGreaterThanIdFrame`, `compareIncreasingIdBegin`, `funGreaterThanIdBegin`
 - **Links:** [BEH-315](#beh-315-id-axis-domain-and-row-order "ID axis domain and row order"), [BEH-336](#beh-336-next--previous-event "Next / Previous event"), [DEBT-313](view_debt.md#debt-313-navigation-sorts-shared-arrays-in-place-and-mixes-id-types "Navigation sorts shared arrays in place and mixes id types")
 
 ## BEH-338: First / Last event and AutoSeek
@@ -662,7 +662,7 @@ on is still the selection target: with AutoSeek on, First selects the first row'
 
 - **Group:** [CAP-305](view_capabilities.md#cap-305-event-navigation "Event navigation")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/ChronoControlInteraction.js): `gotoFirstEvent`, `gotoLastEvent`, `onAutoEventButtonClick`, `update_autoEventMode`
+  - [labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js): `gotoFirstEvent`, `gotoLastEvent`, `onAutoEventButtonClick`, `update_autoEventMode`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#autoEventButton`
 - **Links:** [BEH-336](#beh-336-next--previous-event "Next / Previous event"), [OQ-312](../../QUESTIONS.md#oq-312 "First/Last in AutoSeek with `eventframe` mode")
 
@@ -675,8 +675,8 @@ When RestrictID is active, the visible rows are only the restricted IDs, so Next
 
 - **Group:** [CAP-305](view_capabilities.md#cap-305-event-navigation "Event navigation")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/ChronoControlInteraction.js): `onClickNextID`, `onClickPrevID`, `onClickNextIDStart`
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `validVisibleTagIdsDomain`, `setRestrictID`, `restrictIDFromSelection`
+  - [labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js): `onClickNextID`, `onClickPrevID`, `onClickNextIDStart`
+  - `ChronoControl.js`: `validVisibleTagIdsDomain`, `setRestrictID`, `restrictIDFromSelection`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#nextIDButton`, `#prevIDButton`
 - **Links:** [CAP-501](view_capabilities.md#cap-501-skeleton-labelling "Skeleton labelling"), [CAP-801](view_capabilities.md#cap-801-filters "Filters"), [DEBT-314](view_debt.md#debt-314-nextprev-id-blocked-by-restrictid-side-effects "Next/Prev ID blocked by RestrictID; side effects")
 
@@ -687,9 +687,9 @@ No key binding in `labelBee.js` calls the chronogram navigation functions (first
 - **Group:** [CAP-305](view_capabilities.md#cap-305-event-navigation "Event navigation")
 - **Origin:** debt
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoAxes.js](../../../labelbee/static/labelbee/js/ChronoAxes.js): `setTrackFrame`
-  - [labelbee/static/labelbee/js/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/ChronoControlInteraction.js): `onAxesMoved`
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `initChrono`
+  - [labelbee/static/labelbee/js/chrono/ChronoAxes.js](../../../labelbee/static/labelbee/js/chrono/ChronoAxes.js): `setTrackFrame`
+  - [labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js): `onAxesMoved`
+  - `ChronoControl.js`: `initChrono`
 - **Links:** [DEC-005](view_decisions.md#dec-005-keyboard-shortcuts-belong-in-one-place "Keyboard shortcuts belong in one place"), [OQ-309](../../QUESTIONS.md#oq-309 "Chronogram keyboard shortcuts and Ctrl-hover preview"), [DEBT-312](view_debt.md#debt-312-dead-interaction-code "Dead interaction code")
 
 ## BEH-341: Observation table rows go to the event
@@ -699,7 +699,7 @@ list) only if the Labeling accordion is not collapsed. Clicking a row calls `got
 
 - **Group:** [CAP-305](view_capabilities.md#cap-305-event-navigation "Event navigation")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `renderObsTable`, `updateObsTable`
+  - `ChronoControl.js`: `renderObsTable`, `updateObsTable`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#obsTable`
 - **Links:** [CAP-802](view_capabilities.md#cap-802-derived-structure-pipelines "Derived-structure pipelines"), [CAP-601](view_capabilities.md#cap-601-behavior-labels-and-notes "Behavior labels and notes"), [BEH-333](#beh-333-gotoeventframe-id "gotoEvent(frame, id)")
 
@@ -712,7 +712,7 @@ current annotations and filters ([INV-002](view_invariants.md#inv-002-interactiv
 
 - **Group:** [CAP-301](view_capabilities.md#cap-301-time-axis-and-view-window "Time axis and view window")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `refreshChronogram`, `drawChrono`, `updateChronoData`, `augmentTrackWithTag`
+  - `ChronoControl.js`: `refreshChronogram`, `drawChrono`, `updateChronoData`, `augmentTrackWithTag`
 - **Links:** [CAP-802](view_capabilities.md#cap-802-derived-structure-pipelines "Derived-structure pipelines"), [INV-002](view_invariants.md#inv-002-interactive-responsiveness "Interactive responsiveness"), [BEH-343](#beh-343-clean-obsolete-events-deletes-flagged-observations "Clean obsolete events deletes flagged observations"), [SEAM-301](view_seams.md#seam-301-chronogram-and-the-frameselection-owners "Chronogram and the frame/selection owners"), [DEBT-302](view_debt.md#debt-302-chronogram-is-a-god-object-over-free-globals "Chronogram is a god object over free globals"), [DEBT-316](view_debt.md#debt-316-chronogram-file-writes-annotations "Chronogram file writes annotations")
 
 ## BEH-343: Clean obsolete events deletes flagged observations
@@ -725,7 +725,7 @@ On confirm `cleanObsoleteEvents` loops over all `Tracks[F][id]` and deletes (`de
 
 - **Group:** [CAP-305](view_capabilities.md#cap-305-event-navigation "Event navigation")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `cleanObsoleteEventsCB`, `cleanObsoleteEvents`
+  - `ChronoControl.js`: `cleanObsoleteEventsCB`, `cleanObsoleteEvents`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#cleanObsoleteEventsButton`
 - **Links:** [INV-001](view_invariants.md#inv-001-no-annotation-loss "No annotation loss"), [CAP-601](view_capabilities.md#cap-601-behavior-labels-and-notes "Behavior labels and notes"), [CAP-801](view_capabilities.md#cap-801-filters "Filters"), [OQ-310](../../QUESTIONS.md#oq-310 "Clean obsolete events: rule and ownership"), [DEBT-316](view_debt.md#debt-316-chronogram-file-writes-annotations "Chronogram file writes annotations")
 
@@ -738,8 +738,8 @@ with `legacyActivities=false` (default) nothing changes visibly. The checkbox ca
 
 - **Group:** [CAP-303](view_capabilities.md#cap-303-event-display "Event display")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `onToggleButton_showPartsOnChrono`, `updateButtons_showPartsOnChrono`, `toggledNewState`, `updateButtons`
-  - [labelbee/static/labelbee/js/ChronoControlActivitiesLegacy.js](../../../labelbee/static/labelbee/js/ChronoControlActivitiesLegacy.js): `renderChrono_Parts`
+  - `ChronoControl.js`: `onToggleButton_showPartsOnChrono`, `updateButtons_showPartsOnChrono`, `toggledNewState`, `updateButtons`
+  - `ChronoControlActivitiesLegacy.js`: `renderChrono_Parts`
 - **Links:** [DEBT-301](view_debt.md#debt-301-default-renderer-omits-tag-intervals-crosses-parts-and-individual-events "Default renderer omits tag intervals, crosses, parts and individual events"), [CAP-602](view_capabilities.md#cap-602-pollination-visits "Pollination visits"), [OQ-301](../../QUESTIONS.md#oq-301 "Tags, parts and individual events on the chronogram"), [BEH-345](#beh-345-show-on-chrono-button-in-the-parts-panel "'Show on Chrono' button in the parts panel")
 
 ## BEH-345: "Show on Chrono" button in the parts panel
@@ -752,7 +752,7 @@ The button "Show on Chrono" (`class="buttonShowPartsOnChrono btn btn-green-toggl
 - **Group:** [CAP-303](view_capabilities.md#cap-303-event-display "Event display")
 - **Origin:** accident
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `onToggleButton_showPartsOnChrono`, `toggledNewState`, `updateButtons`
+  - `ChronoControl.js`: `onToggleButton_showPartsOnChrono`, `toggledNewState`, `updateButtons`
 - **Links:** [DEBT-315](view_debt.md#debt-315-show-on-chrono-button-is-outside-the-synchronisation-class "'Show on Chrono' button is outside the synchronisation class"), [DEBT-301](view_debt.md#debt-301-default-renderer-omits-tag-intervals-crosses-parts-and-individual-events "Default renderer omits tag intervals, crosses, parts and individual events"), [BEH-344](#beh-344-highlight-events-with-parts-option-no-visible-effect-in-the-default-renderer "Highlight events with parts option (no visible effect in the default renderer)"), [SEAM-303](view_seams.md#seam-303-chronogram-view-and-its-dom-page "Chronogram view and its DOM page")
 
 ## BEH-346: User resize of the chronogram div
@@ -762,7 +762,7 @@ The button "Show on Chrono" (`class="buttonShowPartsOnChrono btn btn-green-toggl
 
 - **Group:** [CAP-301](view_capabilities.md#cap-301-time-axis-and-view-window "Time axis and view window")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `getChronoItemHeight`, `refreshChronoLayout`
+  - `ChronoControl.js`: `getChronoItemHeight`, `refreshChronoLayout`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#chronoDiv`
 - **Links:** [BEH-313](#beh-313-chronogram-size-buttons "Chronogram size buttons"), [BEH-347](#beh-347-layout-refresh-and-collapsed-chronogram "Layout refresh and collapsed chronogram")
 
@@ -774,7 +774,7 @@ The button "Show on Chrono" (`class="buttonShowPartsOnChrono btn btn-green-toggl
 
 - **Group:** [CAP-301](view_capabilities.md#cap-301-time-axis-and-view-window "Time axis and view window")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `refreshChronoLayout`, `debouncer`, `adjustChronogramHeight`
+  - `ChronoControl.js`: `refreshChronoLayout`, `debouncer`, `adjustChronogramHeight`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#chronoTab`
 - **Links:** [BEH-302](#beh-302-chronogram-layout-and-layers "Chronogram layout and layers"), [BEH-311](#beh-311-axes-changes-trigger-a-lightweight-redraw "Axes changes trigger a lightweight redraw"), [DEBT-305](view_debt.md#debt-305-redraw-and-layout-are-expensive-and-loop-prone "Redraw and layout are expensive and loop-prone")
 
@@ -792,6 +792,6 @@ in the `Tracks` branch (`flatTags`) the comment in `getTTags` says restrict/excl
 
 - **Group:** [CAP-305](view_capabilities.md#cap-305-event-navigation "Event navigation")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/ChronoControlInteraction.js): `findNextTagEvent`, `findNextFreeTagEvent`, `findNextObsEvent`, `findNextEventFrame`, `findPreviousTagEvent`, `findPreviousFreeTagEvent`, `findPreviousObsEvent`, `findPreviousEventFrame`, `isNotLabeled`
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `updateFlatTracks`, `getTTags`, `updateTagIntervals`
+  - [labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js): `findNextTagEvent`, `findNextFreeTagEvent`, `findNextObsEvent`, `findNextEventFrame`, `findPreviousTagEvent`, `findPreviousFreeTagEvent`, `findPreviousObsEvent`, `findPreviousEventFrame`, `isNotLabeled`
+  - `ChronoControl.js`: `updateFlatTracks`, `getTTags`, `updateTagIntervals`
 - **Links:** [CAP-801](view_capabilities.md#cap-801-filters "Filters"), [CAP-802](view_capabilities.md#cap-802-derived-structure-pipelines "Derived-structure pipelines"), [DEBT-311](view_debt.md#debt-311-redraw-overwrites-labeledvirtual-tag-intervals "Redraw overwrites labeled/virtual tag intervals"), [DEBT-313](view_debt.md#debt-313-navigation-sorts-shared-arrays-in-place-and-mixes-id-types "Navigation sorts shared arrays in place and mixes id types"), [OQ-311](../../QUESTIONS.md#oq-311 "Tag navigation and the frame filter"), [BEH-336](#beh-336-next--previous-event "Next / Previous event"), [BEH-337](#beh-337-ordering-of-events-across-ids "Ordering of events across IDs")

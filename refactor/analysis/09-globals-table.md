@@ -5,37 +5,37 @@ Necessary (N) 34, spurious (S) 0. Criterion and families: [09-globals.md](09-glo
 
 | ID | Name | Type | Owner | Verdict | Why | Handlers | Page script | Module readers | Test files |
 |---|---|---|---|---|---|---|---|---|---|
-| G001 | $ | function |  | N | library |  |  | 38: SelectionControl.js, chrono/Chrono.js, chrono/ChronoAxes.js, chrono/ChronoControlInteraction.js, ... | 17 |
-| G003 | $jscomp | obj |  | N | library |  |  |  |  |
-| G004 | $jscomp$lookupPolyfilledValue | function |  | N | library |  |  |  |  |
-| G013 | chrono | obj:Chronogram | core/PageObjects.js | N | handler | 76 |  |  | 18 |
-| G034 | d3 | obj |  | N | library |  |  | 4: chrono/Chrono.js, chrono/ChronoAxes.js, chrono/ChronoRender.js, io/ServerIO.js | 2 |
-| G035 | DataTable | function |  | N | library |  |  |  |  |
-| G240 | debug_modules | function | labelbeeBridge.js | N | tests, console |  |  |  | 1 |
-| G245 | editor | obj | labelbeeBridge.js | N | handler | 11 |  |  | 4 |
-| G052 | fabric | obj |  | N | library |  |  | 3: overlay/BeeRect.js, overlay/Overlay.js, zoom/ZoomView.js | 3 |
-| G246 | fileIO | obj | labelbeeBridge.js | N | handler | 12 |  |  | 5 |
-| G054 | FrameRates | obj |  | N | library |  |  |  |  |
-| G055 | fromServerDialog | obj:FromServerDialog | core/PageObjects.js | N | handler | 4 |  |  | 2 |
-| G085 | installDebugGlobals | function | annotation/AnnotationStoreBridge.js | N | tests, console |  |  |  | 2 |
-| G086 | jQuery | function |  | N | library |  |  | 1: layout/TouchResize.js | 4 |
+| G001 | $ | function |  | N | library |  |  | 41: chrono/Chrono.js, chrono/ChronoAxes.js, chrono/ChronoControlInteraction.js, chrono/ChronoControls.js, ... | 18 |
+| G003 | $jscomp | obj |  | N | library |  |  |  | 1 |
+| G004 | $jscomp$lookupPolyfilledValue | function |  | N | library |  |  |  | 1 |
+| G013 | chrono | obj:Chronogram | core/PageObjects.js | N | handler | 77 |  |  | 19 |
+| G034 | d3 | obj |  | N | library |  |  | 4: chrono/Chrono.js, chrono/ChronoAxes.js, chrono/ChronoRender.js, io/ServerIO.js | 3 |
+| G035 | DataTable | function |  | N | library |  |  |  | 1 |
+| G240 | debug_modules | function | labelbeeBridge.js | N | tests, console |  |  |  | 2 |
+| G245 | editor | obj | labelbeeBridge.js | N | handler | 9 |  |  | 5 |
+| G052 | fabric | obj |  | N | library |  |  | 3: overlay/BeeRect.js, overlay/Overlay.js, zoom/ZoomView.js | 5 |
+| G246 | fileIO | obj | labelbeeBridge.js | N | handler | 12 |  |  | 6 |
+| G054 | FrameRates | obj |  | N | library |  |  |  | 1 |
+| G055 | fromServerDialog | obj:FromServerDialog | core/PageObjects.js | N | handler | 4 |  |  | 4 |
+| G085 | installDebugGlobals | function | annotation/AnnotationStoreBridge.js | N | tests, console |  |  |  | 3 |
+| G086 | jQuery | function |  | N | library |  |  | 1: layout/TouchResize.js | 5 |
 | G087 | jQuery<random> | obj |  | N | library |  |  |  |  |
-| G088 | jsGrid | obj |  | N | library |  |  |  |  |
-| G244 | labelForm | obj | core/PageObjects.js | N | handler | 13 |  |  | 1 |
-| G090 | labelListDialog | obj:LabelListDialog | core/PageObjects.js | N | handler | 1 |  |  |  |
-| G091 | labelListFromServerDialog | obj:LabelListFromServerDialog | core/PageObjects.js | N | handler | 1 |  |  | 1 |
-| G099 | logging | obj | core/Notifier.js | N | tests, console |  |  |  | 5 |
-| G100 | LRUCache | function |  | N | library |  |  | 1: video/VideoCache.js | 1 |
-| G104 | numeric | obj |  | N | library |  |  |  | 2 |
-| G143 | overlay | obj:OverlayControl | core/PageObjects.js | N | handler | 33 |  |  | 7 |
-| G248 | page | obj | labelbeeBridge.js | N | handler | 11 |  |  | 24 |
-| G147 | PerspT | function |  | N | library |  |  | 1: zoom/ZoomView.js |  |
-| G148 | pickEventsCSVDialog | obj:EventsCSVManualFilePicker | core/PageObjects.js | N | handler | 1 |  |  | 3 |
-| G153 | refresh | obj:Refresh | annotation/RefreshBridge.js | N | handler | 1 |  |  | 10 |
-| G157 | refreshLog | obj:Array | core/Notifier.js | N | tests, console |  |  |  | 2 |
-| G160 | ResizeSensor | function |  | N | library |  |  |  |  |
-| G223 | videoCacheStatus | obj:VideoCacheStatus | core/PageObjects.js | N | handler | 1 |  |  | 2 |
-| G224 | videoControl | obj:VideoControl | core/PageObjects.js | N | handler | 15 |  |  | 15 |
-| G227 | videoManager | obj | core/PageObjects.js | N | handler | 13 |  |  | 1 |
-| G229 | videoToolbar | obj | layout/VideoSettings.js | N | handler | 1 |  |  |  |
-| G232 | zoomOverlay | obj:ZoomOverlay | core/PageObjects.js | N | handler | 27 |  |  | 3 |
+| G088 | jsGrid | obj |  | N | library |  |  |  | 1 |
+| G244 | labelForm | obj | core/PageObjects.js | N | handler | 13 |  |  | 3 |
+| G090 | labelListDialog | obj:LabelListDialog | core/PageObjects.js | N | handler | 1 |  |  | 1 |
+| G091 | labelListFromServerDialog | obj:LabelListFromServerDialog | core/PageObjects.js | N | handler | 1 |  |  | 2 |
+| G099 | logging | obj | core/Notifier.js | N | tests, console |  |  |  | 6 |
+| G100 | LRUCache | function |  | N | library |  |  | 1: video/VideoCache.js | 2 |
+| G104 | numeric | obj |  | N | library |  |  |  | 3 |
+| G143 | overlay | obj:OverlayControl | core/PageObjects.js | N | handler | 33 |  |  | 11 |
+| G248 | page | obj | labelbeeBridge.js | N | handler | 11 |  |  | 27 |
+| G147 | PerspT | function |  | N | library |  |  | 1: zoom/ZoomView.js | 1 |
+| G148 | pickEventsCSVDialog | obj:EventsCSVManualFilePicker | core/PageObjects.js | N | handler | 1 |  |  | 5 |
+| G153 | refresh | obj:Refresh | annotation/RefreshBridge.js | N | handler | 1 |  |  | 12 |
+| G157 | refreshLog | obj:Array | core/Notifier.js | N | tests, console |  |  |  | 4 |
+| G160 | ResizeSensor | function |  | N | library |  |  |  | 1 |
+| G223 | videoCacheStatus | obj:VideoCacheStatus | core/PageObjects.js | N | handler | 1 |  |  | 3 |
+| G224 | videoControl | obj:VideoControl | core/PageObjects.js | N | handler | 16 |  |  | 17 |
+| G227 | videoManager | obj | core/PageObjects.js | N | handler | 10 |  |  | 2 |
+| G229 | videoToolbar | obj | layout/VideoSettings.js | N | handler | 1 |  |  | 1 |
+| G232 | zoomOverlay | obj:ZoomOverlay | core/PageObjects.js | N | handler | 27 |  |  | 6 |

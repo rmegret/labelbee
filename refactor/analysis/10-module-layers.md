@@ -27,47 +27,47 @@ Every reverse edge with its names: [module-layers/edges.md](module-layers/edges.
 
 ## Figures
 
-75 modules, 324 file-to-file dependencies (442 names), 50 of them only through `core/PageObjects.js`.
-Against the layer order: 28 cross-folder dependencies (30 names), 12 more inside folders.
+Measured 2026-11-29 [ran]. 86 modules, 358 file-to-file dependencies (496 names), 59 of them only through `core/PageObjects.js`.
+Against the layer order: 23 cross-folder dependencies (23 names), 12 more inside folders (2026-11-26: 28 and 12).
 
 | Graph | Dependency cycles (files in each) |
 |---|---|
-| Static imports only | 11 |
-| With page object dependencies | 25 |
+| Static imports only | 12 |
+| With page object dependencies | 24 |
 | Without all cross-folder reverse edges | 5 + 5 + 2 (inside `chrono/`, `overlay/`, `video/`) |
 
 ## Findings
 
 | ID | Sev | Finding | Evidence |
 |---|---|---|---|
-| Lay1 | H | `annotation/RefreshBridge.js` builds `refresh` with steps that call chrono, overlay, form, zoom and selection (5 reverse dependencies). The other `annotation/` files have none | [ran] |
-| Lay2 | M | `overlay/` and `SelectionControl.js` call form functions (`updateSelectionPanels`, `updateForm`, `updateDeleteButton`, `VisitWidget`): 5 dependencies, 6 names | [ran] |
-| Lay3 | M | `video/`, used by 10 other folders, calls chrono drawing, the tags load command and the overlay: 4 dependencies, 5 names. The tags load is used only by dead code ([Evt18](11-events.md)) | [ran] |
-| Lay4 | M | `core/Alerts.js`, `video/` and `commands/LoadFromServer.js` reach into dialogs: 5 dependencies | [ran] |
-| Lay5 | M | Selection logic, overlay, zoom and chrono call each other: 6 dependencies | [ran] |
-| Lay6 | | Three single calls upwards (`selection`, `getTimestampNow`, `updateEventsNotes`) | [ran] |
+| Lay1 | H | `annotation/RefreshBridge.js` builds `refresh` with steps that call chrono, overlay, form, zoom and selection (6 reverse dependencies). The other `annotation/` files have none | [ran] |
+| Lay2 | M | `overlay/` and `SelectionControl.js` call form functions (`updateSelectionPanels`, `updateForm`, `VisitWidget`): 5 dependencies, 5 names | [ran] |
+| Lay3 | M | `video/`, used by 10 other folders, calls chrono drawing, the tags load command and the overlay: 4 dependencies, 4 names. The tags load is used only by dead code ([Evt18](11-events.md)) | [ran] |
+| Lay4 | M | `video/VideoControl.js` reaches into `dialogs/FromServerDialog.js`: 1 dependency (2026-11-26: 5, from `core/Alerts.js`, `video/` and `commands/` too) | [ran] |
+| Lay5 | M | Selection logic, overlay, zoom and chrono call each other: 5 dependencies | [ran] |
+| Lay6 | | Two single calls upwards from `video/` (`selection`, `refresh`); `refresh` is the hub, called when a start time or real FPS changes | [ran] |
 | Lay7 | M | Inside `chrono/`, `overlay/` and `video/`, files import back the folder's main object (`chrono`, `overlay`, `videoManager`) or each other: these three cycles remain without any cross-folder reverse edge | [ran] |
 | Lay8 | M | `codecs/AnnotationCodec.js:144` calls `alert()`: breaks rule 1 of [ADR 0016](../design/0016-annotation-layers.md) (nothing in `codecs/` shows a message) | [read] |
 | Lay9 | | The rest of ADR 0016 checked here holds: `io/` and `codecs/` import nothing from `commands/`, `dialogs/`, `form/`; only `commands/` calls `replaceTracks`/`replaceTags` | [ran] grep |
-| Lay10 | M | `core/PageObjects.js` imports nothing but stands for 11 modules: a static import graph alone hides 50 dependencies and shows a cycle of 11 files instead of 25 | [ran] |
-| Lay11 | M | 27 sites call `videoControl.refresh`, `hardRefresh` or `overlay.hardRefresh` directly, not through `refresh` (e.g. `labelbee/static/labelbee/js/chrono/ChronoData.js:891`, `labelbee/static/labelbee/js/overlay/OverlayOptions.js:98`). No layer figure shows it | [ran] grep |
-| Lay12 | | Name level: about 60 cross-folder uses of a member of a member (`chrono.config` 21, `videoControl.videoCache` 14, `videoControl.video` 10), and 5 writes to another folder's state | [ran] `index.html` data |
+| Lay10 | M | `core/PageObjects.js` imports nothing but stands for 11 modules: a static import graph alone hides 59 dependencies and shows a cycle of 12 files instead of 24 | [ran] |
+| Lay11 | M | 24 sites call `videoControl.refresh`, `hardRefresh` or `overlay.hardRefresh` directly, not through `refresh` (e.g. `labelbee/static/labelbee/js/chrono/ChronoData.js:889`, `labelbee/static/labelbee/js/overlay/OverlayOptions.js:98`). No layer figure shows it | [ran] grep |
+| Lay12 | | Name level (counted 2026-11-26, not recounted): about 60 cross-folder uses of a member of a member (`chrono.config` 21, `videoControl.videoCache` 14, `videoControl.video` 10), and 5 writes to another folder's state | [ran] `index.html` data |
 
-No single cause explains the 25-file cycle: removing one of Lay1-Lay6 alone leaves 22 to 25 files in it.
-Removing Lay1-Lay3 together splits it into 12 + 8.
+No single cause explains the 24-file cycle: removing one of Lay1-Lay6 alone leaves 23 or 24 files in it.
+Removing Lay1-Lay3 together splits it into 13 + 6.
 
 ## Coupling between folders: which to merge in a view
 
 | Folders | Names each way | Reading |
 |---|---|---|
-| `overlay/`, `form/` | 5 / 5 | same traffic both ways: one editing group |
-| `overlay/`, `SelectionControl.js` | 5 / 2 | same group |
+| `overlay/`, `form/` | 4 / 5 | same traffic both ways: one editing group |
+| `overlay/`, `SelectionControl.js` | 3 / 1 | same group |
 | `form/`, `SelectionControl.js` | 2 / 1 | same group |
 | `overlay/`, `zoom/` | 1 / 4 | same group |
-| `video/`, `dialogs/` | 3 / 2 | not a merge: unrelated roles, the upward part is Lay4 |
+| `video/`, `dialogs/` | 1 / 9 | not a merge: unrelated roles, the upward part is Lay4 |
 | `commands/`, `codecs/`, `io/` | one way | merged in view 1 only to save space |
 
-Treating `form/`, `zoom/`, `overlay/` and `SelectionControl.js` as one group makes 9 of the 30 reverse names internal to it.
+Treating `form/`, `zoom/`, `overlay/` and `SelectionControl.js` as one group makes 7 of the 23 reverse names internal to it.
 
 ## Limits
 

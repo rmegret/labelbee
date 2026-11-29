@@ -72,7 +72,7 @@ When `showObsChrono` is false, stage 3 is skipped entirely. `allIntervals`, `cro
 - **Group:** [CAP-802](view_capabilities.md#cap-802-derived-structure-pipelines "Derived-structure pipelines")
 - **Origin:** accident
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `updateChronoData`, `refreshChronogram`, `drawChrono`
+  - `ChronoControl.js`: `updateChronoData`, `refreshChronogram`, `drawChrono`
 - **Links:** [BEH-802](#beh-802-tag-integration-augmenttrackwithtag "Tag integration (augmentTrackWithTag)"), [BEH-803](#beh-803-flat-track-lists-updateflattracks "Flat track lists (updateFlatTracks)"), [BEH-805](#beh-805-observations-to-chronogram-rows-updatechronogramdata "Observations to chronogram rows (updateChronogramData)"), [BEH-807](#beh-807-rows-to-intervals-createintervallist "Rows to intervals (createIntervalList)"), [BEH-811](#beh-811-tag-series-per-id-getttags "Tag series per ID (getTTags)"), [BEH-812](#beh-812-tag-detections-to-tag-intervals-updatetagintervals "Tag detections to tag intervals (updateTagIntervals)"), [BEH-815](#beh-815-labelling-tag-intervals-from-observations-updatetagslabels-part-1 "Labelling tag intervals from observations (updateTagsLabels, part 1)"), [BEH-818](#beh-818-hideinvalid-applied-to-tag-intervals "hideInvalid applied to tag intervals"), [DEBT-801](view_debt.md#debt-801-stale-intervals-when-show-events-is-off "Stale intervals when 'Show Events' is off"), [SEAM-801](view_seams.md#seam-801-pipeline-entry-store--filters---derived-data "Pipeline entry (store + filters -> derived data)")
 
 ## BEH-802: Tag integration (augmentTrackWithTag)
@@ -86,8 +86,8 @@ Never cleared: an `obs.tag` set in a previous refresh stays on the observation i
 - **Group:** [CAP-802](view_capabilities.md#cap-802-derived-structure-pipelines "Derived-structure pipelines")
 - **Origin:** debt
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `augmentTrackWithTag`
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `getTag`
+  - `ChronoControl.js`: `augmentTrackWithTag`
+  - `OverlayControl.js`: `getTag`
 - **Links:** [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection"), [DEBT-802](view_debt.md#debt-802-read-path-mutates-tracks-obstag-never-cleared "Read path mutates Tracks (obs.tag never cleared)"), [SEAM-802](view_seams.md#seam-802-trackstags-to-derived-join-tag-integration "Tracks/Tags to derived join (tag integration)")
 
 ## BEH-803: Flat track lists (updateFlatTracks)
@@ -112,7 +112,7 @@ Outputs: `flatTracksAll` (all kept wrappers, order above); `flatTracksValid` = `
 - **Group:** [CAP-802](view_capabilities.md#cap-802-derived-structure-pipelines "Derived-structure pipelines")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `updateFlatTracks`, `updateObsTable`
+  - `ChronoControl.js`: `updateFlatTracks`, `updateObsTable`
 - **Links:** [BEH-819](#beh-819-hide-fawrongid-button "Hide FA/WrongID button"), [BEH-821](#beh-821-restrict-id "Restrict ID"), [BEH-822](#beh-822-exclude-id "Exclude ID"), [BEH-823](#beh-823-frame-filter "Frame filter"), [BEH-824](#beh-824-id-axis-remap "ID axis remap"), [BEH-837](#beh-837-label-predicate-used-by-all-filters "Label predicate used by all filters"), [DEBT-803](view_debt.md#debt-803-implicit-globals-and-shared-mutable-products "Implicit globals and shared mutable products"), [DEBT-808](view_debt.md#debt-808-frameid-filtering-duplicated-across-stages "Frame/ID filtering duplicated across stages"), [SEAM-803](view_seams.md#seam-803-derived-data-to-consumers-views-and-navigation "Derived data to consumers (views and navigation)")
 
 ## BEH-805: Observations to chronogram rows (updateChronogramData)
@@ -137,7 +137,7 @@ Rows are ordered like [BEH-803](#beh-803-flat-track-lists-updateflattracks "Flat
 - **Group:** [CAP-802](view_capabilities.md#cap-802-derived-structure-pipelines "Derived-structure pipelines")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `updateChronogramData`
+  - `ChronoControl.js`: `updateChronogramData`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `hasLabel`
 - **Links:** [BEH-807](#beh-807-rows-to-intervals-createintervallist "Rows to intervals (createIntervalList)"), [BEH-819](#beh-819-hide-fawrongid-button "Hide FA/WrongID button"), [BEH-820](#beh-820-hide-flowers-button "Hide Flowers button"), [BEH-821](#beh-821-restrict-id "Restrict ID"), [BEH-822](#beh-822-exclude-id "Exclude ID"), [BEH-823](#beh-823-frame-filter "Frame filter"), [BEH-827](#beh-827-roi-filter "ROI filter"), [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [DEC-003](view_decisions.md#dec-003-labels-are-generic "Labels are generic"), [DEBT-804](view_debt.md#debt-804-obscxcy-written-by-the-read-path-bool_acts-used-for-activity "obs.cx/cy written by the read path, bool_acts used for activity"), [DEBT-805](view_debt.md#debt-805-same-frame-rows-split-intervals-overlap "Same-frame rows split intervals (overlap)"), [SEAM-802](view_seams.md#seam-802-trackstags-to-derived-join-tag-integration "Tracks/Tags to derived join (tag integration)")
 
@@ -156,7 +156,7 @@ Only the LAST interval of each ID gets `labels = Object.keys(haslabel).join(',')
 - **Group:** [CAP-802](view_capabilities.md#cap-802-derived-structure-pipelines "Derived-structure pipelines")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `createIntervalList`
+  - `ChronoControl.js`: `createIntervalList`
 - **Links:** [BEH-805](#beh-805-observations-to-chronogram-rows-updatechronogramdata "Observations to chronogram rows (updateChronogramData)"), [BEH-808](#beh-808-interval-post-filter-by-roi-and-derived-flags "Interval post-filter by ROI and derived flags"), [BEH-809](#beh-809-derived-interval-subsets "Derived interval subsets"), [DEBT-805](view_debt.md#debt-805-same-frame-rows-split-intervals-overlap "Same-frame rows split intervals (overlap)"), [DEBT-806](view_debt.md#debt-806-aggregated-labels-only-on-the-last-interval-of-each-id "Aggregated labels only on the last interval of each ID"), [SEAM-802](view_seams.md#seam-802-trackstags-to-derived-join-tag-integration "Tracks/Tags to derived join (tag integration)")
 
 ## BEH-808: Interval post-filter by ROI and derived flags
@@ -166,8 +166,8 @@ After building ([BEH-807](#beh-807-rows-to-intervals-createintervallist "Rows to
 - **Group:** [CAP-802](view_capabilities.md#cap-802-derived-structure-pipelines "Derived-structure pipelines")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `createIntervalList`
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `onClickROI`
+  - `ChronoControl.js`: `createIntervalList`
+  - `OverlayControl.js`: `onClickROI`
 - **Links:** [BEH-807](#beh-807-rows-to-intervals-createintervallist "Rows to intervals (createIntervalList)"), [BEH-827](#beh-827-roi-filter "ROI filter"), [DEBT-806](view_debt.md#debt-806-aggregated-labels-only-on-the-last-interval-of-each-id "Aggregated labels only on the last interval of each ID"), [OQ-812](../../QUESTIONS.md#oq-812 "ROI applied to intervals but not to rows")
 
 ## BEH-809: Derived interval subsets
@@ -177,8 +177,8 @@ From `allIntervals` (after [BEH-808](#beh-808-interval-post-filter-by-roi-and-de
 - **Group:** [CAP-802](view_capabilities.md#cap-802-derived-structure-pipelines "Derived-structure pipelines")
 - **Origin:** accident
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `createIntervalList`
-  - [labelbee/static/labelbee/js/Model.js](../../../labelbee/static/labelbee/js/Model.js): `hasParts`
+  - `ChronoControl.js`: `createIntervalList`
+  - [labelbee/static/labelbee/js/annotation/Model.js](../../../labelbee/static/labelbee/js/annotation/Model.js): `hasParts`
 - **Links:** [BEH-807](#beh-807-rows-to-intervals-createintervallist "Rows to intervals (createIntervalList)"), [DEBT-806](view_debt.md#debt-806-aggregated-labels-only-on-the-last-interval-of-each-id "Aggregated labels only on the last interval of each ID"), [CAP-303](view_capabilities.md#cap-303-event-display "Event display")
 
 ## BEH-810: Flat tags (getFlatTags) and tagMode
@@ -192,8 +192,8 @@ In the unreachable `'Tags'` mode it flattens `Tags[F].tags`, applying restrict/e
 - **Group:** [CAP-802](view_capabilities.md#cap-802-derived-structure-pipelines "Derived-structure pipelines")
 - **Origin:** debt
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `getFlatTags`
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `tagMode`
+  - `ChronoControl.js`: `getFlatTags`
+  - `OverlayControl.js`: `tagMode`
 - **Links:** [BEH-802](#beh-802-tag-integration-augmenttrackwithtag "Tag integration (augmentTrackWithTag)"), [BEH-803](#beh-803-flat-track-lists-updateflattracks "Flat track lists (updateFlatTracks)"), [DEBT-807](view_debt.md#debt-807-tagmode-dead-branches-and-stale-flattags-in-getttags "tagMode dead branches and stale flatTags in getTTags"), [OQ-801](../../QUESTIONS.md#oq-801 "Are free tags (tags without a matching observation) meant to be shown?")
 
 ## BEH-811: Tag series per ID (getTTags)
@@ -205,8 +205,8 @@ In the unreachable `'Tags'` mode it flattens `Tags[F].tags`, applying restrict/e
 - **Group:** [CAP-802](view_capabilities.md#cap-802-derived-structure-pipelines "Derived-structure pipelines")
 - **Origin:** accident
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `getTTags`
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `setTags`
+  - `ChronoControl.js`: `getTTags`
+  - `AnnotationIO.js`: `setTags`
 - **Links:** [BEH-810](#beh-810-flat-tags-getflattags-and-tagmode "Flat tags (getFlatTags) and tagMode"), [BEH-812](#beh-812-tag-detections-to-tag-intervals-updatetagintervals "Tag detections to tag intervals (updateTagIntervals)"), [DEBT-807](view_debt.md#debt-807-tagmode-dead-branches-and-stale-flattags-in-getttags "tagMode dead branches and stale flatTags in getTTags"), [SEAM-802](view_seams.md#seam-802-trackstags-to-derived-join-tag-integration "Tracks/Tags to derived join (tag integration)"), [SEAM-803](view_seams.md#seam-803-derived-data-to-consumers-views-and-navigation "Derived data to consumers (views and navigation)")
 
 ## BEH-812: Tag detections to tag intervals (updateTagIntervals)
@@ -226,7 +226,7 @@ Intervals are therefore ordered by ID (key order) then by `begin`. `begin`/`end`
 - **Group:** [CAP-802](view_capabilities.md#cap-802-derived-structure-pipelines "Derived-structure pipelines")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `updateTagIntervals`
+  - `ChronoControl.js`: `updateTagIntervals`
 - **Links:** [BEH-811](#beh-811-tag-series-per-id-getttags "Tag series per ID (getTTags)"), [BEH-813](#beh-813-hamming-and-dm-averaging-rule "Hamming and DM averaging rule"), [BEH-825](#beh-825-tag-sample-filter-composition "Tag sample filter composition"), [BEH-826](#beh-826-dm-and-rgb-tag-filters "DM and RGB tag filters"), [BEH-828](#beh-828-custom-javascript-tag-sample-filter "Custom JavaScript tag sample filter"), [BEH-844](#beh-844-tag-interval-filter-minimum-length-and-custom-script "Tag interval filter: minimum length and custom script"), [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection"), [SEAM-802](view_seams.md#seam-802-trackstags-to-derived-join-tag-integration "Tracks/Tags to derived join (tag integration)")
 
 ## BEH-813: Hamming and DM averaging rule
@@ -239,7 +239,7 @@ So frames with the sentinel count in the denominator and dilute both averages. I
 - **Group:** [CAP-802](view_capabilities.md#cap-802-derived-structure-pipelines "Derived-structure pipelines")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `updateTagIntervals`
+  - `ChronoControl.js`: `updateTagIntervals`
 - **Links:** [BEH-812](#beh-812-tag-detections-to-tag-intervals-updatetagintervals "Tag detections to tag intervals (updateTagIntervals)"), [BEH-834](#beh-834-tag-interpolation-interpolatetags "Tag interpolation (interpolateTags)"), [CAP-304](view_capabilities.md#cap-304-tag-display "Tag display"), [DEBT-809](view_debt.md#debt-809-hammingdm-average-diluted-by-sentinel-frames "Hamming/DM average diluted by sentinel frames")
 
 ## BEH-815: Labelling tag intervals from observations (updateTagsLabels, part 1)
@@ -258,7 +258,7 @@ The derived objects written are the wrappers and the intervals (not `Tracks`).
 - **Group:** [CAP-802](view_capabilities.md#cap-802-derived-structure-pipelines "Derived-structure pipelines")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `updateTagsLabels`
+  - `ChronoControl.js`: `updateTagsLabels`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `hasLabel`
 - **Links:** [BEH-816](#beh-816-virtual-tag-intervals-for-wrongid "Virtual tag intervals for wrongid"), [BEH-817](#beh-817-redundant-observation-detection "Redundant observation detection"), [BEH-837](#beh-837-label-predicate-used-by-all-filters "Label predicate used by all filters"), [DEBT-810](view_debt.md#debt-810-labelingleaving-never-produced "labeling.leaving never produced"), [DEBT-811](view_debt.md#debt-811-quadratic-tag-labelling-magic-margin-20 "Quadratic tag labelling, magic margin 20"), [CAP-304](view_capabilities.md#cap-304-tag-display "Tag display")
 
@@ -269,7 +269,7 @@ After labelling ([BEH-815](#beh-815-labelling-tag-intervals-from-observations-up
 - **Group:** [CAP-802](view_capabilities.md#cap-802-derived-structure-pipelines "Derived-structure pipelines")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `updateTagsLabels`
+  - `ChronoControl.js`: `updateTagsLabels`
 - **Links:** [BEH-815](#beh-815-labelling-tag-intervals-from-observations-updatetagslabels-part-1 "Labelling tag intervals from observations (updateTagsLabels, part 1)"), [BEH-818](#beh-818-hideinvalid-applied-to-tag-intervals "hideInvalid applied to tag intervals"), [DEBT-812](view_debt.md#debt-812-virtual-interval-keeps-the-old-row "Virtual interval keeps the old row"), [OQ-807](../../QUESTIONS.md#oq-807 "Row of a virtual (wrongid) tag interval"), [CAP-304](view_capabilities.md#cap-304-tag-display "Tag display")
 
 ## BEH-817: Redundant observation detection
@@ -279,7 +279,7 @@ After [BEH-815](#beh-815-labelling-tag-intervals-from-observations-updatetagslab
 - **Group:** [CAP-802](view_capabilities.md#cap-802-derived-structure-pipelines "Derived-structure pipelines")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `updateTagsLabels`
+  - `ChronoControl.js`: `updateTagsLabels`
 - **Links:** [BEH-815](#beh-815-labelling-tag-intervals-from-observations-updatetagslabels-part-1 "Labelling tag intervals from observations (updateTagsLabels, part 1)"), [BEH-803](#beh-803-flat-track-lists-updateflattracks "Flat track lists (updateFlatTracks)"), [DEBT-803](view_debt.md#debt-803-implicit-globals-and-shared-mutable-products "Implicit globals and shared mutable products"), [OQ-814](../../QUESTIONS.md#oq-814 "Redundancy marking in the new view")
 
 ## BEH-818: hideInvalid applied to tag intervals
@@ -289,7 +289,7 @@ At the end of `updateChronoData`, when `flag_hideInvalid` is true, `tagIntervals
 - **Group:** [CAP-801](view_capabilities.md#cap-801-filters "Filters")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `updateChronoData`
+  - `ChronoControl.js`: `updateChronoData`
 - **Links:** [BEH-816](#beh-816-virtual-tag-intervals-for-wrongid "Virtual tag intervals for wrongid"), [BEH-819](#beh-819-hide-fawrongid-button "Hide FA/WrongID button")
 
 ## BEH-819: Hide FA/WrongID button
@@ -304,7 +304,7 @@ The button state is not saved or restored on reload; the flag is a global reset 
 - **Group:** [CAP-801](view_capabilities.md#cap-801-filters "Filters")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `click_hideInvalid`, `validIdsDomain`
+  - `ChronoControl.js`: `click_hideInvalid`, `validIdsDomain`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#hideInvalidButton`
 - **Links:** [BEH-803](#beh-803-flat-track-lists-updateflattracks "Flat track lists (updateFlatTracks)"), [BEH-805](#beh-805-observations-to-chronogram-rows-updatechronogramdata "Observations to chronogram rows (updateChronogramData)"), [BEH-818](#beh-818-hideinvalid-applied-to-tag-intervals "hideInvalid applied to tag intervals"), [CAP-305](view_capabilities.md#cap-305-event-navigation "Event navigation"), [SEAM-804](view_seams.md#seam-804-filter-state-ui-controls-to-filters-config "Filter state (UI controls to Filters config)")
 
@@ -315,7 +315,7 @@ Button `#hideFlowersButton` ("Hide Flowers", title "Hide annotations whose ID st
 - **Group:** [CAP-801](view_capabilities.md#cap-801-filters "Filters")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `click_hideFlowers`, `updateChronogramData`
+  - `ChronoControl.js`: `click_hideFlowers`, `updateChronogramData`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#hideFlowersButton`
 - **Links:** [BEH-805](#beh-805-observations-to-chronogram-rows-updatechronogramdata "Observations to chronogram rows (updateChronogramData)"), [DEBT-813](view_debt.md#debt-813-hideflowers-only-partial "hideFlowers only partial"), [OQ-802](../../QUESTIONS.md#oq-802 "Hide Flowers: scope and rule")
 
@@ -333,7 +333,7 @@ Effect on data: `updateFlatTracks` and `updateChronogramData` keep only observat
 - **Group:** [CAP-801](view_capabilities.md#cap-801-filters "Filters")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `click_restrictID`, `onRestrictIDChanged`, `setRestrictID`, `restrictIDFromSelection`, `update_restrictID_GUI`
+  - `ChronoControl.js`: `click_restrictID`, `onRestrictIDChanged`, `setRestrictID`, `restrictIDFromSelection`, `update_restrictID_GUI`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#restrictID`, `#restrictIDButton`, `#restrictIDfromSelectionButton`
 - **Links:** [BEH-803](#beh-803-flat-track-lists-updateflattracks "Flat track lists (updateFlatTracks)"), [BEH-805](#beh-805-observations-to-chronogram-rows-updatechronogramdata "Observations to chronogram rows (updateChronogramData)"), [BEH-831](#beh-831-id-domain-of-the-chronogram-rows "ID domain of the chronogram rows"), [BEH-845](#beh-845-restrict-id-from-the-focus-window-rfocus "Restrict ID from the focus window (R:Focus)"), [CAP-305](view_capabilities.md#cap-305-event-navigation "Event navigation"), [DEBT-814](view_debt.md#debt-814-inconsistent-id-list-parsing-uninitialised-excludeidarray "Inconsistent ID list parsing, uninitialised excludeIDArray")
 
@@ -344,7 +344,7 @@ Button `#restrictIDFromWindowButton` ("R:Focus") runs `restrictIDFromWindow`. Th
 - **Group:** [CAP-801](view_capabilities.md#cap-801-filters "Filters")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `restrictIDFromWindow`, `getWindow`, `update_restrictID_GUI`
+  - `ChronoControl.js`: `restrictIDFromWindow`, `getWindow`, `update_restrictID_GUI`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#restrictIDFromWindowButton`
 - **Links:** [BEH-821](#beh-821-restrict-id "Restrict ID"), [BEH-830](#beh-830-id-ordering-sortids "ID ordering (sortIds)"), [BEH-805](#beh-805-observations-to-chronogram-rows-updatechronogramdata "Observations to chronogram rows (updateChronogramData)"), [DEBT-814](view_debt.md#debt-814-inconsistent-id-list-parsing-uninitialised-excludeidarray "Inconsistent ID list parsing, uninitialised excludeIDArray")
 
@@ -355,7 +355,7 @@ Controls: text `#excludeID` (default empty), toggle `#excludeIDButton` ("Exclude
 - **Group:** [CAP-801](view_capabilities.md#cap-801-filters "Filters")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `click_excludeID`, `onExcludeIDChanged`
+  - `ChronoControl.js`: `click_excludeID`, `onExcludeIDChanged`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#excludeID`, `#excludeIDButton`
 - **Links:** [BEH-803](#beh-803-flat-track-lists-updateflattracks "Flat track lists (updateFlatTracks)"), [BEH-805](#beh-805-observations-to-chronogram-rows-updatechronogramdata "Observations to chronogram rows (updateChronogramData)"), [DEBT-814](view_debt.md#debt-814-inconsistent-id-list-parsing-uninitialised-excludeidarray "Inconsistent ID list parsing, uninitialised excludeIDArray")
 
@@ -372,7 +372,7 @@ When active, `updateFlatTracks` and `updateChronogramData` skip frames with `F <
 - **Group:** [CAP-801](view_capabilities.md#cap-801-filters "Filters")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `setFrameFilter`, `refreshFrameFilterGUI`, `updateFlatTracks`, `updateChronogramData`
+  - `ChronoControl.js`: `setFrameFilter`, `refreshFrameFilterGUI`, `updateFlatTracks`, `updateChronogramData`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#filterFrameButton`, `#chronoFrameFilterFrameMin`, `#chronoFrameFilterFrameMax`, `#chronoFrameFilterRefresh`
 - **Links:** [BEH-803](#beh-803-flat-track-lists-updateflattracks "Flat track lists (updateFlatTracks)"), [BEH-805](#beh-805-observations-to-chronogram-rows-updatechronogramdata "Observations to chronogram rows (updateChronogramData)"), [BEH-843](#beh-843-frame-filter-with-an-empty-or-non-numeric-box-value "Frame filter with an empty or non-numeric box value"), [DEBT-815](view_debt.md#debt-815-frame-filter-default-max--1-excludes-everything "Frame filter default max -1 excludes everything"), [CAP-301](view_capabilities.md#cap-301-time-axis-and-view-window "Time axis and view window")
 
@@ -383,7 +383,7 @@ When active, `updateFlatTracks` and `updateChronogramData` skip frames with `F <
 - **Group:** [CAP-801](view_capabilities.md#cap-801-filters "Filters")
 - **Origin:** accident
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `setFrameFilter`, `updateFlatTracks`
+  - `ChronoControl.js`: `setFrameFilter`, `updateFlatTracks`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#chronoFrameFilterFrameMin`, `#chronoFrameFilterFrameMax`
 - **Links:** [BEH-823](#beh-823-frame-filter "Frame filter"), [DEBT-815](view_debt.md#debt-815-frame-filter-default-max--1-excludes-everything "Frame filter default max -1 excludes everything"), [DEBT-824](view_debt.md#debt-824-unvalidated-filter-inputs "Unvalidated filter inputs"), [OQ-813](../../QUESTIONS.md#oq-813 "Default of the frame filter maximum")
 
@@ -395,8 +395,8 @@ Buttons "ID" and "Modulo" in the `ID Remap:` block call `chrono.click_setIdAxisM
 - **Group:** [CAP-801](view_capabilities.md#cap-801-filters "Filters")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `click_setIdAxisMap`, `update_idAxisMap`, `idAxisMap_inputChanged`
-  - [labelbee/static/labelbee/js/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/ChronoControlInteraction.js): `onAxesClick`
+  - `ChronoControl.js`: `click_setIdAxisMap`, `update_idAxisMap`, `idAxisMap_inputChanged`
+  - [labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js): `onAxesClick`
 - **Links:** [BEH-803](#beh-803-flat-track-lists-updateflattracks "Flat track lists (updateFlatTracks)"), [BEH-831](#beh-831-id-domain-of-the-chronogram-rows "ID domain of the chronogram rows"), [DEBT-816](view_debt.md#debt-816-dead-id-remap-text-input "Dead ID remap text input"), [CAP-302](view_capabilities.md#cap-302-id-axis-and-layout "ID axis and layout"), [CAP-305](view_capabilities.md#cap-305-event-navigation "Event navigation")
 
 ## BEH-825: Tag sample filter composition
@@ -409,7 +409,7 @@ Observation-less tags are never reached by this filter ([BEH-810](#beh-810-flat-
 - **Group:** [CAP-801](view_capabilities.md#cap-801-filters "Filters")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `refreshTagsParameters`, `onTagsParametersChanged`, `chronoFilter`, `tagsSampleFilter`, `tagsHammingSampleFilter`
+  - `OverlayControl.js`: `refreshTagsParameters`, `onTagsParametersChanged`, `chronoFilter`, `tagsSampleFilter`, `tagsHammingSampleFilter`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `Tag filtering panel`
 - **Links:** [BEH-812](#beh-812-tag-detections-to-tag-intervals-updatetagintervals "Tag detections to tag intervals (updateTagIntervals)"), [BEH-826](#beh-826-dm-and-rgb-tag-filters "DM and RGB tag filters"), [BEH-827](#beh-827-roi-filter "ROI filter"), [BEH-828](#beh-828-custom-javascript-tag-sample-filter "Custom JavaScript tag sample filter"), [BEH-834](#beh-834-tag-interpolation-interpolatetags "Tag interpolation (interpolateTags)"), [BEH-839](#beh-839-exclude-regions-tag-filter "Exclude regions (tag filter)"), [BEH-844](#beh-844-tag-interval-filter-minimum-length-and-custom-script "Tag interval filter: minimum length and custom script"), [CAP-304](view_capabilities.md#cap-304-tag-display "Tag display"), [SEAM-805](view_seams.md#seam-805-tag-filter-panel-overlaycontrol-to-pipeline "Tag filter panel (OverlayControl) to pipeline")
 
@@ -421,8 +421,8 @@ RGB: button `#tagsUseRgbFilter` ("No blue"), toggled by `chronoFilter('RGB')` wh
 - **Group:** [CAP-801](view_capabilities.md#cap-801-filters "Filters")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `refreshTagsParameters`, `chronoFilter`
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `setTags`
+  - `OverlayControl.js`: `refreshTagsParameters`, `chronoFilter`
+  - `AnnotationIO.js`: `setTags`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#tagsMinDM`, `#tagsUseRgbFilter`, `#tagsUseRgbFilterContrast`
 - **Links:** [BEH-825](#beh-825-tag-sample-filter-composition "Tag sample filter composition"), [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection"), [DEBT-817](view_debt.md#debt-817-dead-rgb-contrast-button-rgb-coefficient "Dead RGB contrast button, RGB coefficient"), [OQ-803](../../QUESTIONS.md#oq-803 "Default DM minimum 20")
 
@@ -439,7 +439,7 @@ Global `ROI = {left, top, right, bottom}` in video pixels, initialised in the ov
 - **Group:** [CAP-801](view_capabilities.md#cap-801-filters "Filters")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `ROIChanged`, `onROITextChanged`, `onClickROI`, `updateROIFromVideo`, `tagsSampleFilterROI`, `onTagsParametersChanged`
+  - `OverlayControl.js`: `ROIChanged`, `onROITextChanged`, `onClickROI`, `updateROIFromVideo`, `tagsSampleFilterROI`, `onTagsParametersChanged`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#ROI`, `#useROI`
 - **Links:** [BEH-808](#beh-808-interval-post-filter-by-roi-and-derived-flags "Interval post-filter by ROI and derived flags"), [BEH-825](#beh-825-tag-sample-filter-composition "Tag sample filter composition"), [BEH-842](#beh-842-roi-outline-and-shading-on-the-video-overlay "ROI outline and shading on the video overlay"), [DEBT-818](view_debt.md#debt-818-roi-filter-state-split-between-page-and-globals "ROI filter state split between page and globals"), [DEBT-824](view_debt.md#debt-824-unvalidated-filter-inputs "Unvalidated filter inputs"), [SEAM-805](view_seams.md#seam-805-tag-filter-panel-overlaycontrol-to-pipeline "Tag filter panel (OverlayControl) to pipeline"), [OQ-808](../../QUESTIONS.md#oq-808 "Should 'Reinit' reset the ROI?")
 
@@ -450,7 +450,7 @@ List `excludeRects = [{cx, cy, w, h}]` in video pixels; the defaults set in the 
 - **Group:** [CAP-801](view_capabilities.md#cap-801-filters "Filters")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `excludeRectsChanged`, `onClickExcludeRects`, `onClickExcludeRectDelete`, `tagsSampleFilterExcludeRects`
+  - `OverlayControl.js`: `excludeRectsChanged`, `onClickExcludeRects`, `onClickExcludeRectDelete`, `tagsSampleFilterExcludeRects`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#useExcludeRects`, `#excludeRectDeleteButton`
 - **Links:** [BEH-825](#beh-825-tag-sample-filter-composition "Tag sample filter composition"), [BEH-833](#beh-833-clean-obsolete-events "Clean obsolete events"), [BEH-840](#beh-840-exclude-region-from-the-selected-observation--deletes-the-observation "Exclude region from the selected observation (+) deletes the observation"), [BEH-841](#beh-841-exclude-region-json-dialog-is-accepted-without-validation "Exclude-region JSON dialog is accepted without validation"), [DEBT-818](view_debt.md#debt-818-roi-filter-state-split-between-page-and-globals "ROI filter state split between page and globals"), [SEAM-805](view_seams.md#seam-805-tag-filter-panel-overlaycontrol-to-pipeline "Tag filter panel (OverlayControl) to pipeline")
 
@@ -461,7 +461,7 @@ Button "+" (`onClickExcludeRectAdd`, title "Add current Obs to exclude rects"): 
 - **Group:** [CAP-801](view_capabilities.md#cap-801-filters "Filters")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `onClickExcludeRectAdd`, `excludeRectsChanged`
+  - `OverlayControl.js`: `onClickExcludeRectAdd`, `excludeRectsChanged`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `deleteSelected`, `deleteEvent`
 - **Links:** [BEH-839](#beh-839-exclude-regions-tag-filter "Exclude regions (tag filter)"), [BEH-833](#beh-833-clean-obsolete-events "Clean obsolete events"), [OQ-809](../../QUESTIONS.md#oq-809 "Exclude-region '+' deletes the selected observation")
 
@@ -472,7 +472,7 @@ The "..." button (`onClickExcludeRectParams`) opens the dialog `#dialog-form-exc
 - **Group:** [CAP-801](view_capabilities.md#cap-801-filters "Filters")
 - **Origin:** accident
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `initExcludeRectsDialog`, `onClickExcludeRectParams`, `excludeRectsChanged`
+  - `OverlayControl.js`: `initExcludeRectsDialog`, `onClickExcludeRectParams`, `excludeRectsChanged`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#dialog-form-excludeRects`, `#excludeRects-json`
 - **Links:** [BEH-839](#beh-839-exclude-regions-tag-filter "Exclude regions (tag filter)"), [DEBT-824](view_debt.md#debt-824-unvalidated-filter-inputs "Unvalidated filter inputs"), [OQ-815](../../QUESTIONS.md#oq-815 "Validation of the exclude-region JSON and ROI text")
 
@@ -483,7 +483,7 @@ The "..." button (`onClickExcludeRectParams`) opens the dialog `#dialog-form-exc
 - **Group:** [CAP-801](view_capabilities.md#cap-801-filters "Filters")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `plotROI`
+  - `OverlayControl.js`: `plotROI`
 - **Links:** [BEH-827](#beh-827-roi-filter "ROI filter"), [CAP-400](view_capabilities.md#cap-400-overlay-display-and-annotations "Overlay display and annotations"), [OQ-810](../../QUESTIONS.md#oq-810 "Owner of the ROI overlay drawing")
 
 ## BEH-828: Custom JavaScript tag sample filter
@@ -493,7 +493,7 @@ Text input `#tagsSampleFilter` holds a JavaScript function body (argument `tag`,
 - **Group:** [CAP-801](view_capabilities.md#cap-801-filters "Filters")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `refreshTagsParameters`, `tagsSampleFilterCustom`, `tagsIDFilter`
+  - `OverlayControl.js`: `refreshTagsParameters`, `tagsSampleFilterCustom`, `tagsIDFilter`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#tagsSampleFilter`, `#tagsIDFilter`
 - **Links:** [BEH-812](#beh-812-tag-detections-to-tag-intervals-updatetagintervals "Tag detections to tag intervals (updateTagIntervals)"), [BEH-825](#beh-825-tag-sample-filter-composition "Tag sample filter composition"), [BEH-844](#beh-844-tag-interval-filter-minimum-length-and-custom-script "Tag interval filter: minimum length and custom script"), [DEBT-819](view_debt.md#debt-819-user-javascript-filters-via-function-dead-tagsidfilter "User JavaScript filters via Function(), dead tagsIDFilter"), [OQ-804](../../QUESTIONS.md#oq-804 "Custom JavaScript filter boxes")
 
@@ -504,7 +504,7 @@ Text input `#tagsSampleFilter` holds a JavaScript function body (argument `tag`,
 - **Group:** [CAP-801](view_capabilities.md#cap-801-filters "Filters")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `refreshTagsParameters`, `onTagsParametersSelectChanged`, `tagsIntervalFilter`
+  - `OverlayControl.js`: `refreshTagsParameters`, `onTagsParametersSelectChanged`, `tagsIntervalFilter`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#tagsIntervalFilter`, `#tagsIntervalFilterMinLength`
 - **Links:** [BEH-812](#beh-812-tag-detections-to-tag-intervals-updatetagintervals "Tag detections to tag intervals (updateTagIntervals)"), [BEH-828](#beh-828-custom-javascript-tag-sample-filter "Custom JavaScript tag sample filter"), [DEBT-819](view_debt.md#debt-819-user-javascript-filters-via-function-dead-tagsidfilter "User JavaScript filters via Function(), dead tagsIDFilter"), [OQ-804](../../QUESTIONS.md#oq-804 "Custom JavaScript filter boxes")
 
@@ -516,7 +516,7 @@ With Show Events off, the row IDs of the axes come from `validIdsDomain` only (`
 - **Group:** [CAP-801](view_capabilities.md#cap-801-filters "Filters")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `onChronoParametersChanged`
+  - `OverlayControl.js`: `onChronoParametersChanged`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#showObsChrono`, `#showTagsChrono`
 - **Links:** [BEH-801](#beh-801-refresh-pipeline-order-and-what-each-stage-reads "Refresh pipeline order and what each stage reads"), [BEH-831](#beh-831-id-domain-of-the-chronogram-rows "ID domain of the chronogram rows"), [DEBT-801](view_debt.md#debt-801-stale-intervals-when-show-events-is-off "Stale intervals when 'Show Events' is off"), [OQ-811](../../QUESTIONS.md#oq-811 "Tag rows when 'Show Events' is off")
 
@@ -527,7 +527,7 @@ With Show Events off, the row IDs of the axes come from `validIdsDomain` only (`
 - **Group:** [CAP-801](view_capabilities.md#cap-801-filters "Filters")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `sortIds`, `validIdsChrono`, `validVisibleTagIdsDomain`
+  - `ChronoControl.js`: `sortIds`, `validIdsChrono`, `validVisibleTagIdsDomain`
 - **Links:** [BEH-845](#beh-845-restrict-id-from-the-focus-window-rfocus "Restrict ID from the focus window (R:Focus)"), [BEH-831](#beh-831-id-domain-of-the-chronogram-rows "ID domain of the chronogram rows"), [CAP-305](view_capabilities.md#cap-305-event-navigation "Event navigation"), [DEBT-820](view_debt.md#debt-820-domain-order-discards-sortids-sortids-mutates-input-set-passed "Domain order discards sortIds; sortIds mutates input; Set passed")
 
 ## BEH-831: ID domain of the chronogram rows
@@ -540,7 +540,7 @@ Then, because `chrono.config.idAxisMap` always exists, the domain is replaced by
 - **Group:** [CAP-801](view_capabilities.md#cap-801-filters "Filters")
 - **Origin:** accident
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `updateChronoYDomain`, `validIdsChrono`, `validIdsDomain`, `validTagIdsDomain`
+  - `ChronoControl.js`: `updateChronoYDomain`, `validIdsChrono`, `validIdsDomain`, `validTagIdsDomain`
 - **Links:** [BEH-830](#beh-830-id-ordering-sortids "ID ordering (sortIds)"), [BEH-824](#beh-824-id-axis-remap "ID axis remap"), [DEBT-820](view_debt.md#debt-820-domain-order-discards-sortids-sortids-mutates-input-set-passed "Domain order discards sortIds; sortIds mutates input; Set passed"), [CAP-302](view_capabilities.md#cap-302-id-axis-and-layout "ID axis and layout")
 
 ## BEH-833: Clean obsolete events
@@ -551,8 +551,8 @@ Button `#cleanObsoleteEventsButton` ("Clean obsolete Events", in the Tag filteri
 - **Group:** [CAP-803](view_capabilities.md#cap-803-annotation-clean-up "Annotation clean-up")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `cleanObsoleteEventsCB`, `cleanObsoleteEvents`
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `tagsSampleFilterExcludeRects`
+  - `ChronoControl.js`: `cleanObsoleteEventsCB`, `cleanObsoleteEvents`
+  - `OverlayControl.js`: `tagsSampleFilterExcludeRects`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#cleanObsoleteEventsButton`
 - **Links:** [BEH-802](#beh-802-tag-integration-augmenttrackwithtag "Tag integration (augmentTrackWithTag)"), [BEH-839](#beh-839-exclude-regions-tag-filter "Exclude regions (tag filter)"), [BEH-840](#beh-840-exclude-region-from-the-selected-observation--deletes-the-observation "Exclude region from the selected observation (+) deletes the observation"), [INV-001](view_invariants.md#inv-001-no-annotation-loss "No annotation loss"), [DEBT-821](view_debt.md#debt-821-cleanobsoleteevents-hard-coded-rules-destructive-no-undo "cleanObsoleteEvents hard-coded rules, destructive, no undo"), [OQ-805](../../QUESTIONS.md#oq-805 "Scope of obsolete-event clean-up"), [OQ-009](../../QUESTIONS.md#oq-009 "Clean-up semantics")
 
@@ -563,7 +563,7 @@ Button `#cleanObsoleteEventsButton` ("Clean obsolete Events", in the Tag filteri
 - **Group:** [CAP-804](view_capabilities.md#cap-804-tag-interpolation-and-motion-direction "Tag interpolation and motion direction")
 - **Origin:** debt
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `interpolateTags`
+  - `ChronoControl.js`: `interpolateTags`
 - **Links:** [BEH-813](#beh-813-hamming-and-dm-averaging-rule "Hamming and DM averaging rule"), [BEH-802](#beh-802-tag-integration-augmenttrackwithtag "Tag integration (augmentTrackWithTag)"), [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection"), [DEBT-822](view_debt.md#debt-822-interpolatetags-is-console-only-mutates-tags "interpolateTags is console-only, mutates Tags"), [OQ-806](../../QUESTIONS.md#oq-806 "interpolateTags, computeMotionDirection and the hamming 1000 sentinel")
 
 ## BEH-835: Motion direction (computeMotionDirection)
@@ -573,8 +573,8 @@ Button `#cleanObsoleteEventsButton` ("Clean obsolete Events", in the Tag filteri
 - **Group:** [CAP-804](view_capabilities.md#cap-804-tag-interpolation-and-motion-direction "Tag interpolation and motion direction")
 - **Origin:** debt
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `computeMotionDirection`
-  - [labelbee/static/labelbee/js/Model.js](../../../labelbee/static/labelbee/js/Model.js): `cacheTags`, `getTags`
+  - `ChronoControl.js`: `computeMotionDirection`
+  - [labelbee/static/labelbee/js/annotation/Model.js](../../../labelbee/static/labelbee/js/annotation/Model.js): `cacheTags`, `getTags`
 - **Links:** [BEH-812](#beh-812-tag-detections-to-tag-intervals-updatetagintervals "Tag detections to tag intervals (updateTagIntervals)"), [DEBT-823](view_debt.md#debt-823-computemotiondirection-discards-its-result-cachetags-wrong-key "computeMotionDirection discards its result; cacheTags wrong key"), [OQ-806](../../QUESTIONS.md#oq-806 "interpolateTags, computeMotionDirection and the hamming 1000 sentinel")
 
 ## BEH-837: Label predicate used by all filters
@@ -594,5 +594,5 @@ All filters on labels go through `hasLabel(obs, label)` / `containsLabel(labels,
 - **Group:** [CAP-801](view_capabilities.md#cap-801-filters "Filters")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `renderObsTable`, `refreshChronogram`
+  - `ChronoControl.js`: `renderObsTable`, `refreshChronogram`
 - **Links:** [BEH-803](#beh-803-flat-track-lists-updateflattracks "Flat track lists (updateFlatTracks)"), [BEH-819](#beh-819-hide-fawrongid-button "Hide FA/WrongID button"), [CAP-601](view_capabilities.md#cap-601-behavior-labels-and-notes "Behavior labels and notes")

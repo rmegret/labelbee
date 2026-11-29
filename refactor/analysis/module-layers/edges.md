@@ -7,7 +7,8 @@
 | Lay1 | `annotation/RefreshBridge.js` | `chrono/Chrono.js` |  | chrono |
 | Lay1 | `annotation/RefreshBridge.js` | `form/Form.js` |  | labelForm |
 | Lay1 | `annotation/RefreshBridge.js` | `SelectionControl.js` | activateSelection |  |
-| Lay2 | `overlay/Mouse.js` | `form/Form.js` | updateDeleteButton, updateForm |  |
+| Lay1 | `annotation/RefreshBridge.js` | `form/EventsNotes.js` | updateEventsNotes |  |
+| Lay2 | `overlay/Mouse.js` | `form/Form.js` | updateForm |  |
 | Lay2 | `overlay/Overlay.js` | `form/Form.js` | updateSelectionPanels |  |
 | Lay2 | `overlay/Overlay.js` | `form/VisitControl.js` | VisitWidget |  |
 | Lay2 | `overlay/TimelinePicker.js` | `form/Form.js` | updateSelectionPanels |  |
@@ -15,21 +16,15 @@
 | Lay3 | `video/VideoControl.js` | `overlay/Overlay.js` |  | overlay |
 | Lay3 | `video/VideoControl.js` | `chrono/ChronoRender.js` | updateChronoXDomainFromVideo |  |
 | Lay3 | `video/VideoControl.js` | `commands/LoadFromServer.js` | tagsFromServer |  |
-| Lay3 | `video/VideoList.js` | `chrono/ChronoRender.js` | drawChrono, updateChronoXDomainFromVideo |  |
-| Lay4 | `commands/LoadFromServer.js` | `dialogs/FromServerDialog.js` |  | fromServerDialog |
-| Lay4 | `core/Alerts.js` | `dialogs/FromServerDialog.js` |  | fromServerDialog |
+| Lay3 | `video/VideoList.js` | `chrono/ChronoRender.js` | updateChronoXDomainFromVideo |  |
 | Lay4 | `video/VideoControl.js` | `dialogs/FromServerDialog.js` |  | fromServerDialog |
-| Lay4 | `video/VideoList.js` | `dialogs/FromServerDialog.js` |  | fromServerDialog |
-| Lay4 | `video/VideoList.js` | `dialogs/FilePickerFromServerDialog.js` | FilePickerFromServerDialog |  |
 | Lay5 | `chrono/ChronoControlInteraction.js` | `overlay/Overlay.js` |  | overlay |
 | Lay5 | `chrono/ChronoControlInteraction.js` | `overlay/Mouse.js` | autoCentering |  |
 | Lay5 | `chrono/ChronoControlInteraction.js` | `SelectionControl.js` | deleteSelected |  |
 | Lay5 | `overlay/BeeRect.js` | `zoom/ZoomView.js` |  | zoomOverlay |
 | Lay5 | `SelectionControl.js` | `overlay/Overlay.js` |  | overlay |
-| Lay5 | `SelectionControl.js` | `overlay/BeeRect.js` | addRectFromObs |  |
-| Lay6 | `commands/Load.js` | `form/EventsNotes.js` | updateEventsNotes |  |
 | Lay6 | `video/VideoControl.js` | `annotation/SelectionModelBridge.js` | selection |  |
-| Lay6 | `video/VideoList.js` | `commands/SaveToFile.js` | getTimestampNow |  |
+| Lay6 | `video/VideoList.js` | `annotation/RefreshBridge.js` | refresh |  |
 | in-folder | `chrono/ChronoControlInteraction.js` | `chrono/Chrono.js` |  | chrono |
 | in-folder | `chrono/ChronoControlInteraction.js` | `chrono/ChronoControls.js` | setRestrictID |  |
 | in-folder | `chrono/ChronoControls.js` | `chrono/Chrono.js` |  | chrono |

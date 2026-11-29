@@ -287,7 +287,7 @@ On `/videodata` the table `#video_data_table` lists annotation records by DataTa
 - **Code:**
   - [labelbee/blueprints/labelbee/labelbee.py](../../../labelbee/blueprints/labelbee/labelbee.py): `labelbee_user_page`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `Jinja variables http_script_name`, `videoinfolink`
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `videoinfolink href rewrite`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `videoinfolink href rewrite`
   - [labelbee/static/labelbee/js/labelBee.js](../../../labelbee/static/labelbee/js/labelBee.js): `onhashchange`
 - **Links:** [BEH-103](#beh-103-reverse-proxy-header-handling "Reverse-proxy header handling"), [BEH-114](#beh-114-video-detail-page-videodata "Video detail page (`/videodata`)"), [BEH-115](#beh-115-annotation-file-table-on-the-video-page "Annotation file table on the video page"), [DEBT-114](view_debt.md#debt-114-annotator-route-ignores-its-parameters-and-has-dead-code "Annotator route ignores its parameters and has dead code"), [SEAM-102](view_seams.md#seam-102-server-pages-to-annotator-deep-links-and-page-parameters "Server pages to annotator (deep links and page parameters)")
 
@@ -416,7 +416,7 @@ Base URL `/api/v1`, JSON responses (flask_restful), session-cookie authenticatio
 - **Origin:** essential
 - **Code:**
   - [labelbee/blueprints/api/resources/auth.py](../../../labelbee/blueprints/api/resources/auth.py): `Login`
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `ajaxlogin`
+  - `AnnotationIO.js`: `ajaxlogin`
 - **Links:** [BEH-120](#beh-120-login-logout-and-password-change-flask-user-pages "Login, logout and password change (Flask-User pages)"), [BEH-131](#beh-131-api-logout "API logout"), [BEH-132](#beh-132-api-whoami "API whoami"), [DEBT-121](view_debt.md#debt-121-api-login-reports-success-for-inactive-users "API login reports SUCCESS for inactive users"), [SEAM-105](view_seams.md#seam-105-authentication-session-and-csrf "Authentication, session and CSRF")
 
 ## BEH-131: API logout
@@ -427,7 +427,7 @@ Base URL `/api/v1`, JSON responses (flask_restful), session-cookie authenticatio
 - **Origin:** essential
 - **Code:**
   - [labelbee/blueprints/api/resources/auth.py](../../../labelbee/blueprints/api/resources/auth.py): `Logout`, `Login`
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `ajaxlogout`
+  - `AnnotationIO.js`: `ajaxlogout`
 - **Links:** [BEH-130](#beh-130-api-login "API login"), [DEBT-106](view_debt.md#debt-106-inconsistent-envelopes-and-failures-returned-with-http-200 "Inconsistent envelopes and failures returned with HTTP 200")
 
 ## BEH-132: API whoami
@@ -438,7 +438,7 @@ Base URL `/api/v1`, JSON responses (flask_restful), session-cookie authenticatio
 - **Origin:** essential
 - **Code:**
   - [labelbee/blueprints/api/resources/auth.py](../../../labelbee/blueprints/api/resources/auth.py): `Whoami`
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `whoami`
+  - `AnnotationIO.js`: `whoami`
 - **Links:** [BEH-130](#beh-130-api-login "API login"), [SEAM-101](view_seams.md#seam-101-browser-to-rest-api-contract "Browser to REST API contract")
 
 ## BEH-133: API list videos
@@ -451,7 +451,7 @@ Base URL `/api/v1`, JSON responses (flask_restful), session-cookie authenticatio
   - [labelbee/blueprints/api/resources/video.py](../../../labelbee/blueprints/api/resources/video.py): `VideoListAPI`
   - [labelbee/database/video/api.py](../../../labelbee/database/video/api.py): `video_list`
   - [labelbee/database/video/schema.py](../../../labelbee/database/video/schema.py): `VideoSchema`
-  - [labelbee/static/labelbee/js/VideoList.js](../../../labelbee/static/labelbee/js/VideoList.js): `receiveVideoSelection`
+  - [labelbee/static/labelbee/js/video/VideoList.js](../../../labelbee/static/labelbee/js/video/VideoList.js): `receiveVideoSelection`
 - **Links:** [ENT-003](view_entities.md#ent-003-video "Video"), [BEH-113](#beh-113-videos-table-columns-and-interactions "Videos table columns and interactions"), [BEH-150](#beh-150-field-validation-rules-of-the-serializers "Field validation rules of the serializers"), [SEAM-101](view_seams.md#seam-101-browser-to-rest-api-contract "Browser to REST API contract")
 
 ## BEH-134: API upload video
@@ -473,7 +473,7 @@ Base URL `/api/v1`, JSON responses (flask_restful), session-cookie authenticatio
 - **Origin:** essential
 - **Code:**
   - [labelbee/blueprints/api/resources/video.py](../../../labelbee/blueprints/api/resources/video.py): `VideoAPI`
-  - [labelbee/static/labelbee/js/VideoList.js](../../../labelbee/static/labelbee/js/VideoList.js): `videoSelected`
+  - [labelbee/static/labelbee/js/video/VideoList.js](../../../labelbee/static/labelbee/js/video/VideoList.js): `videoSelected`
 - **Links:** [ENT-003](view_entities.md#ent-003-video "Video"), [BEH-150](#beh-150-field-validation-rules-of-the-serializers "Field validation rules of the serializers"), [SEAM-101](view_seams.md#seam-101-browser-to-rest-api-contract "Browser to REST API contract")
 
 ## BEH-136: API edit video
@@ -562,7 +562,7 @@ Base URL `/api/v1`, JSON responses (flask_restful), session-cookie authenticatio
 - **Code:**
   - [labelbee/blueprints/api/resources/annotations.py](../../../labelbee/blueprints/api/resources/annotations.py): `AnnotationsAPI`
   - [labelbee/database/annotation/api.py](../../../labelbee/database/annotation/api.py): `video_data_list`
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `FromServerDialog`
+  - `AnnotationIO.js`: `FromServerDialog`
 - **Links:** [ENT-004](view_entities.md#ent-004-annotation-file--record "Annotation file / record"), [BEH-115](#beh-115-annotation-file-table-on-the-video-page "Annotation file table on the video page"), [BEH-150](#beh-150-field-validation-rules-of-the-serializers "Field validation rules of the serializers"), [DEBT-104](view_debt.md#debt-104-allusers-flag-is-a-string-own-records-filter-breaks "`allusers` flag is a string, 'own records' filter breaks"), [OQ-103](../../QUESTIONS.md#oq-103 "Intended meaning of 'Show files from all users'")
 
 ## BEH-144: API save annotation snapshot (server save)
@@ -575,7 +575,7 @@ Base URL `/api/v1`, JSON responses (flask_restful), session-cookie authenticatio
   - [labelbee/blueprints/api/resources/annotations.py](../../../labelbee/blueprints/api/resources/annotations.py): `AnnotationsAPI`
   - [labelbee/database/annotation/api.py](../../../labelbee/database/annotation/api.py): `add_video_data`
   - [labelbee/database/annotation/schema.py](../../../labelbee/database/annotation/schema.py): `VideoDataSchema`
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `eventsToServer`
+  - `AnnotationIO.js`: `eventsToServer`
 - **Links:** [ENT-004](view_entities.md#ent-004-annotation-file--record "Annotation file / record"), [DEC-002](view_decisions.md#dec-002-single-writer-snapshot-model-no-concurrent-editing "Single-writer snapshot model, no concurrent editing"), [INV-001](view_invariants.md#inv-001-no-annotation-loss "No annotation loss"), [DEBT-101](view_debt.md#debt-101-annotation-lineage-created_from_id-is-never-stored "Annotation lineage `created_from_id` is never stored"), [DEBT-102](view_debt.md#debt-102-saving-a-snapshot-not-based-on-a-loaded-record-probably-fails "Saving a snapshot not based on a loaded record probably fails"), [DEBT-103](view_debt.md#debt-103-created_by_id-trusted-from-the-client "`created_by_id` trusted from the client"), [DEBT-124](view_debt.md#debt-124-posted-timestamp-of-an-annotation-record-is-loaded-as-a-datetime "Posted `timestamp` of an annotation record is loaded as a datetime"), [OQ-101](../../QUESTIONS.md#oq-101 "Is `created_from_id` supposed to be stored, and does the first save work?"), [OQ-107](../../QUESTIONS.md#oq-107 "Size limits and tag-record storage of annotation records"), [OQ-110](../../QUESTIONS.md#oq-110 "What should a client-supplied `timestamp` do when saving an annotation record?")
 
 ## BEH-145: API load one annotation record (server load, step 2)
@@ -586,7 +586,7 @@ Base URL `/api/v1`, JSON responses (flask_restful), session-cookie authenticatio
 - **Origin:** essential
 - **Code:**
   - [labelbee/blueprints/api/resources/annotations.py](../../../labelbee/blueprints/api/resources/annotations.py): `AnnotationAPI`
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `loadEventsFromServerByID`, `tagsFromServer`
+  - `AnnotationIO.js`: `loadEventsFromServerByID`, `tagsFromServer`
 - **Links:** [ENT-004](view_entities.md#ent-004-annotation-file--record "Annotation file / record"), [BEH-119](#beh-119-annotator-page-route-and-deep-links "Annotator page route and deep links"), [DEBT-118](view_debt.md#debt-118-tag-file-load-uses-a-nonexistent-route "Tag-file load uses a nonexistent route")
 
 ## BEH-146: API update annotation record metadata
@@ -663,7 +663,7 @@ Summary of the browser-side contract of [CAP-703](view_capabilities.md#cap-703-s
 - **Group:** [CAP-703](view_capabilities.md#cap-703-server-load-and-save "Server load and save")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `eventsToServer`, `FromServerDialog`, `loadEventsFromServerByID`, `whoami`
+  - `AnnotationIO.js`: `eventsToServer`, `FromServerDialog`, `loadEventsFromServerByID`, `whoami`
 - **Links:** [DEC-002](view_decisions.md#dec-002-single-writer-snapshot-model-no-concurrent-editing "Single-writer snapshot model, no concurrent editing"), [INV-001](view_invariants.md#inv-001-no-annotation-loss "No annotation loss"), [BEH-143](#beh-143-api-list-annotation-records-server-load-step-1 "API list annotation records (server load, step 1)"), [BEH-144](#beh-144-api-save-annotation-snapshot-server-save "API save annotation snapshot (server save)"), [BEH-145](#beh-145-api-load-one-annotation-record-server-load-step-2 "API load one annotation record (server load, step 2)"), [SEAM-101](view_seams.md#seam-101-browser-to-rest-api-contract "Browser to REST API contract")
 
 ## BEH-153: Extensions, CSRF mode and blueprint registration

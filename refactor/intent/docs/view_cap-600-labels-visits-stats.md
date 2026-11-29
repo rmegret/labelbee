@@ -102,7 +102,7 @@ toggle is driven by the inline `onclick` of the buttons (the `change` binding ma
 - **Origin:** essential
 - **Code:**
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `onLabelToggled`, `labelToggle`, `updateButtonsForLabel`, `updateObsLabel`
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `updateRectObsActivity`
+  - `OverlayControl.js`: `updateRectObsActivity`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#labeltoggle-panel`, `#beeidpanel`
 - **Links:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes"), [DEC-003](view_decisions.md#dec-003-labels-are-generic "Labels are generic"), [BEH-604](#beh-604-label-string-normalization-and-matching "Label string normalization and matching"), [BEH-610](#beh-610-bool_acts-is-re-derived-from-labels-on-every-form-to-observation-update "`bool_acts` is re-derived from labels on every form-to-observation update"), [BEH-611](#beh-611-automatic_sub-commits-only-already-stored-rectangles "`automatic_sub` commits only already-stored rectangles"), [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)")
 
@@ -125,7 +125,7 @@ for the first click after creation is "on".
 - **Origin:** intentional
 - **Code:**
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `labelToggle`
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `newRectForCurrentTag`, `newRectForTag`, `getCurrentTag`
+  - `OverlayControl.js`: `newRectForCurrentTag`, `newRectForTag`, `getCurrentTag`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#newRectForCurrentTag`
 - **Links:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes"), [BEH-612](#beh-612-submit_bee-stores-the-active-rectangles-observation "`submit_bee` stores the active rectangle's observation"), [BEH-635](#beh-635-annotate-button-and-delete-button-states-follow-the-selection "Annotate button and Delete button states follow the selection"), [BEH-608](#beh-608-label-keyboard-shortcuts-come-only-from-accesskey-entries "Label keyboard shortcuts come only from `accesskey` entries")
 
@@ -165,7 +165,7 @@ this box.
 - **Origin:** essential
 - **Code:**
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `onLabelsChanged`, `updateForm`, `getLabels`
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `setLabels`
+  - `OverlayControl.js`: `setLabels`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#labels`
 - **Links:** [DEC-003](view_decisions.md#dec-003-labels-are-generic "Labels are generic"), [BEH-604](#beh-604-label-string-normalization-and-matching "Label string normalization and matching"), [BEH-610](#beh-610-bool_acts-is-re-derived-from-labels-on-every-form-to-observation-update "`bool_acts` is re-derived from labels on every form-to-observation update"), [BEH-611](#beh-611-automatic_sub-commits-only-already-stored-rectangles "`automatic_sub` commits only already-stored rectangles")
 
@@ -185,7 +185,7 @@ through `updateObsActivityFromForm`.
 - **Origin:** accident
 - **Code:**
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `onActivityChanged`, `updateForm`, `initSelectionControl`
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `updateObsActivityFromForm`, `addRect`
+  - `OverlayControl.js`: `updateObsActivityFromForm`, `addRect`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#notes`
 - **Links:** [BEH-610](#beh-610-bool_acts-is-re-derived-from-labels-on-every-form-to-observation-update "`bool_acts` is re-derived from labels on every form-to-observation update"), [BEH-611](#beh-611-automatic_sub-commits-only-already-stored-rectangles "`automatic_sub` commits only already-stored rectangles"), [OQ-602](../../QUESTIONS.md#oq-602 "Should notes be saved on blur, not only on Enter?")
 
@@ -263,8 +263,8 @@ CSV export). `copyObs` copies the four flags (or `[false x4]` when absent). This
 - **Group:** [CAP-601](view_capabilities.md#cap-601-behavior-labels-and-notes "Behavior labels and notes")
 - **Origin:** debt
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `updateObsActivityFromForm`, `setLabels`
-  - [labelbee/static/labelbee/js/Model.js](../../../labelbee/static/labelbee/js/Model.js): `copyObs`, `Observation`
+  - `OverlayControl.js`: `updateObsActivityFromForm`, `setLabels`
+  - [labelbee/static/labelbee/js/annotation/Model.js](../../../labelbee/static/labelbee/js/annotation/Model.js): `copyObs`, `Observation`
 - **Links:** [DEC-003](view_decisions.md#dec-003-labels-are-generic "Labels are generic"), [DEBT-603](view_debt.md#debt-603-bool_acts-shim-and-its-dead-helpers "`bool_acts` shim and its dead helpers"), [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [OQ-601](../../QUESTIONS.md#oq-601 "Which labels are predefined, and are the single-letter aliases intended?")
 
 ## BEH-611: `automatic_sub` commits only already-stored rectangles
@@ -280,7 +280,7 @@ active object (no null check).
 - **Origin:** intentional
 - **Code:**
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `automatic_sub`
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `onObjectDeselected`
+  - `OverlayControl.js`: `onObjectDeselected`
 - **Links:** [BEH-612](#beh-612-submit_bee-stores-the-active-rectangles-observation "`submit_bee` stores the active rectangle's observation"), [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes")
 
 ## BEH-612: `submit_bee` stores the active rectangle's observation
@@ -301,7 +301,7 @@ observation but is absent from the rectangle's clone (see [BEH-637](#beh-637-del
 - **Origin:** essential
 - **Code:**
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `submit_bee`
-  - [labelbee/static/labelbee/js/Model.js](../../../labelbee/static/labelbee/js/Model.js): `storeObs`, `getObsHandle`, `copyObs`
+  - [labelbee/static/labelbee/js/annotation/Model.js](../../../labelbee/static/labelbee/js/annotation/Model.js): `storeObs`, `getObsHandle`, `copyObs`
 - **Links:** [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [INV-001](view_invariants.md#inv-001-no-annotation-loss "No annotation loss"), [BEH-611](#beh-611-automatic_sub-commits-only-already-stored-rectangles "`automatic_sub` commits only already-stored rectangles"), [DEBT-604](view_debt.md#debt-604-submit_bee-return-values-and-ignored-argument "`submit_bee` return values and ignored argument")
 
 ## BEH-613: A pollination visit is an observation with a `visit` field
@@ -319,8 +319,8 @@ written by Pick Flower, exists ([BEH-625](#beh-625-legacy-pick-flower-in-pick-fr
 - **Group:** [CAP-602](view_capabilities.md#cap-602-pollination-visits "Pollination visits")
 - **Origin:** debt
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `VisitWidget`
-  - [labelbee/static/labelbee/js/Model.js](../../../labelbee/static/labelbee/js/Model.js): `copyObs`
+  - `OverlayControl.js`: `VisitWidget`
+  - [labelbee/static/labelbee/js/annotation/Model.js](../../../labelbee/static/labelbee/js/annotation/Model.js): `copyObs`
 - **Links:** [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [DEBT-605](view_debt.md#debt-605-visits-as-events-with-ad-hoc-subfields-two-incompatible-forms "Visits as events with ad-hoc subfields, two incompatible forms"), [CAP-303](view_capabilities.md#cap-303-event-display "Event display"), [OQ-603](../../QUESTIONS.md#oq-603 "Are pollination visits (V-P-F, ID prefixes P/F) and the legacy Pick Flower in use?")
 
 ## BEH-614: Visit panel layout, content and lifetime
@@ -343,7 +343,7 @@ enabled: [BEH-650](#beh-650-visit-panel-enabling-rules-and-pick-highlight "Visit
 - **Group:** [CAP-602](view_capabilities.md#cap-602-pollination-visits "Pollination visits")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `VisitWidget`, `VisitWidget.prototype.create`, `VisitWidget.prototype.update`, `VisitWidget.prototype.close`
+  - `OverlayControl.js`: `VisitWidget`, `VisitWidget.prototype.create`, `VisitWidget.prototype.update`, `VisitWidget.prototype.close`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#visitblock`, `#visitblockdiv`
 - **Links:** [BEH-613](#beh-613-a-pollination-visit-is-an-observation-with-a-visit-field "A pollination visit is an observation with a `visit` field"), [BEH-615](#beh-615-picking-pollinator-or-flower-on-the-overlay "Picking pollinator or flower on the overlay"), [BEH-616](#beh-616-create-visit "Create visit"), [BEH-650](#beh-650-visit-panel-enabling-rules-and-pick-highlight "Visit panel enabling rules and pick highlight"), [DEBT-606](view_debt.md#debt-606-visitwidget-code-defects "VisitWidget code defects")
 
@@ -365,7 +365,7 @@ current ID) is not established by the code read ([OQ-613](../../QUESTIONS.md#oq-
 - **Group:** [CAP-602](view_capabilities.md#cap-602-pollination-visits "Pollination visits")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `VisitWidget.prototype.pickMode`, `VisitWidget.prototype.setPollinator`, `VisitWidget.prototype.setFlower`, `OverlayControl.prototype.setInteractionMode`, `onMouseDown`
+  - `OverlayControl.js`: `VisitWidget.prototype.pickMode`, `VisitWidget.prototype.setPollinator`, `VisitWidget.prototype.setFlower`, `OverlayControl.prototype.setInteractionMode`, `onMouseDown`
 - **Links:** [BEH-614](#beh-614-visit-panel-layout-content-and-lifetime "Visit panel layout, content and lifetime"), [CAP-202](view_capabilities.md#cap-202-play-and-seek "Play and seek"), [DEBT-606](view_debt.md#debt-606-visitwidget-code-defects "VisitWidget code defects")
 
 ## BEH-616: Create visit
@@ -386,8 +386,8 @@ other frames than the current one. `newVisit` only logs and returns when pollina
 - **Group:** [CAP-602](view_capabilities.md#cap-602-pollination-visits "Pollination visits")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `VisitWidget.prototype.newVisit`, `default_width`, `default_height`
-  - [labelbee/static/labelbee/js/Model.js](../../../labelbee/static/labelbee/js/Model.js): `storeObs`, `copyObs`
+  - `OverlayControl.js`: `VisitWidget.prototype.newVisit`, `default_width`, `default_height`
+  - [labelbee/static/labelbee/js/annotation/Model.js](../../../labelbee/static/labelbee/js/annotation/Model.js): `storeObs`, `copyObs`
 - **Links:** [BEH-613](#beh-613-a-pollination-visit-is-an-observation-with-a-visit-field "A pollination visit is an observation with a `visit` field"), [BEH-638](#beh-638-what-is-undoable "What is undoable"), [DEBT-607](view_debt.md#debt-607-copyobs-omits-span-so-new-visits-and-undeleted-events-lose-it "`copyObs` omits `span`, so new visits and undeleted events lose it")
 
 ## BEH-617: Delete visit
@@ -401,7 +401,7 @@ deletes that observation.
 - **Group:** [CAP-602](view_capabilities.md#cap-602-pollination-visits "Pollination visits")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `VisitWidget.prototype.deleteVisit`
+  - `OverlayControl.js`: `VisitWidget.prototype.deleteVisit`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `deleteEvent`
 - **Links:** [BEH-636](#beh-636-deleting-the-selected-observation "Deleting the selected observation"), [BEH-639](#beh-639-undo-button-restores-the-last-deleted-observation "Undo button restores the last deleted observation"), [BEH-644](#beh-644-opening-pick-flower-makes-the-observation-count-as-a-visit "Opening Pick Flower makes the observation count as a visit")
 
@@ -415,7 +415,7 @@ and do nothing without a visit or without a span.
 - **Group:** [CAP-602](view_capabilities.md#cap-602-pollination-visits "Pollination visits")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `VisitWidget.prototype.gotoObs`, `VisitWidget.prototype.gotoSpanFrame`
+  - `OverlayControl.js`: `VisitWidget.prototype.gotoObs`, `VisitWidget.prototype.gotoSpanFrame`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `selectBeeByIDandFrame`
 - **Links:** [BEH-633](#beh-633-select-by-id-and-frame "Select by ID and frame"), [BEH-614](#beh-614-visit-panel-layout-content-and-lifetime "Visit panel layout, content and lifetime")
 
@@ -430,7 +430,7 @@ and chronogram are refreshed. Not undoable. No-op without a visit.
 - **Group:** [CAP-602](view_capabilities.md#cap-602-pollination-visits "Pollination visits")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `VisitWidget.prototype.setSpanFrame`
+  - `OverlayControl.js`: `VisitWidget.prototype.setSpanFrame`
 - **Links:** [BEH-613](#beh-613-a-pollination-visit-is-an-observation-with-a-visit-field "A pollination visit is an observation with a `visit` field"), [BEH-638](#beh-638-what-is-undoable "What is undoable"), [CAP-303](view_capabilities.md#cap-303-event-display "Event display")
 
 ## BEH-620: Selecting a visit rectangle loads it into the visit panel
@@ -445,7 +445,7 @@ Visits subpanel is not opened automatically.
 - **Group:** [CAP-602](view_capabilities.md#cap-602-pollination-visits "Pollination visits")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `onObjectSelected`, `VisitWidget.prototype.selectVisit`
+  - `OverlayControl.js`: `onObjectSelected`, `VisitWidget.prototype.selectVisit`
 - **Links:** [BEH-614](#beh-614-visit-panel-layout-content-and-lifetime "Visit panel layout, content and lifetime"), [BEH-631](#beh-631-selecting-and-deselecting-a-rectangle "Selecting and deselecting a rectangle"), [BEH-644](#beh-644-opening-pick-flower-makes-the-observation-count-as-a-visit "Opening Pick Flower makes the observation count as a visit"), [DEBT-606](view_debt.md#debt-606-visitwidget-code-defects "VisitWidget code defects")
 
 ## BEH-621: Timeline widget (unfinished)
@@ -461,7 +461,7 @@ working timeline is the pick-frame one ([BEH-646](#beh-646-pick-frame-timeline "
 - **Group:** [CAP-602](view_capabilities.md#cap-602-pollination-visits "Pollination visits")
 - **Origin:** debt
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `TimelineWidget`, `TimelineWidget.prototype.create`, `TimelineWidget.prototype.update`, `TimelineWidget.prototype.redraw`, `TimelineWidget.prototype.onClick`
+  - `OverlayControl.js`: `TimelineWidget`, `TimelineWidget.prototype.create`, `TimelineWidget.prototype.update`, `TimelineWidget.prototype.redraw`, `TimelineWidget.prototype.onClick`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#timeline`, `#timelineblockdiv`, `#showTimeline`
 - **Links:** [DEBT-608](view_debt.md#debt-608-timelinewidget-is-unfinished-and-broken "TimelineWidget is unfinished and broken"), [BEH-646](#beh-646-pick-frame-timeline "Pick-frame timeline")
 
@@ -485,7 +485,7 @@ as it was ([BEH-645](#beh-645-pick-frame-panel-set-startend-goto-close "Pick-fra
 - **Origin:** intentional
 - **Code:**
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `modifyCurrentObsSpan`
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `OverlayControl.prototype.setInteractionMode`, `OverlayControl.prototype.refreshInteraction`, `OverlayControl.prototype.hardRefresh`
+  - `OverlayControl.js`: `OverlayControl.prototype.setInteractionMode`, `OverlayControl.prototype.refreshInteraction`, `OverlayControl.prototype.hardRefresh`
 - **Links:** [BEH-623](#beh-623-span-buttons-of-the-selected-tab "Span buttons of the 'Selected' tab"), [BEH-645](#beh-645-pick-frame-panel-set-startend-goto-close "Pick-frame panel: Set Start/End, Goto, CLOSE"), [BEH-646](#beh-646-pick-frame-timeline "Pick-frame timeline"), [CAP-303](view_capabilities.md#cap-303-event-display "Event display"), [CAP-202](view_capabilities.md#cap-202-play-and-seek "Play and seek"), [DEBT-609](view_debt.md#debt-609-pick-frame-panel-built-inside-overlaycontrolhardrefresh "Pick-frame panel built inside `OverlayControl.hardRefresh`"), [SEAM-604](view_seams.md#seam-604-interaction-modes-of-the-overlay-main-pick-frame-edit-visit "Interaction modes of the overlay (main, pick-frame, edit-visit)")
 
 ## BEH-623: Span buttons of the "Selected" tab
@@ -507,7 +507,7 @@ hard-coded.
 - **Origin:** intentional
 - **Code:**
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `modifyCurrentObsSpan`
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `updateTagsLabels`
+  - `ChronoControl.js`: `updateTagsLabels`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#selectedTab`
 - **Links:** [BEH-622](#beh-622-pick-frame-mode-set-span-on-the-selected-observation "Pick-frame mode (Set Span) on the selected observation"), [CAP-303](view_capabilities.md#cap-303-event-display "Event display"), [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)")
 
@@ -527,7 +527,7 @@ replaces the timeline.
 - **Group:** [CAP-602](view_capabilities.md#cap-602-pollination-visits "Pollination visits")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `OverlayControl.prototype.drawTimelineCurrentObject`, `OverlayControl.prototype.getFrameCropCurrentObject`
+  - `OverlayControl.js`: `OverlayControl.prototype.drawTimelineCurrentObject`, `OverlayControl.prototype.getFrameCropCurrentObject`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#selectedTab`, `#alerttext`
 - **Links:** [BEH-646](#beh-646-pick-frame-timeline "Pick-frame timeline")
 
@@ -553,7 +553,7 @@ one only if that code has run.
 - **Group:** [CAP-602](view_capabilities.md#cap-602-pollination-visits "Pollination visits")
 - **Origin:** debt
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `OverlayControl.prototype.pickFlowerButtonCallback`, `OverlayControl.prototype.drawImagePickFlowerMode`
+  - `OverlayControl.js`: `OverlayControl.prototype.pickFlowerButtonCallback`, `OverlayControl.prototype.drawImagePickFlowerMode`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#pickflowerdiv`, `#showPickFlower`
 - **Links:** [DEBT-605](view_debt.md#debt-605-visits-as-events-with-ad-hoc-subfields-two-incompatible-forms "Visits as events with ad-hoc subfields, two incompatible forms"), [DEBT-618](view_debt.md#debt-618-legacy-pick-flower-has-side-effects-and-failure-paths "Legacy Pick Flower has side effects and failure paths"), [BEH-613](#beh-613-a-pollination-visit-is-an-observation-with-a-visit-field "A pollination visit is an observation with a `visit` field"), [BEH-644](#beh-644-opening-pick-flower-makes-the-observation-count-as-a-visit "Opening Pick Flower makes the observation count as a visit"), [BEH-645](#beh-645-pick-frame-panel-set-startend-goto-close "Pick-frame panel: Set Start/End, Goto, CLOSE"), [OQ-603](../../QUESTIONS.md#oq-603 "Are pollination visits (V-P-F, ID prefixes P/F) and the legacy Pick Flower in use?")
 
@@ -611,7 +611,7 @@ string (cells are inserted with `.html()`, not escaped). There is no pagination:
 - **Group:** [CAP-603](view_capabilities.md#cap-603-summaries-and-statistics "Summaries and statistics")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `renderObsTable`, `updateObsTable`, `updateFlatTracks`, `refreshChronogram`
+  - `ChronoControl.js`: `renderObsTable`, `updateObsTable`, `updateFlatTracks`, `refreshChronogram`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#labelingTab`, `#obsTable`
 - **Links:** [CAP-303](view_capabilities.md#cap-303-event-display "Event display"), [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [DEBT-611](view_debt.md#debt-611-observation-table-rebuilt-on-every-refresh-gated-by-an-accordion-css-class "Observation table rebuilt on every refresh, gated by an accordion CSS class"), [OQ-604](../../QUESTIONS.md#oq-604 "Is the observation-table tooltip and flash on selection wanted?")
 
@@ -628,8 +628,8 @@ highlighted after the click (no selected class or flash in the code).
 - **Group:** [CAP-603](view_capabilities.md#cap-603-summaries-and-statistics "Summaries and statistics")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `renderObsTable`
-  - [labelbee/static/labelbee/js/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/ChronoControlInteraction.js): `gotoEvent`
+  - `ChronoControl.js`: `renderObsTable`
+  - [labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js): `gotoEvent`
 - **Links:** [BEH-630](#beh-630-two-notions-of-selection-current-id-and-active-rectangle "Two notions of selection: current ID and active rectangle"), [BEH-633](#beh-633-select-by-id-and-frame "Select by ID and frame"), [CAP-305](view_capabilities.md#cap-305-event-navigation "Event navigation"), [OQ-604](../../QUESTIONS.md#oq-604 "Is the observation-table tooltip and flash on selection wanted?")
 
 ## BEH-630: Two notions of selection: current ID and active rectangle
@@ -650,8 +650,8 @@ and is not part of the undo stack. `tagSelection` is written and never read ([DE
 - **Origin:** essential
 - **Code:**
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `defaultSelectedBee`, `getSelectedID`, `getSelectedRect`, `getCurrentID`, `getCurrentTag`, `tagSelection`
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `updateChronoSelection`
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `OverlayControl.prototype.hardRefresh`, `OverlayControl.prototype.getActiveObject`
+  - `ChronoControl.js`: `updateChronoSelection`
+  - `OverlayControl.js`: `OverlayControl.prototype.hardRefresh`, `OverlayControl.prototype.getActiveObject`
 - **Links:** [INV-002](view_invariants.md#inv-002-interactive-responsiveness "Interactive responsiveness"), [DEBT-612](view_debt.md#debt-612-selection-state-split-across-globals-and-the-fabric-canvas "Selection state split across globals and the Fabric canvas"), [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)")
 
 ## BEH-631: Selecting and deselecting a rectangle
@@ -674,7 +674,7 @@ Delete button. `onObjectDeselected` removes the temporary (`new`, not stored) re
 - **Origin:** essential
 - **Code:**
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `selectBee`, `deselectBee`, `initSelectionControl`, `updateSelectID`, `selectionControl`
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `onObjectSelected`, `onObjectDeselected`
+  - `OverlayControl.js`: `onObjectSelected`, `onObjectDeselected`
 - **Links:** [BEH-630](#beh-630-two-notions-of-selection-current-id-and-active-rectangle "Two notions of selection: current ID and active rectangle"), [BEH-632](#beh-632-select-by-typing-an-id "Select by typing an ID"), [BEH-635](#beh-635-annotate-button-and-delete-button-states-follow-the-selection "Annotate button and Delete button states follow the selection"), [SEAM-601](view_seams.md#seam-601-selection-events-and-current-id-access "Selection events and current-ID access")
 
 ## BEH-632: Select by typing an ID
@@ -692,7 +692,7 @@ buttons and `gotoEvent` use the same function.
 - **Origin:** essential
 - **Code:**
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `selectBeeByID`, `onSelectIDChanged`
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `findRect`
+  - `OverlayControl.js`: `findRect`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#selectID`
 - **Links:** [BEH-631](#beh-631-selecting-and-deselecting-a-rectangle "Selecting and deselecting a rectangle"), [CAP-305](view_capabilities.md#cap-305-event-navigation "Event navigation"), [CAP-202](view_capabilities.md#cap-202-play-and-seek "Play and seek")
 
@@ -709,7 +709,7 @@ observation table (it also pauses the video and may auto-center).
 - **Origin:** essential
 - **Code:**
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `selectBeeByIDandFrame`
-  - [labelbee/static/labelbee/js/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/ChronoControlInteraction.js): `gotoEvent`
+  - [labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js): `gotoEvent`
 - **Links:** [BEH-618](#beh-618-goto-buttons-of-the-visit-panel "Goto buttons of the visit panel"), [BEH-629](#beh-629-clicking-a-row-of-the-observation-table-selects-the-observation "Clicking a row of the observation table selects the observation"), [CAP-305](view_capabilities.md#cap-305-event-navigation "Event navigation")
 
 ## BEH-634: IDs seen in the focus window
@@ -723,8 +723,8 @@ only caller is the alternate-tags display of ZoomView ([CAP-402](view_capabiliti
 - **Origin:** intentional
 - **Code:**
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `getIdsInFocus`
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `getWindow`
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `flagShowAlternateFocus`
+  - `ChronoControl.js`: `getWindow`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `flagShowAlternateFocus`
 - **Links:** [CAP-402](view_capabilities.md#cap-402-tag-display-on-the-frame "Tag display on the frame"), [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection")
 
 ## BEH-635: Annotate button and Delete button states follow the selection
@@ -760,7 +760,7 @@ confirmation is asked ([OQ-607](../../QUESTIONS.md#oq-607 "Is the unconditional 
 - **Code:**
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `deleteSelected`
   - [labelbee/static/labelbee/js/labelBee.js](../../../labelbee/static/labelbee/js/labelBee.js): `onKeyDown`
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `onClickExcludeRectAdd`
+  - `OverlayControl.js`: `onClickExcludeRectAdd`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#deleteButton`
 - **Links:** [DEC-005](view_decisions.md#dec-005-keyboard-shortcuts-belong-in-one-place "Keyboard shortcuts belong in one place"), [BEH-637](#beh-637-deleteevent-removes-from-tracks-and-records-an-undo-entry "`deleteEvent` removes from `Tracks` and records an undo entry"), [BEH-638](#beh-638-what-is-undoable "What is undoable"), [BEH-649](#beh-649-the-current-id-survives-deleting-its-observation "The current ID survives deleting its observation"), [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes")
 
@@ -779,7 +779,7 @@ such clones too.
 - **Origin:** essential
 - **Code:**
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `deleteEvent`
-  - [labelbee/static/labelbee/js/Model.js](../../../labelbee/static/labelbee/js/Model.js): `cloneObs`, `copyObs`, `obsDoesExist`
+  - [labelbee/static/labelbee/js/annotation/Model.js](../../../labelbee/static/labelbee/js/annotation/Model.js): `cloneObs`, `copyObs`, `obsDoesExist`
 - **Links:** [BEH-638](#beh-638-what-is-undoable "What is undoable"), [BEH-639](#beh-639-undo-button-restores-the-last-deleted-observation "Undo button restores the last deleted observation"), [INV-001](view_invariants.md#inv-001-no-annotation-loss "No annotation loss"), [DEBT-613](view_debt.md#debt-613-undelete-loses-span-may-overwrite-a-new-observation "Undelete loses `span`; may overwrite a new observation")
 
 ## BEH-638: What is undoable
@@ -815,7 +815,7 @@ an empty stack: console error, nothing else. The restored observation has no `sp
 - **Origin:** essential
 - **Code:**
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `undoAction`, `undoPop`
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `addRectFromObs`
+  - `OverlayControl.js`: `addRectFromObs`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#undoButton`
 - **Links:** [BEH-637](#beh-637-deleteevent-removes-from-tracks-and-records-an-undo-entry "`deleteEvent` removes from `Tracks` and records an undo entry"), [BEH-638](#beh-638-what-is-undoable "What is undoable"), [DEBT-613](view_debt.md#debt-613-undelete-loses-span-may-overwrite-a-new-observation "Undelete loses `span`; may overwrite a new observation")
 
@@ -870,7 +870,7 @@ rectangle active when the form was opened. The change is not undoable.
 - **Origin:** intentional
 - **Code:**
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `swapID_callback`
-  - [labelbee/static/labelbee/js/Model.js](../../../labelbee/static/labelbee/js/Model.js): `getFramesWithID`, `getFramesWithSwapID`
+  - [labelbee/static/labelbee/js/annotation/Model.js](../../../labelbee/static/labelbee/js/annotation/Model.js): `getFramesWithID`, `getFramesWithSwapID`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#swapID`, `#alerttext`
 - **Links:** [CAP-502](view_capabilities.md#cap-502-tag-id-assignment-and-fix "Tag ID assignment and fix"), [BEH-638](#beh-638-what-is-undoable "What is undoable"), [BEH-648](#beh-648-swapid-semantics-and-absence-of-validation "SwapID semantics and absence of validation"), [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes")
 
@@ -902,8 +902,8 @@ the visit panel's Delete for a plain bee. Whether this is intended: [OQ-612](../
 - **Group:** [CAP-602](view_capabilities.md#cap-602-pollination-visits "Pollination visits")
 - **Origin:** debt
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `OverlayControl.prototype.drawImagePickFlowerMode`, `onObjectSelected`, `VisitWidget.prototype.selectVisit`, `VisitWidget.prototype.deleteVisit`
-  - [labelbee/static/labelbee/js/Model.js](../../../labelbee/static/labelbee/js/Model.js): `copyObs`
+  - `OverlayControl.js`: `OverlayControl.prototype.drawImagePickFlowerMode`, `onObjectSelected`, `VisitWidget.prototype.selectVisit`, `VisitWidget.prototype.deleteVisit`
+  - [labelbee/static/labelbee/js/annotation/Model.js](../../../labelbee/static/labelbee/js/annotation/Model.js): `copyObs`
 - **Links:** [BEH-625](#beh-625-legacy-pick-flower-in-pick-frame-mode "Legacy 'Pick Flower' in pick-frame mode"), [BEH-620](#beh-620-selecting-a-visit-rectangle-loads-it-into-the-visit-panel "Selecting a visit rectangle loads it into the visit panel"), [BEH-617](#beh-617-delete-visit "Delete visit"), [DEBT-618](view_debt.md#debt-618-legacy-pick-flower-has-side-effects-and-failure-paths "Legacy Pick Flower has side effects and failure paths"), [OQ-612](../../QUESTIONS.md#oq-612 "Is creating `visit = {}` when the Pick Flower panel opens intended?")
 
 ## BEH-645: Pick-frame panel: Set Start/End, Goto, CLOSE
@@ -927,8 +927,8 @@ Flower off.
 - **Group:** [CAP-602](view_capabilities.md#cap-602-pollination-visits "Pollination visits")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `OverlayControl.prototype.hardRefresh`, `OverlayControl.prototype.setInteractionMode`
-  - [labelbee/static/labelbee/js/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/ChronoControlInteraction.js): `gotoEvent`
+  - `OverlayControl.js`: `OverlayControl.prototype.hardRefresh`, `OverlayControl.prototype.setInteractionMode`
+  - [labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js): `gotoEvent`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#pickframediv`, `#pickframeblock`, `#showPickFrame`, `#pickflowerdiv`
 - **Links:** [BEH-622](#beh-622-pick-frame-mode-set-span-on-the-selected-observation "Pick-frame mode (Set Span) on the selected observation"), [BEH-646](#beh-646-pick-frame-timeline "Pick-frame timeline"), [BEH-625](#beh-625-legacy-pick-flower-in-pick-frame-mode "Legacy 'Pick Flower' in pick-frame mode"), [BEH-619](#beh-619-set-start-and-end-frame-of-a-visit "Set start and end frame of a visit"), [DEBT-609](view_debt.md#debt-609-pick-frame-panel-built-inside-overlaycontrolhardrefresh "Pick-frame panel built inside `OverlayControl.hardRefresh`"), [OQ-609](../../QUESTIONS.md#oq-609 "Should pick-frame Set Start and Set End reject an order inversion, as the visit panel's Set does?")
 
@@ -953,7 +953,7 @@ Defaults in the overlay options: zoom 4.0, display size 300 px, max delta 3.
 - **Group:** [CAP-602](view_capabilities.md#cap-602-pollination-visits "Pollination visits")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `OverlayControl.prototype.drawTimelinePickFrameMode`, `OverlayControl.prototype.getFrameCropImg`, `OverlayControl.prototype.hardRefresh`
+  - `OverlayControl.js`: `OverlayControl.prototype.drawTimelinePickFrameMode`, `OverlayControl.prototype.getFrameCropImg`, `OverlayControl.prototype.hardRefresh`
 - **Links:** [BEH-645](#beh-645-pick-frame-panel-set-startend-goto-close "Pick-frame panel: Set Start/End, Goto, CLOSE"), [BEH-622](#beh-622-pick-frame-mode-set-span-on-the-selected-observation "Pick-frame mode (Set Span) on the selected observation"), [BEH-621](#beh-621-timeline-widget-unfinished "Timeline widget (unfinished)"), [BEH-624](#beh-624-draw-timeline-experimental-button "'Draw timeline (Experimental)' button")
 
 ## BEH-647: "Preset..." loads a label list from the server
@@ -970,7 +970,7 @@ the Edit dialog's JSON tab ([BEH-609](#beh-609-label-list-dialog-edit "Label lis
 - **Group:** [CAP-601](view_capabilities.md#cap-601-behavior-labels-and-notes "Behavior labels and notes")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `LabelListFromServerDialog`, `labelListFromServerDialog`
+  - `AnnotationIO.js`: `LabelListFromServerDialog`, `labelListFromServerDialog`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#dialog-labellist-from-server`
 - **Links:** [BEH-601](#beh-601-label-button-panel-is-generated-from-a-label-list "Label button panel is generated from a label list"), [BEH-609](#beh-609-label-list-dialog-edit "Label list dialog ('Edit...')"), [DEBT-619](view_debt.md#debt-619-unvalidated-or-silently-dropped-input-in-label-and-id-editors "Unvalidated or silently dropped input in label and ID editors"), [OQ-610](../../QUESTIONS.md#oq-610 "Which JSON format is the label-list interchange: `labelListArray` (Edit dialog) or `labelButtonsArray` (Preset loader)?")
 
@@ -989,7 +989,7 @@ frames ([OQ-611](../../QUESTIONS.md#oq-611 "Should SwapID refuse an empty or unc
 - **Group:** [CAP-701](view_capabilities.md#cap-701-annotation-model-selection-and-undo "Annotation model, selection and undo")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/Model.js](../../../labelbee/static/labelbee/js/Model.js): `obs_swapID`, `changeObservationID`
+  - [labelbee/static/labelbee/js/annotation/Model.js](../../../labelbee/static/labelbee/js/annotation/Model.js): `obs_swapID`, `changeObservationID`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `swapID_callback`
 - **Links:** [BEH-642](#beh-642-swapid-dialog-and-confirmation "SwapID dialog and confirmation"), [DEBT-619](view_debt.md#debt-619-unvalidated-or-silently-dropped-input-in-label-and-id-editors "Unvalidated or silently dropped input in label and ID editors"), [OQ-611](../../QUESTIONS.md#oq-611 "Should SwapID refuse an empty or unchanged new ID?"), [INV-001](view_invariants.md#inv-001-no-annotation-loss "No annotation loss")
 
@@ -1019,6 +1019,6 @@ buttons are not touched by `update()`; they guard themselves ([BEH-618](#beh-618
 - **Group:** [CAP-602](view_capabilities.md#cap-602-pollination-visits "Pollination visits")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `VisitWidget.prototype.update`
+  - `OverlayControl.js`: `VisitWidget.prototype.update`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#visitblockdiv`
 - **Links:** [BEH-614](#beh-614-visit-panel-layout-content-and-lifetime "Visit panel layout, content and lifetime"), [BEH-615](#beh-615-picking-pollinator-or-flower-on-the-overlay "Picking pollinator or flower on the overlay"), [BEH-618](#beh-618-goto-buttons-of-the-visit-panel "Goto buttons of the visit panel"), [BEH-619](#beh-619-set-start-and-end-frame-of-a-visit "Set start and end frame of a visit")

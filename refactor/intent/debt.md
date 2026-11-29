@@ -1732,6 +1732,8 @@ Replacement: the displays (zoom, chronogram) derive the rotated tag from `obs.fi
 
 [ran] `node --test refactor/tests/golden/` after slice 6 (301 pass, 10 fail): `eventsFromServer`, `loadEventsFromServerByID` (2), `loadTracksCSVFromServer` (2), `loadTrackTaggedCSVFromServer`, `loadTagsCSVFromServer`, `loadTracksCSVFromDB`, `clickLoadTracksCSVFromServer`, `clickLoadTracksTaggedCSVFromServer`. The same tests pass run alone (`refactor/tests/golden/csvloaders/`: 9 pass) and the failures are identical with the committed `core/Notifier.js` of before the log-order change, so they do not come from it; most likely state shared between the test directories in one process (not investigated). Slice 6 steps were checked per directory (`slice6/`, `csvloaders/`).
 
+**No longer reproduces** (2026-11-29): [ran] the same command gives 325 pass, 0 fail. Which change removed the failures was not investigated.
+
 - **Code:**
   - `refactor/tests/golden/csvloaders/csv-loaders.test.js`, `refactor/tests/golden/harness/io-env.js`
 - **Links:** ADR 0009
@@ -1739,6 +1741,8 @@ Replacement: the displays (zoom, chronogram) derive the rotated tag from `obs.fi
 ## DEBT-839: Documents describing the state before slice 6 (diagram, views, behaviors)
 
 [read] (1) `refactor/design/0009-refresh-mvc.pdf` (source `refactor/tools/refresh_mvc_pdf.py`) was drawn at step 7 and not regenerated after the fixes since: it shows `refreshZoom` x3 and `updateChrono` x2 per rebuild (DEBT-832 now x2 and x1) and pan and zoom as rebuilds (DEBT-836); regenerate it when the remaining duplicates are done. (2) `refactor/intent/docs/view_debt.md`, `view_modules.md`, `view_seams.md` were already out of date before slice 6 (`spec_view.py` prints symbol warnings for names that no longer exist: `selectBeeByID`, `selectId`, `storeObs`...); the sources `debt.md`, `modules.md`, `seams.md` were updated, the views only regenerated. (3) `intent/behaviors/` and `capabilities.md` keep the pre-refactor names on purpose (ADR 0009 section 8).
+
+**After slice 8** (2026-11-29): the views under `intent/docs/` are regenerated ((2) is done except for the old names in their sources; the warnings of `spec_view.py` are those names and the old file names, kept as in (3)). (1) stays, and some other tools still name files or functions removed since (`refactor/tools/refresh_mvc_pdf.py`, `modularity_config.json`). `globals_ids.json` keeps old names by design.
 
 - **Code:**
   - `refactor/tools/refresh_mvc_pdf.py`, `refactor/intent/tools/spec_view.py`

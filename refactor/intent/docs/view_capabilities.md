@@ -96,8 +96,8 @@ Pick a video from the server list inside the annotator, load its metadata (`vide
 
 - **Group:** [CAP-200](#cap-200-load-and-play-video "Load and play video")
 - **Code:**
-  - [labelbee/static/labelbee/js/VideoList.js](../../../labelbee/static/labelbee/js/VideoList.js): `VideoManager`, `VideoManager.selectVideoByID`, `VideoManager.loadVideoManual`
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoControl.loadVideo`
+  - [labelbee/static/labelbee/js/video/VideoList.js](../../../labelbee/static/labelbee/js/video/VideoList.js): `VideoManager`, `VideoManager.selectVideoByID`, `VideoManager.loadVideoManual`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.loadVideo`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `Video Info panel`
 - **Links:** [ENT-003](view_entities.md#ent-003-video "Video"), [OQ-004](../../QUESTIONS.md#oq-004 "Which workflows are routine")
 
@@ -108,7 +108,7 @@ Arrow keys and `<`/`>` navigate (they do not nudge boxes, [DEC-004](../decisions
 
 - **Group:** [CAP-200](#cap-200-load-and-play-video "Load and play video")
 - **Code:**
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoControl.seekFrame`, `VideoControl.playPauseVideo`, `VideoControl.playTick`, `VideoCache`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.seekFrame`, `VideoControl.playPauseVideo`, `VideoControl.playTick`, `VideoCache`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `Preview panel`
 - **Links:** [INV-002](view_invariants.md#inv-002-interactive-responsiveness "Interactive responsiveness"), [OQ-004](../../QUESTIONS.md#oq-004 "Which workflows are routine")
 
@@ -117,7 +117,7 @@ Arrow keys and `<`/`>` navigate (they do not nudge boxes, [DEC-004](../decisions
 Chronogram of tracks, tags and events over time. Navigation and review aid: selecting an event or ID requests a seek or a selection, and editing happens in the main overlay ([OQ-008](../../QUESTIONS.md#oq-008 "Chronogram role")). Requests seeks, never owns the frame, and adapts to the filters and order it receives from [CAP-800](#cap-800-data-filtering-and-processing "Data filtering and processing"). `ChronoControlActivitiesLegacy.js` (~800 lines) is legacy: `DEBT`.
 
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControlActivitiesLegacy.js](../../../labelbee/static/labelbee/js/ChronoControlActivitiesLegacy.js)
+  - `ChronoControlActivitiesLegacy.js`
 
 ### CAP-301: Time axis and view window
 
@@ -125,8 +125,8 @@ Time axis taken from the video; zoom and shift of the time domain; mousewheel mo
 
 - **Group:** [CAP-300](#cap-300-temporal-display-and-navigation "Temporal display and navigation")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `scaleTimeDomain`, `shiftTimeDomain`, `updateTimeMark`, `updateVideoSpan`, `updateTrackWindowSpan`
-  - [labelbee/static/labelbee/js/ChronoAxes.js](../../../labelbee/static/labelbee/js/ChronoAxes.js): `ChronoAxes`
+  - `ChronoControl.js`: `scaleTimeDomain`, `shiftTimeDomain`, `updateTimeMark`, `updateVideoSpan`, `updateTrackWindowSpan`
+  - [labelbee/static/labelbee/js/chrono/ChronoAxes.js](../../../labelbee/static/labelbee/js/chrono/ChronoAxes.js): `ChronoAxes`
 - **Links:** [CAP-202](#cap-202-play-and-seek "Play and seek"), [CAP-401](#cap-401-bee-track-boxes "Bee track boxes")
 
 ### CAP-302: ID axis and layout
@@ -135,7 +135,7 @@ One row per bee ID or tag ID, ordered and sized by the chronogram. It only adapt
 
 - **Group:** [CAP-300](#cap-300-temporal-display-and-navigation "Temporal display and navigation")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `updateChronoYDomain`, `sortIds`, `chronoAdjust`
+  - `ChronoControl.js`: `updateChronoYDomain`, `sortIds`, `chronoAdjust`
 - **Links:** [CAP-801](#cap-801-filters "Filters"), [CAP-802](#cap-802-derived-structure-pipelines "Derived-structure pipelines")
 
 ### CAP-303: Event display
@@ -144,8 +144,8 @@ Observations drawn as intervals: individual versus merged events, behavior label
 
 - **Group:** [CAP-300](#cap-300-temporal-display-and-navigation "Temporal display and navigation")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `renderActivities`, `renderChrono_danglingTracks`
-  - [labelbee/static/labelbee/js/ChronoAxes.js](../../../labelbee/static/labelbee/js/ChronoAxes.js): `ChronoAxes`
+  - `ChronoControl.js`: `renderActivities`, `renderChrono_danglingTracks`
+  - [labelbee/static/labelbee/js/chrono/ChronoAxes.js](../../../labelbee/static/labelbee/js/chrono/ChronoAxes.js): `ChronoAxes`
 - **Links:** [CAP-601](#cap-601-behavior-labels-and-notes "Behavior labels and notes"), [CAP-602](#cap-602-pollination-visits "Pollination visits"), [CAP-802](#cap-802-derived-structure-pipelines "Derived-structure pipelines"), [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [DEC-003](view_decisions.md#dec-003-labels-are-generic "Labels are generic"), [OQ-006](../../QUESTIONS.md#oq-006 "Label semantics")
 
 ### CAP-304: Tag display
@@ -154,7 +154,7 @@ Tag detection intervals, free tags (not yet in a track), wrongid virtual interva
 
 - **Group:** [CAP-300](#cap-300-temporal-display-and-navigation "Temporal display and navigation")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `renderActivities`, `updateTagIntervals`, `updateTagsLabels`
+  - `ChronoControl.js`: `renderActivities`, `updateTagIntervals`, `updateTagsLabels`
 - **Links:** [CAP-402](#cap-402-tag-display-on-the-frame "Tag display on the frame"), [CAP-502](#cap-502-tag-id-assignment-and-fix "Tag ID assignment and fix"), [CAP-802](#cap-802-derived-structure-pipelines "Derived-structure pipelines"), [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection")
 
 ### CAP-305: Event navigation
@@ -163,7 +163,7 @@ Click and double-click to request a seek and a selection; go to first, last, nex
 
 - **Group:** [CAP-300](#cap-300-temporal-display-and-navigation "Temporal display and navigation")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/ChronoControlInteraction.js): `gotoEvent`, `gotoNextEvent`, `gotoPreviousEvent`, `onAxesClick`, `onClickNextID`
+  - [labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js): `gotoEvent`, `gotoNextEvent`, `gotoPreviousEvent`, `onAxesClick`, `onClickNextID`
 - **Links:** [CAP-202](#cap-202-play-and-seek "Play and seek"), [CAP-701](#cap-701-annotation-model-selection-and-undo "Annotation model, selection and undo"), [OQ-008](../../QUESTIONS.md#oq-008 "Chronogram role")
 
 ## CAP-400: Overlay display and annotations
@@ -176,7 +176,7 @@ Draw, move, rotate, delete boxes and assign the bee ID on the overlay; click mod
 
 - **Group:** [CAP-400](#cap-400-overlay-display-and-annotations "Overlay display and annotations")
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `OverlayControl`, `fabric.BeeRect`
+  - `OverlayControl.js`: `OverlayControl`, `fabric.BeeRect`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `submit_bee`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `Annotations panel (BeeID, box angle)`
 - **Links:** [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [INV-002](view_invariants.md#inv-002-interactive-responsiveness "Interactive responsiveness"), [OQ-005](../../QUESTIONS.md#oq-005 "Core tracking workflow and shortcuts")
@@ -187,7 +187,7 @@ Show detected tags, orientation and tracks over the video; tags are displayed he
 
 - **Group:** [CAP-400](#cap-400-overlay-display-and-annotations "Overlay display and annotations")
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `plotTags`, `plotTagsTracks`
+  - `OverlayControl.js`: `plotTags`, `plotTagsTracks`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#showTags`
 - **Links:** [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection"), [CAP-502](#cap-502-tag-id-assignment-and-fix "Tag ID assignment and fix"), [CAP-801](#cap-801-filters "Filters")
 
@@ -197,8 +197,8 @@ Draw the skeleton (labelled keypoints, stored in `obs.parts`) of each bee on the
 
 - **Group:** [CAP-400](#cap-400-overlay-display-and-annotations "Overlay display and annotations")
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `fabric.BeeRect._drawParts`
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.flagShowParts`
+  - `OverlayControl.js`: `fabric.BeeRect._drawParts`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.flagShowParts`
 - **Links:** [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [CAP-501](#cap-501-skeleton-labelling "Skeleton labelling"), [OQ-007](../../QUESTIONS.md#oq-007 "Skeleton labeling")
 
 ## CAP-500: Zoom view and details editing
@@ -211,7 +211,7 @@ Place the skeleton keypoints (head, neck, thorax, waist, tail; stored as `obs.pa
 
 - **Group:** [CAP-500](#cap-500-zoom-view-and-details-editing "Zoom view and details editing")
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay`, `ZoomOverlay.onButtonClickAddRemovePartLabel`, `ZoomOverlay.keypointLabelsFromServer`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay`, `ZoomOverlay.onButtonClickAddRemovePartLabel`, `ZoomOverlay.keypointLabelsFromServer`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `Parts labeling panel`
 - **Links:** [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [CAP-403](#cap-403-skeleton-overlay "Skeleton overlay"), [OQ-007](../../QUESTIONS.md#oq-007 "Skeleton labeling")
 
@@ -221,7 +221,7 @@ Review detected tags, open alternate decodings, assign a tag ID to a track and f
 
 - **Group:** [CAP-500](#cap-500-zoom-view-and-details-editing "Zoom view and details editing")
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.updateDistractors`, `ZoomOverlay.bakeTagFix`, `ZoomOverlay.onToggleButtonShowAlternate`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.updateDistractors`, `ZoomOverlay.bakeTagFix`, `ZoomOverlay.onToggleButtonShowAlternate`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `Alternate Tags panel`
 - **Links:** [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection"), [DEC-001](view_decisions.md#dec-001-tag-detection-and-bee-tracking-happen-outside-labelbee "Tag detection and bee tracking happen outside LabelBee"), [CAP-402](#cap-402-tag-display-on-the-frame "Tag display on the frame"), [OQ-002](../../QUESTIONS.md#oq-002 "Tag pipeline boundary")
 
@@ -245,7 +245,7 @@ Annotate visits as frame spans, with start and end picked in pick-frame mode. St
 
 - **Group:** [CAP-600](#cap-600-labels-dashboards-and-specialized-annotations "Labels, dashboards and specialized annotations")
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `VisitWidget`, `TimelineWidget`
+  - `OverlayControl.js`: `VisitWidget`, `TimelineWidget`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#visitblock`
 - **Links:** [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [CAP-303](#cap-303-event-display "Event display"), [OQ-004](../../QUESTIONS.md#oq-004 "Which workflows are routine")
 
@@ -256,7 +256,7 @@ Read-only overview of the annotation: events info, statistics and the observatio
 - **Group:** [CAP-600](#cap-600-labels-dashboards-and-specialized-annotations "Labels, dashboards and specialized annotations")
 - **Code:**
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `updateAnnotationStatistics`
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `renderObsTable`, `updateObsTable`
+  - `ChronoControl.js`: `renderObsTable`, `updateObsTable`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `Events info panel`
 - **Links:** [CAP-802](#cap-802-derived-structure-pipelines "Derived-structure pipelines"), [CAP-701](#cap-701-annotation-model-selection-and-undo "Annotation model, selection and undo")
 
@@ -270,7 +270,7 @@ Owns `Tracks`, `Tags`, the current selection and the undo stack; the single plac
 
 - **Group:** [CAP-700](#cap-700-annotation-model-and-io "Annotation model and IO")
 - **Code:**
-  - [labelbee/static/labelbee/js/Model.js](../../../labelbee/static/labelbee/js/Model.js): `Observation`, `getObsHandle`, `storeObs`, `changeObservationID`, `cacheTags`
+  - [labelbee/static/labelbee/js/annotation/Model.js](../../../labelbee/static/labelbee/js/annotation/Model.js): `Observation`, `getObsHandle`, `storeObs`, `changeObservationID`, `cacheTags`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `selectBeeByID`, `undoPush`, `undoPop`, `deleteSelected`
 - **Links:** [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection"), [INV-001](view_invariants.md#inv-001-no-annotation-loss "No annotation loss")
 
@@ -280,8 +280,8 @@ Load and save tracks and tags as local files (JSON v1/v2, CSV).
 
 - **Group:** [CAP-700](#cap-700-annotation-model-and-io "Annotation model and IO")
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `loadEventsFromFile`, `saveEventsToFile`, `loadTagsFromFile`, `saveTagsToFile`
-  - [labelbee/static/labelbee/js/annotation/AnnotationCodec.js](../../../labelbee/static/labelbee/js/annotation/AnnotationCodec.js): `convertTracksToV2`
+  - `AnnotationIO.js`: `loadEventsFromFile`, `saveEventsToFile`, `loadTagsFromFile`, `saveTagsToFile`
+  - `annotation/AnnotationCodec.js`: `convertTracksToV2`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `I/O Local storage panel`
 - **Links:** [ENT-004](view_entities.md#ent-004-annotation-file--record "Annotation file / record"), [INV-001](view_invariants.md#inv-001-no-annotation-loss "No annotation loss"), [INV-003](view_invariants.md#inv-003-old-annotation-files-stay-loadable "Old annotation files stay loadable"), [OQ-003](../../QUESTIONS.md#oq-003 "What the saved annotations are used for"), [OQ-010](../../QUESTIONS.md#oq-010 "Server versus local storage")
 
@@ -291,7 +291,7 @@ Load annotations from the server and save a snapshot as a new record with `creat
 
 - **Group:** [CAP-700](#cap-700-annotation-model-and-io "Annotation model and IO")
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `eventsToServer`, `eventsFromServer`, `tracksListFromServer`, `FromServerDialog`
+  - `AnnotationIO.js`: `eventsToServer`, `eventsFromServer`, `tracksListFromServer`, `FromServerDialog`
   - [labelbee/blueprints/api/resources/annotations.py](../../../labelbee/blueprints/api/resources/annotations.py): `AnnotationsAPI`, `AnnotationAPI`
 - **Links:** [ENT-004](view_entities.md#ent-004-annotation-file--record "Annotation file / record"), [DEC-002](view_decisions.md#dec-002-single-writer-snapshot-model-no-concurrent-editing "Single-writer snapshot model, no concurrent editing"), [OQ-010](../../QUESTIONS.md#oq-010 "Server versus local storage")
 
@@ -301,8 +301,8 @@ Read output of external tools: `tracks_tagged` CSV, tags CSV and JSON.
 
 - **Group:** [CAP-700](#cap-700-annotation-model-and-io "Annotation model and IO")
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `loadTrackTaggedCSVFromServer`
-  - [labelbee/static/labelbee/js/annotation/AnnotationCodec.js](../../../labelbee/static/labelbee/js/annotation/AnnotationCodec.js): `tracks_tagged_csv_to_json`, `tags_csv_to_json`, `tags_csv_to_tagjson`
+  - `AnnotationIO.js`: `loadTrackTaggedCSVFromServer`
+  - `annotation/AnnotationCodec.js`: `tracks_tagged_csv_to_json`, `tags_csv_to_json`, `tags_csv_to_tagjson`
 - **Links:** [ENT-004](view_entities.md#ent-004-annotation-file--record "Annotation file / record"), [INV-003](view_invariants.md#inv-003-old-annotation-files-stay-loadable "Old annotation files stay loadable"), [DEC-001](view_decisions.md#dec-001-tag-detection-and-bee-tracking-happen-outside-labelbee "Tag detection and bee tracking happen outside LabelBee")
 
 ### CAP-705: Export
@@ -311,8 +311,8 @@ Export tracks as CSV and as bounding boxes.
 
 - **Group:** [CAP-700](#cap-700-annotation-model-and-io "Annotation model and IO")
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `saveEventsToCSV`, `saveEventsToBBoxes`
-  - [labelbee/static/labelbee/js/annotation/AnnotationCodec.js](../../../labelbee/static/labelbee/js/annotation/AnnotationCodec.js): `tracksToCSV`, `tracksToBBoxes`
+  - `AnnotationIO.js`: `saveEventsToCSV`, `saveEventsToBBoxes`
+  - `annotation/AnnotationCodec.js`: `tracksToCSV`, `tracksToBBoxes`
 - **Links:** [ENT-004](view_entities.md#ent-004-annotation-file--record "Annotation file / record")
 
 ### CAP-706: Experimental DB sources
@@ -321,8 +321,8 @@ Load tracks from SQLite or DuckDB (experimental IO).
 
 - **Group:** [CAP-700](#cap-700-annotation-model-and-io "Annotation model and IO")
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `loadTracksCSVFromDB`
-  - [labelbee/static/labelbee/js/annotation/AnnotationCodec.js](../../../labelbee/static/labelbee/js/annotation/AnnotationCodec.js): `db_to_json`
+  - `AnnotationIO.js`: `loadTracksCSVFromDB`
+  - `annotation/AnnotationCodec.js`: `db_to_json`
   - [labelbee/static/labelbee/js/SQLiteDB.js](../../../labelbee/static/labelbee/js/SQLiteDB.js)
   - [labelbee/static/labelbee/js/DuckDB.js](../../../labelbee/static/labelbee/js/DuckDB.js)
 - **Links:** [ENT-004](view_entities.md#ent-004-annotation-file--record "Annotation file / record")
@@ -333,8 +333,8 @@ Validate and normalise loaded files into a valid `Tracks`/`Tags` (duplicate ids,
 
 - **Group:** [CAP-700](#cap-700-annotation-model-and-io "Annotation model and IO")
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `setTracks`, `setTags`
-  - [labelbee/static/labelbee/js/annotation/AnnotationCodec.js](../../../labelbee/static/labelbee/js/annotation/AnnotationCodec.js): `sanitizeEvents`, `decodeTags`
+  - `AnnotationIO.js`: `setTracks`, `setTags`
+  - `annotation/AnnotationCodec.js`: `sanitizeEvents`, `decodeTags`
 - **Links:** [ENT-004](view_entities.md#ent-004-annotation-file--record "Annotation file / record"), [INV-003](view_invariants.md#inv-003-old-annotation-files-stay-loadable "Old annotation files stay loadable")
 
 ## CAP-800: Data filtering and processing
@@ -347,7 +347,7 @@ User options that hide, select or order data for the views: hide falsealarm/wron
 
 - **Group:** [CAP-800](#cap-800-data-filtering-and-processing "Data filtering and processing")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `click_restrictID`, `click_excludeID`, `click_hideInvalid`, `click_hideFlowers`
+  - `ChronoControl.js`: `click_restrictID`, `click_excludeID`, `click_hideInvalid`, `click_hideFlowers`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `Tag filtering panel`
 - **Links:** [CAP-302](#cap-302-id-axis-and-layout "ID axis and layout"), [CAP-402](#cap-402-tag-display-on-the-frame "Tag display on the frame")
 
@@ -357,7 +357,7 @@ Functional stages from `Tracks`/`Tags` to the structures views read: tag integra
 
 - **Group:** [CAP-800](#cap-800-data-filtering-and-processing "Data filtering and processing")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `augmentTrackWithTag`, `updateChronogramData`, `createIntervalList`, `updateFlatTracks`, `getTTags`, `updateTagIntervals`
+  - `ChronoControl.js`: `augmentTrackWithTag`, `updateChronogramData`, `createIntervalList`, `updateFlatTracks`, `getTTags`, `updateTagIntervals`
 - **Links:** [CAP-303](#cap-303-event-display "Event display"), [CAP-304](#cap-304-tag-display "Tag display"), [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection")
 
 ### CAP-803: Annotation clean-up
@@ -366,7 +366,7 @@ User-triggered bulk removal of obsolete events. Writes `Tracks` directly (`DEBT`
 
 - **Group:** [CAP-800](#cap-800-data-filtering-and-processing "Data filtering and processing")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `cleanObsoleteEvents`, `cleanObsoleteEventsCB`
+  - `ChronoControl.js`: `cleanObsoleteEvents`, `cleanObsoleteEventsCB`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#cleanObsoleteEventsButton`
 - **Links:** [OQ-009](../../QUESTIONS.md#oq-009 "Clean-up semantics")
 
@@ -376,5 +376,5 @@ User-triggered bulk removal of obsolete events. Writes `Tracks` directly (`DEBT`
 
 - **Group:** [CAP-800](#cap-800-data-filtering-and-processing "Data filtering and processing")
 - **Code:**
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `interpolateTags`, `computeMotionDirection`
+  - `ChronoControl.js`: `interpolateTags`, `computeMotionDirection`
 - **Links:** [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection")
