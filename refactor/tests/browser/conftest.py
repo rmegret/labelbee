@@ -72,7 +72,10 @@ def devroot(tmp_path_factory):
     (gurabo / "mp4" / "test").mkdir(parents=True)
     (gurabo / "tracks" / "test").mkdir(parents=True)
     shutil.copy(sample / "sample.mp4", gurabo / "mp4" / "test" / "v.mp4")
-    shutil.copy(sample / "sample.info.json", gurabo / "mp4" / "test" / "v.info.json")
+    # loading a video by its path reads <video>.stream.json (ffprobe-like), which the dataset has next to each video
+    (gurabo / "mp4" / "test" / "v.mp4.stream.json").write_text(json.dumps({"video_info": {
+        "nb_frames": str(VIDEO_FPS * VIDEO_SECONDS), "width": 480, "height": 270,
+        "r_frame_rate": f"{VIDEO_FPS}/1", "duration": str(VIDEO_SECONDS)}}))
     shutil.copy(SAMPLE_SRC / "tracks_tagged.csv", gurabo / "tracks" / "test" / "v.mp4.tracks_tagged.csv")
     # the events and detections CSV of sample_gurabo, for the loader dialog (CSV schemas)
     gur = web / "data" / "sample_gurabo"
