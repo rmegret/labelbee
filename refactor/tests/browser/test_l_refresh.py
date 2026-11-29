@@ -143,8 +143,9 @@ def test_l8_swap_id(ui, sample_dir):
     def act():
         ui.page.click("#swapID")
         ui.page.fill("#swapNewIDInput", "7")
-        ui.page.click("#alerttext button:has-text('SWAP')")
-        ui.page.click("#alerttext button:has-text('CONFIRM')")
+        ui.page.click("#swapIdNext")
+        ui.page.click("#swapIdConfirm")
+        ui.page.wait_for_selector("#swapIdDialog", state="hidden")
 
     check("swap", run(ui, "swap", act, audited=True))
 

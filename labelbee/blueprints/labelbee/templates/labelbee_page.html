@@ -1632,6 +1632,27 @@
     </div>
   </div>
 
+<!-- Swap ID: two stages, shown by js/dialogs/SwapIdDialog.js -->
+<div class="modal fade" id="swapIdDialog" role="dialog">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+        <h4 class="modal-title">Swap ID</h4>
+      </div>
+      <div class="modal-body">
+        <p class="swap-text"></p>
+        <label class="swap-new-id">New ID: <input type="text" size="5" id="swapNewIDInput" class="small"></label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="swapIdNext">Swap</button>
+        <button type="button" class="btn btn-danger" id="swapIdConfirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="modal fade" id="from-server-dialog" role="dialog">
   <div class="modal-dialog modal-lg">
     <div class="modal-content" style="overflow:auto;">

@@ -1,56 +1,14 @@
 /*jshint esversion: 6, asi: true */
-// The selection and its actions (ES module, refactor slice 8 step 9c, ADR 0015): select, activate and deselect a bee, swap ID,
+// The selection and its actions (ES module, refactor slice 8 step 9c, ADR 0015): select, activate and deselect a bee,
 // delete and the edit of the span of the current observation. Part of the former SelectionControl.js; the
 // form and the panels are in Form.js. The functions are installed on window by labelbeeBridge.js.
 import { videoControl, overlay } from './core/PageObjects.js';
 import { updateSelectionPanels } from "./form/Form.js";
-import { getFramesWithID, getFramesWithSwapID, obs_swapID } from "./annotation/Model.js";
 import { deleteEvent } from "./commands/EditActions.js";
 import { chronoState } from "./chrono/ChronoState.js";
 import { refresh } from "./annotation/RefreshBridge.js";
 import { selection } from "./annotation/SelectionModelBridge.js";
 import { AnnotationStore, events } from "./annotation/AnnotationStore.js";
-import { printMessage } from "./core/Alerts.js";
-
-export function swapID_callback() {
-    var activeObject = overlay.getActiveRect();
-    if (activeObject === null) {
-        printMessage("No bee selected", "red")
-        return false;
-    }
-
-    let swapNewID = 
-        $('<input type="text" size="5" value="" id="swapNewIDInput" class="small"></input>')
-            
-
-    function doSwap2(interval, old_id, new_id) {
-        obs_swapID(interval, old_id, new_id)
-        refresh.rebuild()
-    }
-    function doSwap() {
-        let interval = [videoControl.getCurrentFrame(),-1]
-        let old_id = activeObject.id
-        let new_id = swapNewID.val()
-        console.log('Swapping ID '+old_id+' with '+new_id)
-        let frames = getFramesWithID(interval, old_id)
-        let swapFrames = getFramesWithSwapID(interval, old_id, new_id)
-        $('#alerttext').html('Swap ID '+old_id+' with '+new_id+' nframes='+frames.length+' (including '+swapFrames.length+' swaps)')
-            .append($('<button>CONFIRM</button>').click((evt) => doSwap2(interval, old_id, new_id)))
-            .append($('<button>CANCEL</button>').click(cancelSwap))
-    }
-    function cancelSwap() {
-        $('#alerttext').html('SwapID canceled')
-    }
-
-    swapNewID.val(activeObject.id)
-
-    //printMessage(
-    $('#alerttext').html("Swap current ID="+activeObject.id+" with new ID for frame "+videoControl.getCurrentFrame()+" until end. NewID=")
-    .append(swapNewID)
-    .append($('<button>SWAP</button>').click(doSwap))
-    .append($(document.createTextNode(' ')))
-    .append($('<button>CANCEL</button>').click(cancelSwap))
-}
 
 /* Selection */
 

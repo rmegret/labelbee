@@ -32,7 +32,7 @@ Record each run in the log at the end.
 | A5 ★ | Create an observation (shift-click, as usual) | Box appears and the chronogram shows a new interval |
 | A6 ★ | Move/resize it; change its label (e.g. pollen) | The edit is kept after changing frame and coming back |
 | A7 | No undo (removed, [ADR 0019](../design/0019-easy-cleanups.md) Ez7; to be rebuilt) | There is no Undo button; a delete is final |
-| A8 | Change an id / swap two ids | Ids change in the overlay and in the chronogram |
+| A8 | Change an id / swap two ids ("SwapID": new ID, "Swap", read the summary, "Confirm") | Ids change in the overlay and in the chronogram; "Cancel" at either stage changes nothing |
 | A9 | Delete an observation | It disappears from the frame and the chronogram |
 | A10 | Open the zoom view on a tag (needs tags) | Tags are drawn, DM filter responds |
 | A11 | Load tracks with parts (tracks CSV) and show parts | Parts are drawn |

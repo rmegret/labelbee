@@ -106,14 +106,38 @@ def test_a8_swap_id_from_the_current_frame_to_the_end(ui, sample_dir):
     ui.click_box("1")
     ui.page.click("#swapID")
     ui.page.fill("#swapNewIDInput", "7")
-    ui.page.click("#alerttext button:has-text('SWAP')")
-    ui.page.click("#alerttext button:has-text('CONFIRM')")
+    ui.page.click("#swapIdNext")
+    ui.page.click("#swapIdConfirm")
+    ui.page.wait_for_selector("#swapIdDialog", state="hidden")
     ui.wait_js("Object.values(events.toObject()[10] || {}).some(o => String(o.ID) === '7')")
     original = json.loads((sample_dir / "events_v2.json").read_text())["data"]
     expected = {f: sorted(("7" if str(e["id"]) == "1" and int(f) >= 10 else str(e["id"])) for e in evs) for f, evs in original.items()}
     tracks = ui.tracks()
     assert {f: sorted(obs.keys()) for f, obs in tracks.items()} == expected
     assert tracks["10"]["7"]["ID"] == "7"
+
+
+def test_a8b_swap_id_shows_a_summary_and_cancel_changes_nothing(ui, sample_dir):
+    ui.open()
+    ui.load_events(sample_dir / "events_v2.json")
+    ui.wait_tracks()
+    ui.open_panel("Annotations")
+    ui.goto_frame(10)
+    ui.click_box("1")
+    before = ui.tracks()
+    ui.page.click("#swapID")
+    ui.page.wait_for_selector("#swapNewIDInput:focus")
+    assert not ui.page.is_visible("#swapIdConfirm")
+    ui.page.fill("#swapNewIDInput", "7")
+    ui.page.click("#swapIdNext")
+    assert ui.page.inner_text("#swapIdDialog .swap-text").startswith("Swap ID 1 with 7 nframes=")
+    assert not ui.page.is_visible("#swapNewIDInput") and not ui.page.is_visible("#swapIdNext")
+    ui.page.click("#swapIdDialog .modal-footer button:has-text('Cancel')")
+    ui.page.wait_for_selector("#swapIdDialog", state="hidden")
+    assert ui.tracks() == before
+    ui.page.click("#swapID")                                                # opens at the first stage again
+    ui.page.wait_for_selector("#swapNewIDInput:focus")
+    assert ui.page.input_value("#swapNewIDInput") == "1" and not ui.page.is_visible("#swapIdConfirm")
 
 
 def test_a9_delete_removes_the_box_and_the_chronogram_interval(ui, sample_dir):
