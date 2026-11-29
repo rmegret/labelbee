@@ -743,7 +743,7 @@
                     <label>BeeID</label>
                     <div>
                       <small style="color:black">currID</small>
-                      <input type="text" size="5" value="" id="I" onkeypress="editor.onIDKey(event)"
+                      <input type="text" size="5" value="" id="I" onkeypress="editor.onIDKey(event)" enterkeyhint="done"
                         class="small"></input>
                       <button id="newRectForCurrentTag" onclick="editor.newRectForCurrentTag()" type="button"
                         class="btn btn-green-toggle btn-xs" title="Create an annotation from current Tag">Annotate</button>
@@ -751,7 +751,7 @@
                         style="position: inline" id="deleteButton">
                       <br>
                       <small style="color:blue">newID<input type="text" size="6" value="" id="newid"
-                          onkeypress="editor.onNewIDKey(event)""></input></small>
+                          onkeypress="editor.onNewIDKey(event)" enterkeyhint="done"></input></small>
                         <button onclick=" labelForm.onLabelToggled(event)" type="button"
                           class="btn btn-green-toggle btn-sm labeltoggle wrongid" thelabel="wrongid"
                           title="Toogle WrongID label: when a tag is detected but decoded with an incorrect ID">wrongID
@@ -806,7 +806,7 @@
                       <div>
                         <label>Labels: </label><input type="textbox" value="" class="resizedTextbox" id="labels">
                         <br>
-                        <label>Notes: </label><input type="textbox" value="" class="resizedTextbox" id="notes">
+                        <label>Notes: </label><input type="textbox" value="" class="resizedTextbox" id="notes" enterkeyhint="done">
                       </div>
                     </div>
                   </div>
