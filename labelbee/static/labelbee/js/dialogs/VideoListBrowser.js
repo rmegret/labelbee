@@ -49,7 +49,7 @@ export function initVideoListBrowser() {
     },
     dialogName: "Load Video Manually from Server",
   });
-  $("#loadVideoFromData").on("click", () => filePicker.openDialog());
+  $("#loadVideoFromData, #videoListLoadFromData").on("click", () => filePicker.openDialog());
 }
 
 export { fetchVideoList };
