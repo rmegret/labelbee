@@ -165,7 +165,9 @@ canvas {
     vertical-align: middle;
 }
 .choice-menu > button {
-    line-height: 1.2;
+    padding: 1px 5px;       /* two lines in the height of a .btn-sm, the button beside it */
+    font-size: 11px;
+    line-height: 1.15;
 }
 
 /* Top bar: [burger logo name] ........ [fullscreen] [sidebar] (js/layout/NavMenu.js) */
