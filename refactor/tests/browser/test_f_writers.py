@@ -198,7 +198,7 @@ def test_f6_clean_obsolete_events_leaves_the_emptied_frame(ui):
     assert frames_of(ui) == {"0": ["1"], "10": ["5"]}                  # emptied frames are pruned (step 3b; they stayed as {} before)
 
 
-# ---- rename: the ID field (labelBee.js onKeyDown_IDEdit -> changeObservationID -> events.rename); not a writer the detector
+# ---- rename: the ID field (labelBee.js onKeyDown_IDEdit -> requestIdChange -> events.rename); not a writer the detector
 # missed (it showed through swapID), but an operation of Events that no other test called from the page (step 2 of the ADR)
 def test_f7_change_the_id_in_the_id_field(ui, sample_dir):
     load(ui, sample_dir / "events_v2.json")
@@ -206,8 +206,10 @@ def test_f7_change_the_id_in_the_id_field(ui, sample_dir):
     ui.open_subpanel("BeeID")
     ui.goto_frame(10)                                                  # ids 1 and 2
     ui.click_box("1")
-    ui.page.fill("#I", "2")                                            # taken: refused, nothing changes
+    ui.page.fill("#I", "2")                                            # taken: the default policy asks; cancelled (ADR 0022)
     ui.page.press("#I", "Enter")
+    ui.page.click(".choice-dialog button[data-choice=cancel]")
+    ui.page.wait_for_selector(".choice-dialog", state="detached")
     assert sorted(ui.tracks()["10"]) == ["1", "2"]
     ui.click_box("1")
     ui.page.fill("#I", "9")

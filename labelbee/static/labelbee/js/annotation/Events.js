@@ -283,7 +283,7 @@ export class Events {
   }
 
   /**
-   * Changes the id of an observation in one frame (`changeObservationID`, quirks included).
+   * Changes the id of an observation in one frame (quirks included).
    * @param {(false|true|'swap')} force  true: overwrite an existing new_id; 'swap': put it under old_id
    * @returns true if the change was performed
    */

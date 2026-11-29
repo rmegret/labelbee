@@ -159,6 +159,15 @@ canvas {
     box-shadow: -3px 0 8px rgba(0, 0, 0, .35);
 }
 
+/* Drop-down showing a setting (js/form/ChoiceMenu.js) */
+.choice-menu {
+    display: inline-block;
+    vertical-align: middle;
+}
+.choice-menu > button {
+    line-height: 1.2;
+}
+
 /* Top bar: [burger logo name] ........ [fullscreen] [sidebar] (js/layout/NavMenu.js) */
 .topbar {
     display: flex;

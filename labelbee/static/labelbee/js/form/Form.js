@@ -21,6 +21,8 @@ import { logging } from "../core/Notifier.js";
 import { refresh } from "../annotation/RefreshBridge.js";
 import { selection } from "../annotation/SelectionModelBridge.js";
 import { events } from "../annotation/AnnotationStore.js";
+import { ID_POLICIES } from "../annotation/IdConflict.js";
+import { createChoiceMenu } from "./ChoiceMenu.js";
 
 export let labelButtonsArray; // [{label, description, ...}], set by initSelectionControl or by the labels loaded from the server
 export function setLabelButtons(items) {
@@ -89,7 +91,22 @@ export function initSelectionControl() {
   });
 
   setPageObject("labelListDialog", new LabelListDialog());
+
+  idPolicyMenu = createChoiceMenu("#idPolicyMenu", {
+    caption: "ID conflict:",
+    options: ID_POLICY_OPTIONS,
+    value: labelForm.config.existingIdPolicy,
+    onSelect: (policy) => { labelForm.config.existingIdPolicy = policy; },
+  });
 }
+
+let idPolicyMenu;
+const ID_POLICY_HINTS = {
+  safe: "keep the current ID",
+  swap: "exchange the IDs of the two boxes",
+  replace: "the other box gets a new ID",
+};
+const ID_POLICY_OPTIONS = ID_POLICIES.map((p) => ({ value: p, label: p, hint: ID_POLICY_HINTS[p] }));
 
 export function hardRefreshLabelTogglePanel() {
   let panel = $("#labeltoggle-panel");
@@ -403,6 +420,8 @@ export function updateEventTree(obs) {
  * which also puts it on `window` for the inline handlers).
  * Not `form`: in an inline handler that name is the `.form` of the element. */
 export const labelForm = {             // the form of the selected annotation, as the data layer and the inline handlers reach it
+  // Settings, read at call time. `existingIdPolicy`: what typing a taken ID in currID does, one of ID_POLICIES (ADR 0022)
+  config: { existingIdPolicy: "swap" },
   update: () => updateForm(),
   onSelectID: onSelectIDChanged, onLabelToggled,
   updateStatistics: updateAnnotationStatistics,
@@ -416,6 +435,7 @@ export function updateForm() {
     console.log("updateForm: annotation=", annotation);
   }
 
+  if (idPolicyMenu) idPolicyMenu.setValue(labelForm.config.existingIdPolicy); // may be set from the console
   $("#newid").val("");
   if (annotation === null) {
     $("#I").val("");

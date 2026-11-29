@@ -79,33 +79,6 @@ export function getObsHandle(frame, id, createIfEmpty) {
   return events.get(frame, id);
 }
 
-/**
- *
- * @param {*} frame
- * @param {*} old_id
- * @param {*} new_id
- * @param {(false|true|'swap')} force
- * @returns true if change was performed
- */
-export function changeObservationID(frame, old_id, new_id, force) {
-  // REMI: modified to be be independent of View
-  if (events.rename(frame, old_id, new_id, force)) {
-    if (logging.submitEvents)
-      console.log("changeObservationID: frame=", frame, "old_id=", old_id, " new_id=", new_id);
-    return true;
-  }
-  // Not performed: say why, in the order the checks are made
-  if (old_id == new_id) {
-    console.log("changeObservationID: ABORT, old_id=", old_id, " same as new_id=", new_id);
-  } else if (events.frameIds(frame).length == 0) {
-    console.log("changeObservationID: Empty frame, frame=", frame);
-  } else if (!force && events.has(frame, new_id)) {
-    console.log("changeObservationID: ABORT, new_id=", new_id, " already exists");
-  } else {
-    console.log("changeObservationID: There's no bee id=", old_id, " on frame=", frame);
-  }
-  return false;
-}
 export function getFramesWithID(interval, id) {
     return events.framesWithId(interval, id, interval[1]==-1 ? getVideoInfo().nframes : undefined)
 }

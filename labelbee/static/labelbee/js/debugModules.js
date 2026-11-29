@@ -8,6 +8,7 @@ import * as AnnotationStore from './annotation/AnnotationStore.js';
 import * as AnnotationStoreBridge from './annotation/AnnotationStoreBridge.js';
 import * as DebugGlobals from './annotation/DebugGlobals.js';
 import * as Events from './annotation/Events.js';
+import * as IdConflict from './annotation/IdConflict.js';
 import * as Labels from './annotation/Labels.js';
 import * as Model from './annotation/Model.js';
 import * as Refresh from './annotation/Refresh.js';
@@ -39,6 +40,7 @@ import * as LoadFromServer from './commands/LoadFromServer.js';
 import * as SaveToFile from './commands/SaveToFile.js';
 import * as SaveToServer from './commands/SaveToServer.js';
 import * as Alerts from './core/Alerts.js';
+import * as ChoiceDialog from './dialogs/ChoiceDialog.js';
 import * as HashState from './core/HashState.js';
 import * as Notifier from './core/Notifier.js';
 import * as RefreshInstrumentBridge from './core/RefreshInstrumentBridge.js';
@@ -47,8 +49,10 @@ import * as Utils from './core/Utils.js';
 import * as EventsCSVManualFilePicker from './dialogs/EventsCSVManualFilePicker.js';
 import * as FilePickerFromServerDialog from './dialogs/FilePickerFromServerDialog.js';
 import * as FromServerDialog from './dialogs/FromServerDialog.js';
+import * as IdChangeDialog from './dialogs/IdChangeDialog.js';
 import * as LabelListFromServerDialog from './dialogs/LabelListFromServerDialog.js';
 import * as NotificationCenter from './dialogs/NotificationCenter.js';
+import * as ChoiceMenu from './form/ChoiceMenu.js';
 import * as SwapIdDialog from './dialogs/SwapIdDialog.js';
 import * as TimelineDialog from './dialogs/TimelineDialog.js';
 import * as EventsNotes from './form/EventsNotes.js';
@@ -86,12 +90,12 @@ import * as VideoListBrowser from './dialogs/VideoListBrowser.js';
 import * as ZoomView from './zoom/ZoomView.js';
 
 export const DEBUG_MODULES = Object.freeze({
-  AnnotationStore, AnnotationStoreBridge, DebugGlobals, Events, Labels, Model, Refresh, RefreshBridge, SelectionModel,
+  AnnotationStore, AnnotationStoreBridge, DebugGlobals, Events, IdConflict, Labels, Model, Refresh, RefreshBridge, SelectionModel,
   SelectionModelBridge, WrongId, Chrono, ChronoAxes, ChronoControlInteraction, ChronoControls, ChronoData,
   ChronoDragControl, ChronoRender, ChronoState, ChronoUtils, ListenerBag, VideoCacheStatus, VideoKeyframes,
   PageObjects, AnnotationCodec, CsvSchemas, Decode, Export, EditActions, Load, LoadFromFile, LoadFromServer, SaveToFile,
-  SaveToServer, Alerts, HashState, Notifier, RefreshInstrumentBridge, StatusWidget, Utils, EventsCSVManualFilePicker,
-  FilePickerFromServerDialog, VideoListBrowser, FromServerDialog, LabelListFromServerDialog, NotificationCenter, SwapIdDialog, TimelineDialog, EventsNotes, EventTree, Form, VisitControl,
+  SaveToServer, Alerts, ChoiceDialog, HashState, Notifier, RefreshInstrumentBridge, StatusWidget, Utils, EventsCSVManualFilePicker,
+  FilePickerFromServerDialog, VideoListBrowser, FromServerDialog, IdChangeDialog, LabelListFromServerDialog, NotificationCenter, ChoiceMenu, SwapIdDialog, TimelineDialog, EventsNotes, EventTree, Form, VisitControl,
   Csrf, LocalFile, ServerIO, labelBee, ChronoLayout, FitControls, NavMenu, PanelRows, ShowHide, SplitLayout, TouchResize,
   VideoSettings, BeeRect, Drawing, Mouse, SelectedAnnotation, Overlay, OverlayOptions, TimelinePicker, Transform, SelectionControl, Login,
   HoverControl, VideoCache, VideoControl, VideoInfo, VideoList, ZoomView,

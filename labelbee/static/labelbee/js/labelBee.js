@@ -14,7 +14,6 @@ import { initFromServerDialog } from "./dialogs/FromServerDialog.js"
 import { initLabelListFromServerDialog } from "./dialogs/LabelListFromServerDialog.js"
 import { initEventsCSVManualFilePicker } from "./dialogs/EventsCSVManualFilePicker.js"
 import { Chronogram } from "./chrono/Chrono.js";
-import { changeObservationID } from "./annotation/Model.js";
 import { storeUnit, submitDraft } from "./commands/EditActions.js";
 import { initRegionFilters, onTrackWindowChanged } from "./chrono/ChronoControlInteraction.js";
 import { initSelectionControl, labelsProcessKey, updateForm } from "./form/Form.js";
@@ -33,13 +32,13 @@ import { refresh } from "./annotation/RefreshBridge.js";
 import { selection } from "./annotation/SelectionModelBridge.js";
 import { initNotificationCenter } from "./dialogs/NotificationCenter.js";
 import { initSwapIdDialog } from "./dialogs/SwapIdDialog.js";
+import { requestIdChange } from "./dialogs/IdChangeDialog.js";
 import { initTimelineDialog } from "./dialogs/TimelineDialog.js";
 import { toggleHidden } from './layout/ShowHide.js';
 import { setScriptName } from './core/Utils.js';
 
 //var vis;
 
-const change_id_force = 'swap'  // What to do if conflict when changing id
 
 // Debugging levels: `logging` now lives in core/Notifier.js (exposed on window by labelbeeBridge.js)
 
@@ -363,26 +362,7 @@ export function onKeyDown_IDEdit(event) {
       selection.select(frame, new_id)
       notify("success", "ID changed + submitted")
     } else { /* status=="db"*/
-      let old_id = activeObject.id
-      if (logging.keyEvents)
-        console.log("onKeyDown_IDEdit: trying to change ID",
-          { object: activeObject, old_id: old_id, new_id: new_id })
-      if (changeObservationID(frame, old_id, new_id, change_id_force)) {
-        // Successfull
-        activeObject.id = new_id
-        selection.select(frame, new_id)
-        notify("success", "ID changed succesfully!")
-      } else {
-        console.log("onKeyDown_IDEdit: unsuccessfull ID change", {
-          object: activeObject,
-          old_id: old_id,
-          new_id: new_id,
-        });
-        notify("warning", "ID not changed");
-      }
-
-      //console.log(selection.getId())
-      refresh.rebuild();
+      requestIdChange(activeObject, new_id) // asks or tells first when the id is taken (ADR 0022)
     }
   }
 }
