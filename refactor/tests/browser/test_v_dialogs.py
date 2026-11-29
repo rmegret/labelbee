@@ -46,7 +46,8 @@ def test_v3_advanced_list_shows_the_annotations_of_the_database(ui):
     ui.page.click("#from-server-dialog button:has-text('Load #4')")
     ui.wait_js("Object.keys(events.toObject()).length > 0")
     assert ui.n_observations() == 13
-    assert "Events loaded." in ui.page.inner_text("#from-server-dialog .modal-message")
+    ui.page.wait_for_selector("#from-server-dialog", state="hidden")
+    ui.close_load_success("Events loaded from the database, file #4")
 
 
 def test_v4_advanced_list_switches_to_tags(ui):
@@ -106,6 +107,7 @@ def test_v6_video_buttons_list_the_database_and_load_a_video(ui):
     ui.page.click("#from-server-dialog button[data-video-id='1']")
     ui.wait_video()
     ui.page.wait_for_selector("#from-server-dialog", state="hidden")
+    ui.close_load_success("Video loaded: ")
     ui.page.click("#loadVideoFromData")
     ui.page.wait_for_selector(".modal.in .modal-title:has-text('Load Video Manually from Server')")
     ui.allow("500", "images/sort_")      # the sort arrow images of DataTables are not shipped

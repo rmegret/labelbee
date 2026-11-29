@@ -2,7 +2,7 @@
 import { videoManager, setPageObject, fromServerDialog } from '../core/PageObjects.js';
 import { loadEventsFromServerByID, tagsFromServer } from '../commands/LoadFromServer.js';
 import { url_for } from '../core/Utils.js';
-import { typesetAjaxError } from '../core/Alerts.js';
+import { typesetAjaxError, showLoadSuccess } from '../core/Alerts.js';
 import { getVideoInfo } from '../video/VideoInfo.js';
 // The dialog that lists the annotation files of the database (recent events or tags, advanced search, metadata) and loads one (ES module, refactor slice 8 step 13c, ADR 0015), moved unchanged from AnnotationIO.js.
 // The instance is `fromServerDialog` of core/PageObjects.js (on `window` for the inline handlers) (read by commands/LoadFromServer.js, core/Alerts.js, video/VideoControl.js, video/VideoList.js, the
@@ -271,7 +271,8 @@ function FromServerDialog() {
       // The request, the loading and the error message (shown here, the dialog is open) are the command's
       loadEventsFromServerByID(tag_event_ID).then(
         function () {
-          theDialog.setMessage("black", "Events loaded.");
+          theDialog.closeDialog();
+          showLoadSuccess("Events loaded from the database, file #" + tag_event_ID + ".");
         },
         function () {}  // already told by the command (core/Alerts.js)
       );

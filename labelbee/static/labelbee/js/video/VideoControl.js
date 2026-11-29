@@ -927,7 +927,7 @@ VideoControl.prototype.loadVideo2 = function (videoURL, callback) {
   
   let P = new Promise((resolve, reject)=>{
       this.video.addEventListener('loadeddata', ()=>{console.log("loadVideo2: RESOLVED loadeddata videoURL=",videoURL); resolve()}, {once: true});
-      this.video.addEventListener('error', (error)=>{console.log("loadVideo2: REJECTED loadeddata videoURL=",videoURL); reject(error)}, {once: true});
+      this.video.addEventListener('error', (error)=>{console.log("loadVideo2: REJECTED loadeddata videoURL=",videoURL); reject(new Error("could not load " + videoURL))}, {once: true});
       this.video.src = videoURL;
   })
 

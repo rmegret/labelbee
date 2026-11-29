@@ -18,7 +18,8 @@ def test_c8_load_events_from_db_dialog(ui):
     assert ui.n_observations() == 13
     based = ui.js("AnnotationStore.getBasedOn()")                                # lineage of the next save (ADR 0016)
     assert based["source"] == "server-db" and str(based["id"]) == "4" and based["retrievedOn"]
-    assert "Events loaded." in ui.page.inner_text("#from-server-dialog .modal-message")
+    ui.page.wait_for_selector("#from-server-dialog", state="hidden")           # the loading dialog closes itself
+    ui.close_load_success("Events loaded from the database, file #4")
 
 
 HASH = "#video_id=1&video_data=4&frame=10"

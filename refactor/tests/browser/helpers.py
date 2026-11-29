@@ -177,10 +177,18 @@ class App:
 
     # ---- loading files through the real file inputs
     def load_events(self, path):
-        self.page.set_input_files("#load", str(path))
+        self._load_file("#load", path)
 
     def load_tags(self, path):
-        self.page.set_input_files("#loadtags", str(path))
+        self._load_file("#loadtags", path)
+
+    def _load_file(self, selector, path):
+        """Pick the file, wait for the outcome dialog of the load, and close it when it reports a success.
+        The dialog of a failed load stays open for the test to read."""
+        self.page.set_input_files(selector, str(path))
+        self.page.wait_for_selector("#mainAlertDialog.in .modal-body .notification")
+        if not self.page.locator("#mainAlertDialog .notification:not(.alert-success)").count():
+            self.close_main_alert()
 
     def write(self, name, content):
         p = self.tmp / name
@@ -203,6 +211,13 @@ class App:
         """Click the "Close" button of the main alert, as a user does, and wait until it is gone."""
         self.page.click("#mainAlertDialog .modal-footer button")
         self.page.wait_for_selector("#mainAlertDialog", state="hidden")
+        # the backdrop fades out after the dialog is hidden: it still takes the clicks until it is removed
+        self.page.wait_for_function("!!document.querySelector('.modal.in') || !document.querySelector('.modal-backdrop')")
+
+    def close_load_success(self, contains):
+        """Wait for the green dialog of a successful load, check its text and close it."""
+        self.page.wait_for_selector(f"#mainAlertDialog.in .alert-success:has-text({json.dumps(contains)})")
+        self.close_main_alert()
 
     # ---- downloads
     def download(self, click_selector=None, js=None, name="download"):

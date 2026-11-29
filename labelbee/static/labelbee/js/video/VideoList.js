@@ -18,6 +18,7 @@ import { refresh } from "../annotation/RefreshBridge.js";
 import { saveCSVToFile, saveObjToJsonFile } from "../io/LocalFile.js";
 import { getVideoInfo, setVideoInfoObject } from "./VideoInfo.js";
 import { logging } from "../core/Notifier.js";
+import { reportLoadError, showLoadSuccess } from "../core/Alerts.js";
 
 export function VideoManager() {
   const videoManager = this;
@@ -547,9 +548,7 @@ VideoManager.prototype.videoSelected = async function(id, report) {
           report.error("VideoManager.videoSelected ERROR: Unable to retrieve " +
           "selected video's information from server.");
           videoManager.loadingVideoId = false;
-          //throw new Error("VideoManager.videoSelected ERROR: Unable to retrieve video "+id);
-          //reject(new Error("VideoManager.videoSelected ERROR: Unable to retrieve video "+id))
-          throw new Error("VideoManager.videoSelected ERROR: Unable to retrieve video "+id)
+          reject(new Error("VideoManager.videoSelected ERROR: Unable to retrieve video "+id))
         },
         success: function(videoInfoJSON){
           console.log(videoInfoJSON)
@@ -567,8 +566,7 @@ VideoManager.prototype.videoSelected = async function(id, report) {
               if (logging.videoList)
                 console.log("VideoManager.videoSelected: videoManager.setVideoInfo FAILED");
               videoManager.loadingVideoId = false; 
-              throw error
-              //reject(error)
+              reject(error)
             })
       }
     });
@@ -673,8 +671,7 @@ VideoManager.prototype.loadVideoManual = async function(url) {
           //fromServerDialog.setMessage("red", "VideoManager.videoSelected ERROR: Unable to retrieve " +
           //"selected video's information from server.");
           videoManager.loadingVideoId = false;
-          throw new Error("VideoManager.videoSelected ERROR: Unable to retrieve video "+url)
-          //reject(new Error("VideoManager.videoSelected ERROR: Unable to retrieve video "+url))
+          reject(new Error("VideoManager.videoSelected ERROR: Unable to retrieve video "+url))
         },
       success: function(videoStreamInfoJSON){
         console.log(videoStreamInfoJSON)
@@ -700,7 +697,7 @@ VideoManager.prototype.loadVideoManual = async function(url) {
 
   console.log("loadVideoManual: currentVideoID=", info.file_path);
   this.currentVideoID = info.file_path  // Expected to work out with automatic reload
-  this.setVideoInfo(info);
+  return this.setVideoInfo(info); // resolves once the video has loaded
 }
 
 VideoManager.prototype.clickLoadVideoManual = async function() {
@@ -710,5 +707,6 @@ VideoManager.prototype.clickLoadVideoManual = async function() {
     console.log("clickLoadVideoManual: no URL entered");
     return;
   }
-  await this.loadVideoManual(url);
+  await this.loadVideoManual(url)
+    .then(() => showLoadSuccess("Video loaded from " + url + "."), reportLoadError("loading video " + url));
 }

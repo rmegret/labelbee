@@ -183,7 +183,7 @@ def test_a11_parts_of_a_tracks_csv_and_the_show_on_video_toggle(ui):
     ui.open_subpanel("Server storage")
     ui.prompt_answers.append("/data/sample/tracks.csv")
     ui.page.click("a[onclick*='fileIO.loadTracksFromURI']")
-    ui.wait_js("Object.keys(events.toObject()).length > 0")
+    ui.close_load_success("Tracks loaded from /data/sample/tracks.csv")
     assert [p["label"] for p in ui.tracks()["0"]["1"]["parts"]] == ["head", "neck", "thorax", "tail"]
     ui.open_subpanel("Parts labeling")
     before = ui.js("zoomOverlay.flagShowParts")

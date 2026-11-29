@@ -12,7 +12,7 @@ import { statusWidget } from "../core/StatusWidget.js";
 import { loadTracks, loadTags, loadCSVFromRows } from './Load.js';
 import { classifyFilename } from '../codecs/CsvSchemas.js';
 import { ajaxGetJSON, getJSONPromise, fetchCSVRows } from '../io/ServerIO.js';
-import { reportLoadError, showAjaxError } from '../core/Alerts.js';
+import { reportLoadError, showAjaxError, showLoadSuccess } from '../core/Alerts.js';
 import { logging } from '../core/Notifier.js';
 import { url_for } from '../core/Utils.js';
 
@@ -113,7 +113,7 @@ export async function clickLoadTracksCSVFromServer() {
     console.log("clickLoadTracksCSVFromServer: no URL entered");
     return;
   }
-  return loadCSVFromServer(url, "tracks");
+  return loadCSVFromServer(url, "tracks").then(() => showLoadSuccess("Tracks loaded from " + url + "."));
 }
 export async function clickLoadTracksTaggedCSVFromServer() {
   console.log("clickLoadTracksTaggedCSVFromServer: loading video and .tracks_tagged.csv from URL");
@@ -124,9 +124,10 @@ export async function clickLoadTracksTaggedCSVFromServer() {
   }
   const videoURL = url_for("/data")+`/datasets/gurabo4/mp4/${col_videoname}`
   console.log(`Trying to load video from ${videoURL}`)
-  videoManager.loadVideoManual(videoURL);
+  videoManager.loadVideoManual(videoURL)
+    .then(() => showLoadSuccess("Video loaded from " + videoURL + "."), reportLoadError("loading video " + videoURL));
   
   const tracksURL = url_for("/data")+`/datasets/gurabo4/tracks/${col_videoname}.tracks_tagged.csv`
   console.log(`Trying to load tracks_tagged from ${tracksURL}`)
-  return loadCSVFromServer(tracksURL, "tracks_tagged")
+  return loadCSVFromServer(tracksURL, "tracks_tagged").then(() => showLoadSuccess("Tracks loaded from " + tracksURL + "."))
 }

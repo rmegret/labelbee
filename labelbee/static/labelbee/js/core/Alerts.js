@@ -29,6 +29,10 @@ function showLoadError(what, error) {
     mainAlert(html, "load");
   }
 }
+/** A load the user asked for has succeeded: shown in the dialog of the notification center (ADR 0021). */
+export function showLoadSuccess(text) {
+  notify("success", text, { source: "load" });
+}
 // To be used as the last `.catch` of a loader pipeline
 export function reportLoadError(what) {
   return function (error) {

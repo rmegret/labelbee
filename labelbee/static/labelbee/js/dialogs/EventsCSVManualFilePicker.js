@@ -7,7 +7,7 @@ import { FilePickerFromServerDialog } from "./FilePickerFromServerDialog.js"
 import { url_for } from "../core/Utils.js"
 import { loadCSVFromServer } from "../commands/LoadFromServer.js"
 import * as CsvSchemas from "../codecs/CsvSchemas.js"
-import { printMessage } from "../core/Alerts.js";
+import { printMessage, showLoadSuccess } from "../core/Alerts.js";
 
 // ## Manual load of events
 
@@ -54,7 +54,8 @@ class EventsCSVManualFilePicker {
     } catch (e) {
       return; // reportLoadError already showed it
     }
-    dialog.div.find(".modal-message").append($("<div>").text("Loaded as " + res.chosen.label + "."));
+    this.close();
+    showLoadSuccess(res.filename + " loaded as " + res.chosen.label + ".");
   }
   open() {
     this.filePicker.openDialog();

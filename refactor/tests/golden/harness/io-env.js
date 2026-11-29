@@ -27,7 +27,7 @@ const IO_FUNCTIONS = [
   // loader helpers (slice 3 step 4)
   'readFileAsText', 'ajaxGetJSON', 'getJSONPromise', 'fetchCSVRows', 'loadTracksFromText', 'loadTagsFromText',
   // load errors (slice 3 step 5, Q23)
-  'escapeHTML', 'showLoadError', 'reportLoadError',
+  'escapeHTML', 'showLoadError', 'reportLoadError', 'showLoadSuccess',
 ];
 const CODEC_FUNCTIONS = [
   'sanitizeEvents', 'tagsAddFrames', 'decodeTags', 'db_to_json', 'tracks_csv_to_json', 'tags_csv_to_json',
@@ -148,7 +148,7 @@ async function loadIoEnv() {
       },
       // the views are refreshed through the page's `refresh` (RefreshBridge.js); the steps are recorded under the names of the page
       refresh: { notes: () => ctx.updateEventsNotes(), regionControls: () => {}, timeBase: () => {}, chrono: () => fx('refreshChronogram'), chronoHeight: () => fx('adjustChronogramHeight'), frame: () => fx('onFrameChanged') },
-      videoManager: { loadVideoManual: (u) => fx('loadVideoManual', u) },
+      videoManager: { loadVideoManual: (u) => { fx('loadVideoManual', u); return Promise.resolve(); } },
       statusWidget: {
         statusRequest: (...a) => fx('statusRequest', ...a),
         statusUpdate: (...a) => fx('statusUpdate', ...a),
@@ -161,7 +161,9 @@ async function loadIoEnv() {
     };
     // Since step 15a the main alert is drawn by dialogs/NotificationCenter.js, reached through `notify`: the alert is recorded
     // with the same effects as when `mainAlert` drew it, so the goldens keep pinning what the user is told
+    // A load success (step 15a2) is not recorded: the goldens pin failures
     sandbox.notify = (level, html) => {
+      if (level === 'success') return;
       const modal = ctx.$('#mainAlertDialog');
       modal.data('bs.modal');
       ctx.$('#mainAlertDialog .modal-body').html(html);

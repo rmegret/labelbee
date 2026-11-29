@@ -8,6 +8,8 @@
 import { videoManager, fromServerDialog } from "../core/PageObjects.js";
 import { getUserData } from "../session/Login.js";
 import { url_for } from "../core/Utils.js";
+import { reportLoadError, showLoadSuccess } from "../core/Alerts.js";
+import { getVideoInfo } from "../video/VideoInfo.js";
 import { FilePickerFromServerDialog } from "./FilePickerFromServerDialog.js";
 
 const REFRESH_BUTTON = "<button type='button' data-video-action='refresh'>Refresh Video List</button>";
@@ -26,7 +28,10 @@ export function initVideoListBrowser() {
   $("#from-server-dialog")
     .on("click", "[data-video-action='refresh']", () => fetchVideoList())
     .on("click", "button[data-video-id]", function () {
-      videoManager.videoSelected(Number($(this).attr("data-video-id")), videoLoadReport);
+      const id = Number($(this).attr("data-video-id"));
+      // The dialog itself closes when the video has loaded (VideoControl.onVideoLoaded2)
+      videoManager.videoSelected(id, videoLoadReport)
+        .then(() => showLoadSuccess("Video loaded: " + getVideoInfo().name + "."), reportLoadError("loading video " + id));
     });
   $("#loadVideoFromDB").on("click", () => openVideoList());
 
@@ -37,7 +42,10 @@ export function initVideoListBrowser() {
     //   console.log("fileLoadedCallback: ", file, content);
     // },
     loadFileFunction: function (uri) {
-      videoManager.loadVideoManual(uri);
+      videoManager.loadVideoManual(uri).then(() => {
+        filePicker.closeDialog();
+        showLoadSuccess("Video loaded from " + uri + ".");
+      }, reportLoadError("loading video " + uri));
     },
     dialogName: "Load Video Manually from Server",
   });

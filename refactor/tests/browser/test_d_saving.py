@@ -49,7 +49,7 @@ def test_d2_save_after_a_csv_import_works_and_history_is_an_array(ui):
     ui.open_subpanel("Server storage")
     ui.prompt_answers.append("/data/sample/tracks.csv")
     ui.page.click("a[onclick*='fileIO.loadTracksFromURI']")
-    ui.wait_js("Object.keys(events.toObject()).length > 0")
+    ui.close_load_success("Tracks loaded from ")
     assert isinstance(ui.tracks_info()["history"], str)                  # an import keeps its history as a string in memory
     saved = ui.save_events_v2()                                          # it used to fail here (DEBT-706)
     assert isinstance(saved["info"]["history"], list)
@@ -151,8 +151,8 @@ def test_d6_the_lineage_of_a_server_load_is_sent_with_the_next_save(ui, saved_di
     ui.page.click("input[value='Load Events from DB']")                # loads annotation 4 (events_v2.json)
     ui.page.wait_for_selector("#from-server-dialog", state="visible")
     ui.page.click("#from-server-dialog button:has-text('Yes')")
-    ui.wait_js("Object.keys(events.toObject()).length > 0")
-    ui.page.keyboard.press("Escape")
+    ui.page.wait_for_selector("#from-server-dialog", state="hidden")
+    ui.close_load_success("Events loaded from the database")
     ui.page.click("#eventsToServerV2")
     row = _wait_saved(saved_dir)[0]
     assert str(row["created_from_id"]) == "4"
@@ -173,8 +173,8 @@ def _load_events_from_db(ui):
     ui.page.click("input[value='Load Events from DB']")                # loads annotation 4 (events_v2.json)
     ui.page.wait_for_selector("#from-server-dialog", state="visible")
     ui.page.click("#from-server-dialog button:has-text('Yes')")
-    ui.wait_js("Object.keys(events.toObject()).length > 0")
-    ui.page.keyboard.press("Escape")
+    ui.page.wait_for_selector("#from-server-dialog", state="hidden")
+    ui.close_load_success("Events loaded from the database")
 
 
 def test_d6_a_local_file_load_replaces_the_lineage_of_the_server_load(ui, sample_dir, saved_dir):

@@ -14,7 +14,8 @@ badge, other routes) comes later, as does adapting where a message appears.
 |---|---|
 | Dialog | Most messages go to the history only. Load results open the dialog: red when it fails, green when it succeeds. The two former browser alerts (save success, duplicate entries) and the dialogs that already block (main alert) keep opening one (reading of [Q58](../QUESTIONS.md#q58) with [Q60](../QUESTIONS.md#q60)) |
 | Waiting text | Not a notification: not recorded |
-| Server dialog | Still closes by itself after a successful load |
+| Loading dialogs | Every dialog that loads closes by itself after a successful load: the server dialog and the two `/data` pickers (video, events) (maintainer, 2026-11-28) |
+| Which loads report | Those started by the user from a dialog, a button or a file field. A load from the page address (`#video_id`, `#video_data`) is silent when it succeeds, so that opening a page shows no dialog |
 | Several destinations per message | Later; one destination rule now |
 | Entry file | `notify` is added to `core/Notifier.js`, whose handlers the page already sets ([ADR 0003](0003-notifier.md)). No new folder; [Q61](../QUESTIONS.md#q61) stays open for refresh |
 
@@ -61,6 +62,7 @@ The two clears of the box disappear with it.
 | Step | What | Visible change |
 |---|---|---|
 | 15a | entry, center, button, history window; `mainAlert` and browser alerts go through it (names kept; the golden harness only gains a `notify` stand-in, goldens unchanged) | button and history; alerts use the page dialog |
+| 15a2 | load results: green or red, loading dialogs close; the video loads end their promise on success and on failure | a dialog after each load |
 | 15b | Swap ID dialog; update `test_a8`, `test_l8` | swap in its own window |
 | 15c | Timeline dialog | crops in a window |
 | 15d | the other box messages go to `notify`, one browser test per warning path | warnings appear in the dialog |

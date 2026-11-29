@@ -47,14 +47,16 @@ def test_k4_load_goes_through_the_detected_loader(ui):
     ui.page.wait_for_selector(".modal.in .file-schema-validation .ok")
     ui.page.click(".modal.in .modal-footer button:has-text('Load')")
     ui.wait_js("Object.keys(events.toObject()).length > 0")
+    ui.page.wait_for_selector("#dialog-filepicker-from-server", state="hidden")     # the picker closes itself
+    ui.close_load_success("loaded as ")
     assert ui.tracks_info()["source"].startswith('Converted from CSV')
     assert len(ui.tags()) > 0          # the tags loader also fills the Tags
 
 
 def test_k4b_mapping_table_and_loading_of_events_and_detections(ui):
     ui.open()
-    open_picker_in_sample(ui, "sample_gurabo")
     for suffix, field_cell, expected in [(".events.csv", "position", "track_startx/y"), (".detections.csv", "id", "detection_id")]:
+        open_picker_in_sample(ui, "sample_gurabo")
         ui.page.click(".modal.in button:has-text('%s [data]')" % suffix)
         ui.page.wait_for_selector(".modal.in .file-schema-mapping")
         rows = ui.page.locator(".modal.in .file-schema-mapping tr", has_text=field_cell)
@@ -62,7 +64,7 @@ def test_k4b_mapping_table_and_loading_of_events_and_detections(ui):
         assert ui.page.locator(".modal.in .file-schema-mapping tr.map-ignored").count() == 1
         ui.page.click(".modal.in .modal-footer button:has-text('Load')")
         ui.wait_js("Object.keys(events.toObject()).length > 0 && /%s/.test(events.info.source)" % suffix.replace(".", "\\."))
-        assert "Loaded as" in ui.page.inner_text(".modal.in .modal-message")
+        ui.close_load_success("loaded as ")
 
 
 def test_k5_event_tree_of_the_selected_event(ui, sample_dir):

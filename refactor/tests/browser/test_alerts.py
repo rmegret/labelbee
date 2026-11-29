@@ -73,3 +73,30 @@ def test_n3_the_empty_history_says_so(ui):
     ui.open(hash="", wait_video=False)
     assert history_rows(ui) == []
     assert ui.page.is_visible("#notificationsDialog .notifications-empty")
+
+
+def test_load_from_data_video_reports_and_closes_the_picker(ui):
+    """Step 15a2: a /data video load closes the picker and shows green; a failed one keeps it and shows red."""
+    info = {"video_info": {"nb_frames": "40", "width": 480, "height": 270, "r_frame_rate": "20/1", "duration": "2"}}
+    ui.open(hash="", wait_video=False)
+    ui.open_panel("Video Info")
+
+    def pick():
+        ui.page.click("#loadVideoFromData")
+        ui.page.click(".modal.in button:has-text('sample/')")
+        ui.page.click(".modal.in button:has-text('sample.mp4 [data]')")
+        ui.page.click(".modal.in .modal-footer button:has-text('Load')")
+
+    ui.allow("404", "stream.json", "Unable to retrieve", "loading video")
+    pick()                                   # the dev webapp has no .stream.json: the load fails
+    ui.page.wait_for_selector("#mainAlertDialog.in .alert-danger:has-text('loading video')")
+    ui.close_main_alert()
+    assert ui.page.locator("#dialog-filepicker-from-server").is_visible()
+    ui.page.click("#dialog-filepicker-from-server .modal-footer button:has-text('Close')")
+    ui.page.wait_for_selector("#dialog-filepicker-from-server", state="hidden")
+
+    ui.page.route("**/*.stream.json", lambda route: route.fulfill(json=info))
+    pick()
+    ui.close_load_success("Video loaded from ")
+    ui.page.wait_for_selector("#dialog-filepicker-from-server", state="hidden")
+    ui.wait_video()

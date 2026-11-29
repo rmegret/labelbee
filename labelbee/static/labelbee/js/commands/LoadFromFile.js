@@ -8,7 +8,7 @@
  * as the load error of the file too (slice 3 step 4, ADR 0005).
  */
 import { loadTracksFromText, loadTagsFromText } from './Load.js';
-import { reportLoadError } from '../core/Alerts.js';
+import { reportLoadError, showLoadSuccess } from '../core/Alerts.js';
 import { readFileAsText } from '../io/LocalFile.js';
 
 export function initFileImport() {
@@ -29,6 +29,7 @@ export function loadEventsFromFile(event) {
   console.log("loadEventsFromFile: importing from JSON file:", fileToRead);
 
   return readFileAsText(fileToRead).then((text) => loadTracksFromText(text, fileToRead.name))
+    .then(() => showLoadSuccess("Events loaded from file " + fileToRead.name + "."))
     .catch(reportLoadError("loading events from file " + fileToRead.name));
 }
 
@@ -45,5 +46,6 @@ export function loadTagsFromFile(event) {
   console.log("loadTagsFromFile: importing from JSON file:", fileToRead);
 
   return readFileAsText(fileToRead).then(loadTagsFromText)
+    .then(() => showLoadSuccess("Tags loaded from file " + fileToRead.name + "."))
     .catch(reportLoadError("loading tags from file " + fileToRead.name));
 }
