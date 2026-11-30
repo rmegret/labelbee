@@ -44,6 +44,9 @@ export function FilePickerFromServerDialog() {
     //   categories() -> [{key, label, loadable}], classify(uri) -> {key, label, loadable} or null,
     //   inspect(uri) -> Promise<detection result of CsvSchemas.detectSchema>
     theDialog.schemaProvider = params.schemaProvider ? params.schemaProvider : null;
+
+    // Optional: () -> file name of the loaded video ("" without one); shows the "From Video" button of the filter
+    theDialog.videoName = params.videoName ? params.videoName : null;
   };
   
   this.openDialog = function () {
@@ -99,10 +102,11 @@ export function FilePickerFromServerDialog() {
       .on("click", theDialog.onClickPreview);
 
     theDialog.setupFilter();
+    theDialog.setupPreviewPane();
 
     div.find(".modal-body").html("[...]");
     div
-      .find(".modal-message")
+      .find(".modal-status")
       .html("<div>Loading file list from server. Please wait...</div>");
 
     div.modal("show");
@@ -151,7 +155,7 @@ export function FilePickerFromServerDialog() {
           !("dirs" in json)
         ) {
           div.find(".modal-body").html("No valid JSON");
-          div.find(".modal-message").html("Format error in server response");
+          div.find(".modal-status").html("Format error in server response");
           mainAlert("Format error in server response", "load");
           return;
         }
@@ -168,20 +172,21 @@ export function FilePickerFromServerDialog() {
           
           // Use direct download uri if defined (faster download)
           // Otherwise, use the uri to the api (less efficient)
+          // One row per file, which the name filter shows or hides
+          const row = $("<div class='file-row'>").attr("data-name", item["filename"]);
+          listdiv.append(row);
           if (item['download_uri'] != null) {
             //let button2 = $("<button class='btn-xs btn-default'>Direct download</button>");
             let button2 = $("<button>" + item["filename"] + " [data]</button>");
             button2.attr("data-uri", item["download_uri"]);
             button2.on("click", theDialog.onClickFile);
-            listdiv.append(button2);
+            row.append(button2);
           } else {
             let button = $("<button>" + item["filename"] + "[api]</button>");
             button.attr("data-uri", item["uri"]);
             button.on("click", theDialog.onClickFile);
-            listdiv.append(button);
+            row.append(button);
           }
-
-          listdiv.append($("<br>"));
 
           //html += '<button onclick="filePickerFromServerDialog.onClickFile(' + "'" + item['uri'] + "'" + ')">' + item['filename'] + '</button> <br>'
         }
@@ -202,7 +207,8 @@ export function FilePickerFromServerDialog() {
         theDialog.currentRoute = route;
         theDialog.updateUpButton();
 
-        div.find(".modal-message").html("");
+        div.find(".modal-status").html("");
+        theDialog.closePreview();
         theDialog.applyFilter();
 
         // Nothing else to do here:
@@ -210,7 +216,7 @@ export function FilePickerFromServerDialog() {
         // and filled with links to each Track file
         // Clicking on one of the link will trigger eventsFromServer()
       },
-      error: listingError("the folder " + route, (text) => div.find(".modal-message").text(text)),
+      error: listingError("the folder " + route, (text) => div.find(".modal-status").text(text)),
     });
   };
 
@@ -278,9 +284,16 @@ export function FilePickerFromServerDialog() {
 
   // #region SCHEMA DETECTION (only with a schemaProvider)
 
+  // The filter row: by name (all pickers), by type (only with a schemaProvider)
   this.setupFilter = function () {
+    div.find(".file-filter-text").val("").off("input").on("input", () => theDialog.applyFilter());
+    div.find(".file-filter-clear").off("click").on("click", () => theDialog.setNameFilter(""));
+    const videoName = theDialog.videoName ? theDialog.videoName() : "";
+    div.find(".file-filter-video").toggle(theDialog.videoName != null).prop("disabled", !videoName)
+      .off("click").on("click", () => theDialog.setNameFilter(videoName));
+
     const provider = theDialog.schemaProvider;
-    const box = div.find(".modal-filter");
+    const box = div.find(".file-filter-type-box");
     if (provider == null) {
       box.hide();
       return;
@@ -298,14 +311,20 @@ export function FilePickerFromServerDialog() {
     box.show();
   };
 
+  this.setNameFilter = function (text) {
+    div.find(".file-filter-text").val(text);
+    theDialog.applyFilter();
+  };
+
+  // Hides files only: the folders stay, to go on navigating with the same filter
   this.applyFilter = function () {
-    if (theDialog.schemaProvider == null) return;
-    const wanted = div.find(".file-filter-type").val() || "";
+    const wanted = theDialog.schemaProvider == null ? "" : div.find(".file-filter-type").val() || "";
+    const text = div.find(".file-filter-text").val();
     div.find(".file-row").each(function () {
       const row = $(this);
-      let show = true;
-      if (wanted === "*loadable") show = row.attr("data-loadable") === "true";
-      else if (wanted !== "") show = row.attr("data-category") === wanted;
+      let show = row.attr("data-name").includes(text);
+      if (wanted === "*loadable") show = show && row.attr("data-loadable") === "true";
+      else if (wanted !== "") show = show && row.attr("data-category") === wanted;
       row.toggle(show);
     });
   };
@@ -314,6 +333,7 @@ export function FilePickerFromServerDialog() {
     const uri = item["download_uri"] != null ? item["download_uri"] : item["uri"];
     const cat = theDialog.schemaProvider.classify(item["filename"]);
     const row = $("<div class='file-row'>");
+    row.attr("data-name", item["filename"]);
     row.attr("data-category", cat ? cat.key : "");
     row.attr("data-loadable", cat && cat.loadable ? "true" : "false");
     const button = $("<button>").text(item["filename"] + (item["download_uri"] != null ? " [data]" : "[api]"));
@@ -331,10 +351,12 @@ export function FilePickerFromServerDialog() {
 
   // Show the detected schema and the column validation of the file in the message area
   this.validateFile = function (uri) {
-    const msg = div.find(".modal-message");
+    const msg = theDialog.openPreview();
+    const ticket = theDialog.previewTicket;
     msg.html("Reading header of " + $("<span>").text(uri).html() + "...");
     return theDialog.schemaProvider.inspect(uri).then(function (res) {
       if (div.find(".dir-uri-text").val() !== uri) return res; // another file was clicked meanwhile
+      if (ticket !== theDialog.previewTicket) return res; // the pane was closed meanwhile
       msg.empty().append(theDialog.describeDetection(res));
       return res;
     }).catch(function (e) {
@@ -372,6 +394,44 @@ export function FilePickerFromServerDialog() {
 
   // #endregion
 
+  // #region PREVIEW PANE: the lower part of the split, shown while it has something to say about a file
+
+  this.previewTicket = 0; // changes when the pane is closed: a late answer must not write into a later one
+
+  // At each opening of the dialog: closed, with the split back at 50%
+  this.setupPreviewPane = function () {
+    const pane = div.find(".file-preview-pane").css("flex-basis", "");
+    theDialog.closePreview();
+    div.find(".file-preview-close").off("click").on("click", () => theDialog.closePreview());
+    let grab = 0; // where the header was grabbed, below the top of the pane
+    div.find(".file-preview-header").off("pointerdown pointermove")
+      .on("pointerdown", function (evt) {
+        if ($(evt.target).closest("button").length) return;
+        grab = evt.clientY - pane[0].getBoundingClientRect().top;
+        this.setPointerCapture(evt.originalEvent.pointerId);
+      })
+      .on("pointermove", function (evt) {
+        if (!this.hasPointerCapture(evt.originalEvent.pointerId)) return;
+        const split = div.find(".modal-split")[0].getBoundingClientRect();
+        const percent = 100 * (split.bottom - evt.clientY + grab) / split.height;
+        pane.css("flex-basis", Math.min(80, Math.max(20, percent)) + "%");
+      });
+  };
+
+  // Opens the pane and returns its message area
+  this.openPreview = function () {
+    div.find(".file-preview-pane").show();
+    return div.find(".modal-message");
+  };
+
+  this.closePreview = function () {
+    theDialog.previewTicket++;
+    div.find(".modal-message").empty();
+    div.find(".file-preview-pane").hide();
+  };
+
+  // #endregion
+
   this.onClickLoad = function (evt) {
     console.log("FilePickerFromServerDialog: onClickLoad ", evt);
     const uri = div.find(".dir-uri-text").val();
@@ -394,7 +454,7 @@ export function FilePickerFromServerDialog() {
       return
     }
 
-    div.find(".modal-message").html("Loading file from " + uri + "...");
+    theDialog.openPreview().html("Loading file from " + uri + "...");
 
     $.ajax({
       url: uri,
@@ -434,11 +494,12 @@ export function FilePickerFromServerDialog() {
       "FilePickerFromServerDialog: preview file from URL '" + uri + "'..."
     );
     if (uri == null) {
-      div.find(".modal-message").html("");
+      theDialog.closePreview();
       return;
     }
 
-    div.find(".modal-message").html("Loading file from " + uri + "...");
+    theDialog.openPreview().html("Loading file from " + uri + "...");
+    const ticket = theDialog.previewTicket;
 
     $.ajax({
       url: uri,
@@ -452,6 +513,7 @@ export function FilePickerFromServerDialog() {
         console.log("content=", content);
 
         console.log("FilePickerFromServerDialog: file loaded");
+        if (ticket !== theDialog.previewTicket) return; // the pane was closed meanwhile
         div.find(".modal-message").append($("<pre>").text(content));
       },
     });

@@ -1600,14 +1600,28 @@
           <button type="button" class="dir-uri-btn-refresh btn btn-default btn-xs" title="Read the content of this path again">Refresh</button>
           <button type="button" class="dir-uri-btn btn btn-success btn-xs">Load</button>
         </div>
-        <div class="modal-filter" style="display:none;">
-          <label>Type: <select class="file-filter-type"></select></label>
+        <div class="modal-filter">
+          <label class="file-filter-type-box" style="display:none;">Type: <select class="file-filter-type"></select></label>
+          <input type="text" class="file-filter-text btn-xs" placeholder="Filter file names" title="Files whose name contains this exact text" />
+          <button type="button" class="file-filter-clear btn btn-default btn-xs">Clear</button>
+          <button type="button" class="file-filter-video btn btn-default btn-xs" style="display:none;" title="Filter by the name of the loaded video">From Video</button>
         </div>
-        <div class="modal-body">
-          <!-- To be filled up by AJAX request -->
+        <div class="modal-status">
+          <!-- State of the folder listing -->
         </div>
-        <div class="modal-message">
-          <!-- To be filled up by AJAX request -->
+        <div class="modal-split">
+          <div class="modal-body">
+            <!-- To be filled up by AJAX request -->
+          </div>
+          <div class="file-preview-pane" style="display:none;">
+            <div class="file-preview-header" title="Drag to move the split">
+              <span>Preview</span>
+              <button type="button" class="file-preview-close close" title="Close the preview">&times;</button>
+            </div>
+            <div class="modal-message">
+              <!-- Validation or content of the chosen file -->
+            </div>
+          </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
