@@ -194,6 +194,7 @@ and is its own commit series and review. The next slice is chosen after the prev
   - (22) ID editing, requested changes [x] taken-ID policy and wrongID dialog ([ADR 0022](design/0022-id-conflict-policy-wrongid-dialog.md))
   - (23) phones and narrow layout [x] Done key, long press creates a box, sidebar covers handles
   - (24) quick fixes [x] blank or taken ID refused (DEBT-844), listing errors shown, C13 runs
+  - (25) review fixes [x] default safe; failed edits stay consistent; tap position; smallest ID
 
 Backlog, unordered, not commitments (module names from `intent/modules.md`):
 
