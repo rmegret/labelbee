@@ -6,6 +6,16 @@ const MOVE_PX = 10; // a finger is never quite still
 
 let cancelPending = null;
 
+/** {offsetX, offsetY, clientX, clientY} of a mouse event, or of a touch event (its first changed finger): a touch event
+ * has none of these itself. Offsets are relative to the target element. */
+export function eventPoint(e) {
+  if (!e.changedTouches) return { offsetX: e.offsetX, offsetY: e.offsetY, clientX: e.clientX, clientY: e.clientY };
+  const finger = e.changedTouches[0];
+  const box = e.target.getBoundingClientRect();
+  return { offsetX: finger.clientX - box.left, offsetY: finger.clientY - box.top,
+    clientX: finger.clientX, clientY: finger.clientY };
+}
+
 /**
  * `start`: the touchstart event. Calls one of, once:
  *  - held({offsetX, offsetY, clientX, clientY}), while the finger is still down, after it stayed in place for HOLD_MS
@@ -18,9 +28,7 @@ export function watchLongPress(start, { held, released }) {
   if (start.touches.length !== 1) return;
 
   const finger = start.changedTouches[0];
-  const box = start.target.getBoundingClientRect();
-  const point = { offsetX: finger.clientX - box.left, offsetY: finger.clientY - box.top,
-    clientX: finger.clientX, clientY: finger.clientY };
+  const point = eventPoint(start);
 
   const find = (touches) => Array.from(touches).find((t) => t.identifier === finger.identifier);
   const onMove = (e) => {

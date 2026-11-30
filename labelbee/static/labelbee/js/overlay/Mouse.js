@@ -4,7 +4,7 @@
 // `overlay`, `chrono` and `videoControl` come from core/PageObjects.js.
 
 import { videoControl, overlay, chrono } from '../core/PageObjects.js';
-import { watchLongPress } from "./LongPress.js"
+import { eventPoint, watchLongPress } from "./LongPress.js"
 import { addDraftRect, createRect, rectToGeometry, updateRectObsGeometry } from "./BeeRect.js"
 import { tagAngle } from "./Drawing.js"
 import { getObsHandle } from "../annotation/Model.js"
@@ -73,6 +73,7 @@ export function newRectForCurrentTag() {
  * taken on the frame. null when that cannot be had: the user is told and no box must be created. */
 function predictForNewBox(videoXY) {
   try {
+    if (!Number.isFinite(videoXY.x) || !Number.isFinite(videoXY.y)) throw new Error("no position for the new box")
     let frame = videoControl.getCurrentFrame()
     let interval = [frame - chrono.config.trackWindow.trackWindowBackward, frame + chrono.config.trackWindow.trackWindowForward]
     if (interval[0] < 0) interval[0] = 0
@@ -93,8 +94,7 @@ function predictForNewBox(videoXY) {
 
 /* Create new rect from prediction */
 function onMouseDown_predict(option) {
-  var startX = option.e.offsetX,
-    startY = option.e.offsetY;
+  const { offsetX: startX, offsetY: startY } = eventPoint(option.e);
   let canvasXY = { x: startX, y: startY };
   let videoXY = overlay.canvasToVideoPoint(canvasXY);
   var rect;
@@ -344,7 +344,8 @@ function onMouseDown_interactiveRect(option) {
 function onMouseDown_selectMultiframe(option) {
   console.log("onMouseDown_selectMultiframe: option=", option);
 
-  let ptCanvas = { x: option.e.offsetX, y: option.e.offsetY };
+  const { offsetX, offsetY } = eventPoint(option.e);
+  let ptCanvas = { x: offsetX, y: offsetY };
   let pt = overlay.canvasToVideoPoint(ptCanvas);
 
   var tmp;

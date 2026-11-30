@@ -116,3 +116,53 @@ def test_a_long_press_on_a_box_creates_no_box(ui, sample_dir):
     before = ui.tracks()
     finger.press(at[0], at[1], HOLD_MS + 300)
     assert ui.tracks() == before
+
+
+def shift_click_box(ui, x, y):
+    """{id: box} that a Shift+click at (x, y) creates; it is deleted again."""
+    before = boxes(ui)
+    ui.page.keyboard.down("Shift")
+    ui.page.mouse.click(x, y)
+    ui.page.keyboard.up("Shift")
+    ui.settle(500)
+    made = {i: b for i, b in boxes(ui).items() if i not in before}
+    ui.page.click("#deleteButton")
+    ui.settle(500)
+    assert boxes(ui) == before
+    return made
+
+
+@pytest.mark.parametrize("pointer", ["tap", "mouse click"])
+def test_new_annotation_mode_creates_one_box_where_the_pointer_is(ui, sample_dir, pointer):
+    finger, (x, y), _ = ready(ui, sample_dir)
+    expected = shift_click_box(ui, x, y)
+    before = boxes(ui)
+    ui.js("() => { overlay.opts.clickModeNewAnnotation = true }")
+    if pointer == "tap":
+        finger.press(x, y, 100)
+    else:
+        ui.page.mouse.click(x, y)
+        ui.settle(500)
+    ui.page.wait_for_timeout(500)                                        # no second box from an emulated mouse event
+    made = {i: b for i, b in boxes(ui).items() if i not in before}
+    assert made.keys() == expected.keys()
+    (new_id,) = made
+    assert made[new_id] == pytest.approx(expected[new_id], abs=3)
+
+
+@pytest.mark.parametrize("pointer", ["tap", "mouse click"])
+def test_select_trajectory_mode_finds_the_box_under_the_pointer(ui, sample_dir, pointer):
+    finger, _, _ = ready(ui, sample_dir)
+    at = ui.box_center("1")                                              # where bee 1 is in frame 0
+    ui.goto_frame(2)
+    ui.settle(500)
+    ui.js("() => { overlay.opts.clickModeSelectMultiframe = true; overlay.opts.showObsTracks = true }")
+    before = ui.tracks()
+    if pointer == "tap":
+        finger.press(at["x"], at["y"], 100)
+    else:
+        ui.page.mouse.click(at["x"], at["y"])
+    ui.settle(800)
+    assert ui.tracks() == before
+    assert ui.js("() => String(selection.getId())") == "1"
+    assert ui.frame() == 0
