@@ -32,7 +32,7 @@ nothing is lost given:
 
 | Need | In the dialog / form |
 |---|---|
-| wrongid, correct ID unknown | Confirm with an empty field (also clears `newid`) |
+| wrongid, correct ID unknown | Confirm with an empty field (also clears `newid` and `fix.newid`) |
 | switch wrongid off, keeping `newid` | third button "Remove wrongID", when the label is on (d: beyond Confirm / Cancel) |
 | see `newid` without acting | the wrongID button of the BeeID panel shows it |
 

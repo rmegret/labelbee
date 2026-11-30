@@ -35,6 +35,10 @@ export function newidTyped(obs, newid) {
  * the correct id is unknown). */
 export function wrongidConfirmed(obs, newid) {
   const on = wrongidToggled(obs, true);
+  if (newid == null && obs.fix && obs.fix.newid != null) { // "unknown" empties both copies: `fix.newid` too
+    on.fix = copyFix(obs);
+    delete on.fix.newid;
+  }
   return Object.assign(on, newidTyped(Object.assign({}, obs, on), newid));
 }
 

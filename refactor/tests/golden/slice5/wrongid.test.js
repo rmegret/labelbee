@@ -28,7 +28,9 @@ test('wrongidConfirmed: the label and the typed id in one write; empty: the labe
   assert.deepEqual(json(W.wrongidConfirmed({ ID: '1', labels: '' }, undefined)), { labels: 'wrongid', fix: {} });
   const obs = { ID: '1', labels: 'wrongid', newid: '4', fix: { newid: '4', tagangle: 90 } };
   assert.deepEqual(json(W.wrongidConfirmed(obs, '9')), { labels: 'wrongid', newid: '9', fix: { newid: '9', tagangle: 90 } });
-  assert.equal(W.wrongidConfirmed(obs, undefined).newid, undefined);
+  const unknown = W.wrongidConfirmed(obs, undefined);
+  assert.equal(unknown.newid, undefined);
+  assert.deepEqual(unknown.fix, { tagangle: 90 }); // fix.newid goes too, the rest of fix stays
   assert.deepEqual(obs.fix, { newid: '4', tagangle: 90 });
 });
 
