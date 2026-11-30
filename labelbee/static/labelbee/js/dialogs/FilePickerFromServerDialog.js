@@ -2,6 +2,10 @@
 import { url_for } from "../core/Utils.js"
 import { showAjaxError, listingError, mainAlert } from "../core/Alerts.js"
 import { notify } from "../core/Notifier.js"
+import { fetchTextHead, formatBytes } from "../core/FileHead.js"
+import { videoFirstFrameImage } from "../video/FirstFrameImage.js"
+
+const VIDEO_URI = /\.(mp4|m4v|mov|webm|ogv|mkv|avi)(\?.*)?$/i; // previewed by a frame instead of by their first bytes
 
 // The dialog that picks a file in a directory of the server (`/rest/...` listing, preview, load) (ES module, refactor slice 8 step 13c, ADR 0015), moved unchanged from labelBee.js.
 // Used by dialogs/EventsCSVManualFilePicker.js and video/VideoList.js (imports). Page globals read at call time: `url_for`...
@@ -99,6 +103,7 @@ export function FilePickerFromServerDialog() {
       .find(".dir-uri-btn-preview")
       .off("click")
       .on("click", theDialog.onClickPreview);
+    div.find(".dir-uri-btn-headers").toggle(theDialog.schemaProvider != null).off("click").on("click", theDialog.onClickHeaders);
 
     theDialog.setupFilter();
     theDialog.setupPreviewPane();
@@ -355,11 +360,11 @@ export function FilePickerFromServerDialog() {
     msg.html("Reading header of " + $("<span>").text(uri).html() + "...");
     return theDialog.schemaProvider.inspect(uri).then(function (res) {
       if (div.find(".dir-uri-text").val() !== uri) return res; // another file was clicked meanwhile
-      if (ticket !== theDialog.previewTicket) return res; // the pane was closed meanwhile
+      if (ticket !== theDialog.previewTicket) return res; // the pane was closed or shows something else by now
       msg.empty().append(theDialog.describeDetection(res));
       return res;
     }).catch(function (e) {
-      msg.empty().append($("<div class='file-schema-validation'>").append(
+      if (ticket === theDialog.previewTicket) msg.empty().append($("<div class='file-schema-validation'>").append(
         $("<span class='bad'>").text("Could not read the header: " + e.message)));
       notify("error", "Could not read the header: " + e.message, { source: "load", shownInline: true });
       throw e;
@@ -395,7 +400,7 @@ export function FilePickerFromServerDialog() {
 
   // #region PREVIEW PANE: the lower part of the split, shown while it has something to say about a file
 
-  this.previewTicket = 0; // changes when the pane is closed: a late answer must not write into a later one
+  this.previewTicket = 0; // changes with each new content and on closing: a late answer must not write over a later one
 
   // At each opening of the dialog: closed, with the split back at 50%
   this.setupPreviewPane = function () {
@@ -417,8 +422,9 @@ export function FilePickerFromServerDialog() {
       });
   };
 
-  // Opens the pane and returns its message area
+  // Opens the pane for a new content and returns its message area
   this.openPreview = function () {
+    theDialog.previewTicket++;
     div.find(".file-preview-pane").show();
     return div.find(".modal-message");
   };
@@ -442,6 +448,10 @@ export function FilePickerFromServerDialog() {
     const uri = div.find(".dir-uri-text").val();
 
     theDialog.previewFile(uri);
+  };
+  this.onClickHeaders = function () {
+    const uri = div.find(".dir-uri-text").val();
+    if (uri) theDialog.validateFile(uri).catch(() => {}); // validateFile shows the error
   };
   this.loadFile = function (uri) {
     console.log(
@@ -497,24 +507,39 @@ export function FilePickerFromServerDialog() {
       return;
     }
 
-    theDialog.openPreview().html("Loading file from " + uri + "...");
+    const msg = theDialog.openPreview();
+    msg.text("Loading preview of " + uri + "...");
     const ticket = theDialog.previewTicket;
 
-    $.ajax({
-      url: uri,
-      type: "GET", //passing data as post method
-      contentType: "plain/text",
-      error: showAjaxError(
-        "FilePickerFromServerDialog.previewFile: Ajax ERROR"
-      ),
-      success: function (content) {
-        console.log("FilePickerFromServerDialog: GET " + uri + " ajax SUCCESS");
-        console.log("content=", content);
+    const content = VIDEO_URI.test(uri) ? theDialog.describeFirstFrame(uri) : theDialog.describeTextHead(uri);
+    return content.then(function (elements) {
+      if (ticket !== theDialog.previewTicket) return; // the pane was closed or shows something else by now
+      msg.empty().append(elements);
+    }).catch(function (e) {
+      if (ticket !== theDialog.previewTicket) return;
+      const text = "Could not preview the file: " + e.message;
+      msg.empty().append($("<div class='file-schema-validation'>").append($("<span class='bad'>").text(text)));
+      notify("error", text, { source: "load", shownInline: true });
+    });
+  };
 
-        console.log("FilePickerFromServerDialog: file loaded");
-        if (ticket !== theDialog.previewTicket) return; // the pane was closed meanwhile
-        div.find(".modal-message").append($("<pre>").text(content));
-      },
+  // The two kinds of preview: each resolves to the elements to show
+  this.describeFirstFrame = function (uri) {
+    return videoFirstFrameImage(uri).then((img) => [
+      $("<div class='file-preview-info'>").text("First frame, " + img.width + " × " + img.height +
+        (img.dataset.black ? " (the browser gives a black picture)" : "")),
+      $(img).removeAttr("width height").addClass("file-preview-frame"),
+    ]);
+  };
+
+  // The first bytes of the file, as they are
+  this.describeTextHead = function (uri) {
+    return fetchTextHead(uri).then(function (head) {
+      const size = head.size == null ? "size unknown" : formatBytes(head.size);
+      const info = head.truncated
+        ? "Start of the file: first " + formatBytes(head.bytes) + " (file size: " + size + ")"
+        : "Whole file (" + size + ")";
+      return [$("<div class='file-preview-info'>").text(info), $("<pre>").text(head.text)];
     });
   };
   // #endregion

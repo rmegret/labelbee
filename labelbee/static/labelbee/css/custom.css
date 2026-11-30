@@ -1267,6 +1267,10 @@ table, th, td {
 #dialog-filepicker-from-server .modal-filter label { margin: 0; }
 #dialog-filepicker-from-server .file-filter-text { flex: 1; min-width: 80px; border: 1px solid #ccc; }
 #dialog-filepicker-from-server .modal-status:not(:empty) { padding: 0 15px; }
+#dialog-filepicker-from-server .file-preview-info { color: #666; font-size: 12px; margin-bottom: 4px; }
+#dialog-filepicker-from-server .file-preview-frame { max-width: 100%; height: auto; }
+/* raw: the lines are not wrapped, the pane scrolls both ways */
+#dialog-filepicker-from-server .modal-message pre { white-space: pre; word-break: normal; word-wrap: normal; overflow: visible; font-size: 11px; width: max-content; min-width: 100%; }
 .file-schema-badge { font-size: 11px; margin-left: 6px; padding: 0 5px; border-radius: 3px; background: #ddd; }
 .file-schema-badge.loadable { background: #cfe8cf; }
 .file-schema-validation .ok { color: #2a7a2a; }

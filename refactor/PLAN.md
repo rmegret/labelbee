@@ -216,7 +216,7 @@ Backlog, unordered, not commitments (module names from `intent/modules.md`):
 - [x] **Off plan: VideoCache first query**: `seekWithCallback` registers its frame callback right before the seek, so the first query answers.
 - [x] **Off plan: VideoKeyframes** ([ADR 0014](design/0014-video-keyframes-preview.md); maintainer, 2026-11-19): packets sidecar gives keyframes, Drag option previews keyframes only, perf script.
 - [x] **Off plan: chrono view window and touch** (maintainer, 2026-11-19): Z+/Z-/shift work again (DEBT-304); Android pan/pinch no longer lost (touch-action, selected-id rect).
-- [x] **Off plan: server file picker layout** (maintainer, 2026-11-30; branch `filepicker-height`): fits the window; closable 50% preview split; name filter.
+- [x] **Off plan: server file picker layout** (maintainer, 2026-11-30; branch `filepicker-height`): fits the window; 50% preview split; name filter; short previews.
 
 ## Not planned for now
 Specs per feature, behavior-level characterization of everything, traceability matrix, a

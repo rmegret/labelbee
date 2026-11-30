@@ -296,8 +296,94 @@ def test_k15_video_picker_has_the_name_filter_only(ui):
     assert 0 < rows.count() < total
     rows.first.locator("button").click()
     assert not ui.page.is_visible(dialog + " .file-preview-pane")          # no validation here: opens on Preview only
+    assert not ui.page.is_visible(dialog + " .dir-uri-btn-headers")
     ui.page.click(dialog + " .modal-footer .dir-uri-btn-preview")
     ui.page.wait_for_selector(dialog + " .modal-message pre")
+
+
+def test_k16_headers_button_brings_the_validation_back(ui):
+    ui.open()
+    open_picker_in_sample(ui)
+    dialog = "#dialog-filepicker-from-server"
+    headers = dialog + " .modal-footer .dir-uri-btn-headers"
+    ui.page.click(dialog + " button:has-text('tracks.csv [data]')")
+    ui.page.wait_for_selector(dialog + " .file-schema-validation .ok")     # a click on a file still checks it
+    ui.page.click(dialog + " .modal-footer .dir-uri-btn-preview")
+    ui.page.wait_for_selector(dialog + " .modal-message pre")
+    assert ui.page.locator(dialog + " .file-schema-validation").count() == 0
+    ui.page.click(headers)
+    ui.page.wait_for_selector(dialog + " .file-schema-validation .ok")
+    assert ui.page.locator(dialog + " .modal-message pre").count() == 0
+    ui.page.click(dialog + " .file-preview-close")
+    ui.page.click(headers)                                                 # also opens a closed pane
+    ui.page.wait_for_selector(dialog + " .file-schema-validation .ok")
+
+
+def test_k17_preview_reads_and_shows_only_the_start_of_a_file(ui, sample_dir):
+    big = "id,text\n" + "".join("%d,<b>  spaced  </b>\n" % i for i in range(20000))
+    (sample_dir / "zz_big.csv").write_text(big)
+    ui.open()
+    open_picker_in_sample(ui)
+    dialog = "#dialog-filepicker-from-server"
+    preview, pre = dialog + " .modal-footer .dir-uri-btn-preview", dialog + " .modal-message pre"
+    ui.page.click(dialog + " button:has-text('zz_big.csv [data]')")
+    ui.page.wait_for_selector(dialog + " .file-schema-validation")
+    with ui.page.expect_response(lambda r: r.url.endswith("zz_big.csv") and r.status == 206) as answer:
+        ui.page.click(preview)
+    assert answer.value.request.headers["range"] == "bytes=0-8191"
+    ui.page.wait_for_selector(pre)
+    assert ui.page.text_content(pre) == big[:8192]                         # raw
+    info = ui.page.inner_text(dialog + " .file-preview-info")
+    assert info == "Start of the file: first 8.0 KB (file size: %.1f KB)" % (len(big) / 1024), info
+    ui.page.click(dialog + " button:has-text('tracks.csv [data]')")
+    ui.page.wait_for_selector(dialog + " .file-schema-validation .ok")
+    ui.page.click(preview)
+    ui.page.wait_for_selector(pre)
+    small = (sample_dir / "tracks.csv").read_bytes()
+    assert 1024 < len(small) < 8192
+    assert ui.page.inner_text(dialog + " .file-preview-info") == "Whole file (%.1f KB)" % (len(small) / 1024)
+
+
+def test_k18_head_of_a_file_when_empty_or_from_a_server_without_ranges(ui, sample_dir):
+    (sample_dir / "zz_empty.csv").write_text("")
+    ui.allow(r"416")                                                       # no range of an empty file can be served
+    ui.open()
+    head = lambda uri: ui.mod("core/FileHead.js", "M.fetchTextHead(arg, 100)", uri)
+    assert head("/data/sample/zz_empty.csv") == {"text": "", "bytes": 0, "size": 0, "truncated": False}
+    ui.page.route("**/zz_norange.txt", lambda route: route.fulfill(status=200, body="x" * 5000))
+    assert head("/zz_norange.txt") == {"text": "x" * 100, "bytes": 100, "size": 5000, "truncated": True}
+    ui.page.route("**/zz_accent.txt", lambda route: route.fulfill(status=200, body=("a" * 99 + "é" + "b").encode()))
+    assert head("/zz_accent.txt")["text"] == "a" * 99                      # a character cut in two is left out
+
+
+def test_k19_preview_of_a_video_is_its_first_frame(ui):
+    ui.open()
+    ui.js("$('#loadVideoFromData').trigger('click')")                       # the video picker
+    dialog = "#dialog-filepicker-from-server"
+    ui.page.click(dialog + " .modal-body button:has-text('sample/')")
+    ui.page.click(dialog + " .file-row button:has-text('.mp4 [data]') >> nth=0")
+    ui.page.click(dialog + " .modal-footer .dir-uri-btn-preview")
+    ui.page.wait_for_selector(dialog + " img.file-preview-frame")
+    size = ui.page.eval_on_selector(dialog + " img.file-preview-frame",
+                                    "i => [i.naturalWidth, i.naturalHeight, i.getBoundingClientRect().width]")
+    assert size[0] > 0 and size[1] > 0 and size[2] <= 600, size
+    assert ui.page.inner_text(dialog + " .file-preview-info") == "First frame, %d × %d" % tuple(size[:2])
+    assert ui.page.locator(dialog + " .modal-message pre").count() == 0
+
+
+def test_k21_first_frame_waits_for_a_picture_when_the_first_copy_is_black(ui):
+    ui.open()
+    # the browser that gives nothing for the first copies of the frame: `skip` copies of a video draw nothing
+    ui.js("""() => { const draw = CanvasRenderingContext2D.prototype.drawImage; window.skip = 3;
+      CanvasRenderingContext2D.prototype.drawImage = function (source, ...rest) {
+        if (source instanceof HTMLVideoElement && window.skip > 0) { window.skip--; return; }
+        return draw.call(this, source, ...rest); }; }""")
+    frame = lambda: ui.mod("video/FirstFrameImage.js", """M.videoFirstFrameImage('/data/sample/sample.mp4').then((i) =>
+      ({black: i.dataset.black || null, left: [...document.querySelectorAll('video')].filter((v) => v.style.width === '1px').length}))""")
+    assert frame() == {"black": None, "left": 0}
+    assert ui.js("window.skip") == 0
+    ui.js("window.skip = 1e9")                                              # never a picture: said, after a while
+    assert frame() == {"black": "true", "left": 0}
 
 
 def test_k22_resizing_a_dialog_leaves_the_other_dialogs_alone(ui, sample_dir):
@@ -320,3 +406,16 @@ def test_k22_resizing_a_dialog_leaves_the_other_dialogs_alone(ui, sample_dir):
     content = ui.page.locator("#mainAlertDialog .modal-content")
     assert content.get_attribute("style") is None
     assert content.bounding_box()["width"] >= 350
+
+
+def test_k20_preview_of_an_unreadable_video_says_so_in_the_pane(ui, sample_dir):
+    (sample_dir / "zz_broken.mp4").write_bytes(b"not a video" * 100)
+    ui.open()
+    ui.js("$('#loadVideoFromData').trigger('click')")
+    dialog = "#dialog-filepicker-from-server"
+    ui.page.click(dialog + " .modal-body button:has-text('sample/')")
+    ui.page.click(dialog + " .file-row button:has-text('zz_broken.mp4 [data]')")
+    ui.page.click(dialog + " .modal-footer .dir-uri-btn-preview")
+    ui.page.wait_for_selector(dialog + " .modal-message .bad")
+    assert "Could not preview the file" in ui.page.inner_text(dialog + " .modal-message .bad")
+    assert ui.page.locator(dialog + " img.file-preview-frame").count() == 0
