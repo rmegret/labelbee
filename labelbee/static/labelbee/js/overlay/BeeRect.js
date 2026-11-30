@@ -3,6 +3,7 @@
 // the observation and back, their lookup. ES module (refactor slice 8 step 11c3, ADR 0015), cut from overlay/Overlay.js as it was.
 // The page objects come from core/PageObjects.js.
 
+import { firstFreeId } from "../annotation/IdConflict.js";
 import { videoControl, overlay, zoomOverlay } from '../core/PageObjects.js';
 import { identifyBeeRect, rotatedRectGeometry } from "./Drawing.js"
 import { getObsHandle, getValidIDsForFrame } from "../annotation/Model.js"
@@ -304,13 +305,11 @@ function newObservation(id, videoRect, angle, source) {
 }
 // Create an observation in the store at a specific place (all units in canvas coordinates), and its fabric rectangle.
 // Creation is immediate (ADR 0008 P4): `source` is the observation of a prediction, if any; an id that already exists
-// on the frame is replaced by the next free integer.
+// on the frame is replaced by the smallest unused integer.
 export function createRect(id, startX, startY, width, height, angle, source) {
   let frame = videoControl.getCurrentFrame();
   if (events.has(frame, id)) {
-    let free = Number(id);
-    if (isNaN(free)) free = 0;
-    while (events.has(frame, free) || events.has(frame, String(free))) free++;
+    const free = firstFreeId(events.frameIds(frame));
     notify("warning", "Bee " + id + " already exists in this frame: created with id " + free);
     id = free;
   }

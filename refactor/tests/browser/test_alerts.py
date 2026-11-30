@@ -167,7 +167,7 @@ def test_w2_id_field_refused_then_accepted(ui, sample_dir):
 def test_w3_new_box_with_an_id_already_on_the_frame(ui, sample_dir):
     with_tracks(ui, sample_dir)
     ui.mod("overlay/BeeRect.js", "M.createRect('1', 10, 10, 20, 20, 0)")
-    only_history(ui, ("warning", "Bee 1 already exists in this frame: created with id 2"))
+    only_history(ui, ("warning", "Bee 1 already exists in this frame: created with id 0"))
 
 
 def test_w4_draft_with_an_id_already_on_the_frame_is_refused(ui, sample_dir):

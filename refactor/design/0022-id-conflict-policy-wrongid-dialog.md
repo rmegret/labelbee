@@ -4,7 +4,7 @@ Status: implemented (maintainer request, 2026-11-29). A change of behavior, aske
 Defaults marked (d) were chosen by the implementer and await the maintainer's review.
 
 ## Policy
-Applies to the currID field only (Enter on a stored box). Unchanged: new box with a taken ID (takes the next one), draft
+Applies to the currID field only (Enter on a stored box). Unchanged: new box with a taken ID (takes the smallest unused integer on the frame; maintainer, 2026-11-29, it counted up from the taken one), draft
 (refused), SwapID (explicit swap over frames), newid (no check).
 A blank currID (empty or spaces), on a stored box or a draft, is refused: dialog, and the field shows the current ID.
 
