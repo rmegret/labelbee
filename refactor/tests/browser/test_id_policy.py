@@ -43,10 +43,10 @@ def last_notification(ui):
     return ui.mod("dialogs/NotificationCenter.js", "[M.history.at(-1).level, M.history.at(-1).text]")
 
 
-def test_default_policy_is_swap_and_the_menu_shows_and_changes_it(ui, sample_dir):
+def test_default_policy_is_safe_and_the_menu_shows_and_changes_it(ui, sample_dir):
     ready(ui, sample_dir)
     shown = lambda: ui.page.inner_text("#idPolicyMenu .dropdown-toggle").split()
-    assert shown() == ["ID", "conflict:", "swap"]
+    assert shown() == ["ID", "conflict:", "safe"]
     ui.page.click("#idPolicyMenu .dropdown-toggle")
     assert ui.page.locator("#idPolicyMenu li a").evaluate_all("(a) => a.map(e => e.dataset.value)") == ["safe", "swap", "replace"]
     unclipped = """(a) => a.every(e => { const r = e.getBoundingClientRect();
@@ -55,12 +55,12 @@ def test_default_policy_is_swap_and_the_menu_shows_and_changes_it(ui, sample_dir
     ui.page.click("#idPolicyMenu a[data-value=replace]")
     assert shown()[-1] == "replace"
     assert ui.js("labelForm.config.existingIdPolicy") == "replace"
-    ui.js("labelForm.config.existingIdPolicy = 'safe'; labelForm.update()")       # set from the console: the menu follows
-    assert shown()[-1] == "safe"
+    ui.js("labelForm.config.existingIdPolicy = 'swap'; labelForm.update()")       # set from the console: the menu follows
+    assert shown()[-1] == "swap"
 
 
-def test_safe_tells_and_changes_nothing(ui, sample_dir):
-    ready(ui, sample_dir, "safe")
+def test_safe_the_default_tells_and_changes_nothing(ui, sample_dir):
+    ready(ui, sample_dir)
     before = positions(ui)
     type_id(ui, "1", "2")
     assert "Bee 2 already exists in frame 10." in dialog_text(ui)
@@ -118,7 +118,7 @@ def test_cancel_changes_nothing_and_restores_the_field(ui, sample_dir, policy, h
 
 
 def test_a_confirmed_change_is_dropped_when_the_frame_changed_meanwhile(ui, sample_dir):
-    ready(ui, sample_dir)
+    ready(ui, sample_dir, "swap")
     before = positions(ui)
     type_id(ui, "1", "2")
     dialog_text(ui)

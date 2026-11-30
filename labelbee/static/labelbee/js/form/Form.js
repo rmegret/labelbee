@@ -414,7 +414,7 @@ export function updateEventTree(obs) {
  * Not `form`: in an inline handler that name is the `.form` of the element. */
 export const labelForm = {             // the form of the selected annotation, as the data layer and the inline handlers reach it
   // Settings, read at call time. `existingIdPolicy`: what typing a taken ID in currID does, one of ID_POLICIES (ADR 0022)
-  config: { existingIdPolicy: "swap" },
+  config: { existingIdPolicy: "safe" },
   update: () => updateForm(),
   onSelectID: onSelectIDChanged, onLabelToggled,
   updateStatistics: updateAnnotationStatistics,

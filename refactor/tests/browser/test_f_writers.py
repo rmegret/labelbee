@@ -206,9 +206,9 @@ def test_f7_change_the_id_in_the_id_field(ui, sample_dir):
     ui.open_subpanel("BeeID")
     ui.goto_frame(10)                                                  # ids 1 and 2
     ui.click_box("1")
-    ui.page.fill("#I", "2")                                            # taken: the default policy asks; cancelled (ADR 0022)
+    ui.page.fill("#I", "2")                                            # taken: the default policy (safe) refuses (ADR 0022)
     ui.page.press("#I", "Enter")
-    ui.page.click(".choice-dialog button[data-choice=cancel]")
+    ui.page.click(".choice-dialog button[data-choice=ok]")
     ui.page.wait_for_selector(".choice-dialog", state="detached")
     assert sorted(ui.tracks()["10"]) == ["1", "2"]
     ui.click_box("1")

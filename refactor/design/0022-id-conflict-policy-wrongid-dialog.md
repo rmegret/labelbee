@@ -8,7 +8,7 @@ Applies to the currID field only (Enter on a stored box). Unchanged: new box wit
 (refused), SwapID (explicit swap over frames), newid (no check).
 A blank currID (empty or spaces), on a stored box or a draft, is refused: dialog, and the field shows the current ID.
 
-`labelForm.config.existingIdPolicy`, default `swap` (d: the previous behavior, now confirmed first); not saved across page loads (d).
+`labelForm.config.existingIdPolicy`, default `safe` (maintainer, 2026-11-29; it was `swap`); not saved across page loads (d).
 
 | Value | When the typed ID is taken on the frame |
 |---|---|
