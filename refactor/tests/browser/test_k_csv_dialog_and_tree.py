@@ -298,3 +298,25 @@ def test_k15_video_picker_has_the_name_filter_only(ui):
     assert not ui.page.is_visible(dialog + " .file-preview-pane")          # no validation here: opens on Preview only
     ui.page.click(dialog + " .modal-footer .dir-uri-btn-preview")
     ui.page.wait_for_selector(dialog + " .modal-message pre")
+
+
+def test_k22_resizing_a_dialog_leaves_the_other_dialogs_alone(ui, sample_dir):
+    (sample_dir / "zz_bad.csv").write_text("a,b\n1,2\n")
+    ui.open()
+    ui.page.set_viewport_size({"width": 390, "height": 740})
+    ui.js("pickEventsCSVDialog.open()")
+    dialog = "#dialog-filepicker-from-server"
+    ui.page.click(dialog + " .modal-body button:has-text('sample/')")
+    ui.page.click(dialog + " .file-row button:has-text('zz_bad.csv [data]')")
+    ui.page.wait_for_selector(dialog + " .file-schema-validation")
+    handle = ui.page.locator(dialog + " .modal-content > .ui-resizable-se").bounding_box()
+    x, y = handle["x"] + handle["width"] / 2, handle["y"] + handle["height"] / 2
+    ui.page.mouse.move(x, y)
+    ui.page.mouse.down()
+    ui.page.mouse.move(x + 15, y + 30, steps=5)                             # outwards
+    ui.page.mouse.up()
+    ui.page.click(dialog + " .modal-footer .dir-uri-btn")
+    ui.page.wait_for_selector("#mainAlertDialog .notification")
+    content = ui.page.locator("#mainAlertDialog .modal-content")
+    assert content.get_attribute("style") is None
+    assert content.bounding_box()["width"] >= 350

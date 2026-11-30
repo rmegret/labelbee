@@ -82,7 +82,6 @@ export function FilePickerFromServerDialog() {
       handle: ".modal-header",
     });
     div.find(".modal-content").resizable({
-      alsoResize: ".modal-content",
       minHeight: 300,
       minWidth: 300,
     });
