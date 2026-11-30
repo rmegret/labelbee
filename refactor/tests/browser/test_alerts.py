@@ -88,7 +88,7 @@ def test_load_from_data_video_reports_and_closes_the_picker(ui):
     def pick():
         ui.page.click("#loadVideoFromData")
         ui.page.click(".modal.in button:has-text('sample/')")
-        ui.page.click(".modal.in button:has-text('sample.mp4 [data]')")
+        ui.page.click(".modal.in .file-row button:text-is('sample.mp4')")
         ui.page.click(".modal.in .modal-footer button:has-text('Load')")
 
     ui.allow("404", "stream.json", "Unable to retrieve", "loading video")
@@ -195,13 +195,13 @@ def test_w7_a_file_that_cannot_be_loaded_opens_the_dialog_over_the_picker(ui, sa
     (sample_dir / "zz_bad.csv").write_text("nothing,useful\n1,2\n")
     ui.open()
     open_picker_in_sample(ui)
-    ui.page.click(".modal.in button:has-text('zz_bad.csv [data]')")
+    ui.page.click(".modal.in button:has-text('zz_bad.csv')")
     ui.page.wait_for_selector(".modal.in .file-schema-validation .bad")
     ui.page.click(".modal.in .modal-footer button:has-text('Load')")
     assert "Cannot load zz_bad.csv: " in ui.wait_main_alert("Cannot load")
     ui.close_main_alert()
     ui.page.wait_for_selector("#dialog-filepicker-from-server", state="visible")   # the picker stays, and still works
-    ui.page.click("#dialog-filepicker-from-server button:has-text('tags.csv [data]')")
+    ui.page.click("#dialog-filepicker-from-server button:has-text('tags.csv')")
     ui.page.wait_for_selector("#dialog-filepicker-from-server .file-schema-validation .ok")
     ui.page.click("#dialog-filepicker-from-server .modal-footer button:has-text('Load')")
     ui.page.wait_for_selector("#dialog-filepicker-from-server", state="hidden")
