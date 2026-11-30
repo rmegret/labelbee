@@ -20,6 +20,11 @@ New ID of the other box in `replace`: the smallest integer unused on the frame (
 It is never an overwrite: two renames in one store batch (`rename` with `force=true` deletes the other box).
 No dialog when the ID is free or unchanged.
 
+## A change that does not happen (maintainer, 2026-11-29)
+The store and the page agree: the field shows the stored ID again. This also holds for a box still being drawn (it keeps
+its ID, no success message) and for Enter with no box selected (the field empties). Spaces around a typed ID are
+removed, so `" 2"` meets the same check as `"2"`.
+
 ## wrongID dialog
 Today: the button switches the label; the newID field sets `newid` (and switches the label on). Neither needs the other,
 and switching off keeps `newid`. The field moves into a dialog opened by wrongID (both buttons and a label access key);

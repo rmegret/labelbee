@@ -349,25 +349,32 @@ export function onKeyDown_IDEdit(event) {
   if (logging.keyEvents) console.log("onKeyDown_IDEdit: event=", event)
   //var key = event.which || event.keyCode;
   if (event.key == 'Enter') { // Enter
-    let frame = videoControl.getCurrentFrame()
     let fieldID = document.getElementById("I");
-    let new_id = fieldID.value;
+    let new_id = fieldID.value.trim(); // " 2" is the same bee as "2" for the conflict check
 
     let activeObject = overlay.getActiveRect();
 
-    if (!activeObject) return;
+    if (!activeObject) {
+      notify("warning", "ID not changed: no box is selected.")
+      labelForm.update() // the field does not keep an ID that nothing has
+      return
+    }
 
-    if (new_id.trim() === "") {
+    if (new_id === "") {
       notify("error", "ID not changed: the ID cannot be blank.", { source: "alert" })
       labelForm.update() // the field shows the current ID again
       return
     }
 
     if (activeObject.draft) {
+      const old_id = activeObject.id
       activeObject.id = new_id
-      submitDraft(activeObject)
-      selection.select(frame, new_id)
-      notify("success", "ID changed + submitted")
+      if (submitDraft(activeObject)) { // selects it
+        notify("success", "ID changed + submitted")
+      } else { // refused, and submitDraft said why: the box being drawn keeps its ID
+        activeObject.id = old_id
+        labelForm.update()
+      }
     } else { /* status=="db"*/
       requestIdChange(activeObject, new_id) // asks or tells first when the id is taken (ADR 0022)
     }

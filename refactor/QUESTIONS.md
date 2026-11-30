@@ -304,6 +304,7 @@ _Proposed_: Treat as accident: new boxes start with empty notes.
 Pressing Enter in `#I` for a pending box whose typed ID already exists in the frame makes `submit_bee` refuse (red "Conflict of ID"), but the handler then prints the green "ID changed + submitted" and sets `defaultSelectedBee`; the box keeps the attempted ID, unsaved (BEH-434, DEBT-405). What should happen: refuse and keep the red message, revert the ID, or swap like the committed-box case?
 _Significance_: A characterization test must freeze either the current misleading success message or the intended refusal; it also decides the return-value contract of `submit_bee`.
 _Proposed_: Treat as a defect: show the conflict message only and keep the box pending with its previous ID, once the maintainer confirms.
+_Answered_ (maintainer, 2026-11-29): state and display agree after a failed change; the box keeps its previous ID, no success message.
 
 **<a id='oq-409'>OQ-409</a>: What Shift+click prediction should copy**
 When a box is created from a predicted observation (BEH-422, cases a and c) it copies position, size and the flags `bool_acts[0..1]` (fanning, pollen) but not the angle (it defaults to 0), the `labels` string or the notes (DEBT-406). Is the angle meant to be copied, and should labels be copied consistently with the two flags?

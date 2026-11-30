@@ -618,6 +618,8 @@ Checked in slice 8, step 16k: (a) the method is `defaultIfIDExists` of `IdPredic
 
 ## DEBT-405: submit_bee failures are silent or misreported
 
+_(b) resolved 2026-11-29 (maintainer request): a refused commit from the ID field keeps the previous ID and reports no success ([ADR 0022](../design/0022-id-conflict-policy-wrongid-dialog.md))._
+
 (a) `submit_bee` for a `db` box whose observation is missing from `Tracks` logs "Writing anyway" but prints "Internal issue", returns true before writing; the edit is silently lost. (b) `onKeyDown_IDEdit` calls `submit_bee(activeObject)` for a `new` box and ignores the result: when the ID already exists (red "Conflict of ID" message, nothing stored) it still sets `defaultSelectedBee` to the new ID and prints the green "ID changed + submitted", leaving the box with the attempted ID but unsaved. (c) `submit_bee` ignores the argument passed by `labelBee.js` (two call sites). [read] `labelbee/static/labelbee/js/SelectionControl.js` (`submit_bee`), `labelbee/static/labelbee/js/labelBee.js` (`onKeyDown_IDEdit`, `onKeyDown_NewIDEdit`). Intended: decide to write or fail loudly (INV-001); a refused commit must not report success (OQ-408).
 
 - **Code:**
