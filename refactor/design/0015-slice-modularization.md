@@ -1,6 +1,6 @@
 # ADR 0015: Slice 8, modularization of the remaining classic scripts
 
-Status: proposed (maintainer request 2026-11-20; follows [ADR 0001](0001-strangler-migration.md))
+Status: accepted (maintainer, 2026-11-29; maintainer request 2026-11-20; follows [ADR 0001](0001-strangler-migration.md))
 
 ## Context
 
