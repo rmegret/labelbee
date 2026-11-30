@@ -11,9 +11,46 @@ KNOWN_404 = (
 )
 
 
+# Init script of every page: counts the timers that VideoControl.js onVideoLoaded2 sets 500 ms after a video load
+# (`setTimeout(() => videoControl.hardRefresh(), 500)`, or `videoControl.seekFrame(frame)` after a delayed seek),
+# so that settle() can wait for them to have run instead of for a fixed time.
+POST_LOAD_TIMERS_JS = """(() => {
+  const st = window.setTimeout;
+  window.__postLoadTimers = 0;
+  window.setTimeout = function (fn, ms, ...args) {
+    if (ms === 500 && typeof fn === 'function' && /videoControl\\.(hardRefresh|seekFrame)\\(/.test(Function.prototype.toString.call(fn))) {
+      window.__postLoadTimers++;
+      return st.call(this, function () { try { return fn.apply(this, arguments); } finally { window.__postLoadTimers--; } }, ms, ...args);
+    }
+    return st.call(this, fn, ms, ...args);
+  };
+})();"""
+
+
+# `page.evaluate` and `page.wait_for_function` with the page's `events`, `selection` and `AnnotationStore` as local names.
+# LOAD_JS imports them from their modules (`import()` of the module URL is the instance the page uses; on a page without
+# the modules the three are undefined). SCOPE_JS evaluates `source` (an expression, or a function called with `arg`: the
+# forms `page.evaluate` takes) with them in scope. SCOPE_JS must stay synchronous: `wait_for_function` takes the promise of
+# an async predicate as true and does not wait.
+LOAD_JS = """async () => {
+  if (!document.querySelector('script[type="module"][src$="labelbeeBridge.js"]')) return {};
+  const load = (name) => import(new URL('js/annotation/' + name, document.baseURI).href);
+  const store = await load('AnnotationStore.js');
+  return { AnnotationStore: store.AnnotationStore, events: store.events,
+           selection: (await load('SelectionModelBridge.js')).selection };
+}"""
+SCOPE_JS = r"""([scope, source, arg]) => {
+  const code = /^\s*(async\s+)?function\b/.test(source) ? '(' + source + ')' : source;
+  const run = new Function('AnnotationStore', 'events', 'selection', '__code', 'return eval(__code)');
+  const value = run(scope.AnnotationStore, scope.events, scope.selection, code);
+  return typeof value === 'function' ? value(arg) : value;
+}"""
+
+
 class App:
     def __init__(self, page, base_url, tmp_path):
         self.page = page
+        page.add_init_script(POST_LOAD_TIMERS_JS)
         self.base = base_url
         self.tmp = Path(tmp_path)
         self.console_errors = []   # console.error texts, resource 404s excluded (listed in not_found)
@@ -64,16 +101,55 @@ class App:
     # ---- opening
     def open(self, hash="#video_id=1", wait_video=True):
         self.page.goto(f"{self.base}/labelbee/gui{hash}", wait_until="load")
-        self.page.wait_for_function("window.AnnotationStore && window.videoControl && window.videoManager")
+        self.page.wait_for_function("window.videoControl && window.videoManager")
+        # the dirty-write detector attaches by import() (dirty_writes.js): no test action may run before it does
+        self.page.wait_for_function("!window.__dirtyWritesInstalled || window.__dirtyWritesAttached === true")
         if wait_video:
             self.wait_video()
         return self
 
     def wait_video(self, timeout=15000):
-        self.page.wait_for_function("videoControl.video && videoControl.video.readyState >= 2 && videoinfo && videoinfo.nframes", timeout=timeout)
+        self.page.wait_for_function("(M) => videoControl.video && videoControl.video.readyState >= 2 && M.getVideoInfo()?.nframes",
+                                    arg=self._module_handle("video/VideoInfo.js"), timeout=timeout)
+
+    def _module_handle(self, path):
+        """The page's instance of the module `path`, loaded before a wait: the predicate must be synchronous (see SCOPE_JS)."""
+        return self.page.evaluate_handle("(path) => import(new URL('js/' + path, document.baseURI).href)", path)
 
     def js(self, expression, arg=None):
-        return self.page.evaluate(expression, arg)
+        """`page.evaluate(expression, arg)` in the scope of SCOPE_JS: the page has no global `events`, `selection` or
+        `AnnotationStore`."""
+        return self.page.evaluate(SCOPE_JS, [self.page.evaluate_handle(LOAD_JS), expression, arg])
+
+    def wait_js(self, expression, arg=None, timeout=None):
+        """`page.wait_for_function` in the scope of `js`."""
+        return self.page.wait_for_function(SCOPE_JS, arg=[self.page.evaluate_handle(LOAD_JS), expression, arg], timeout=timeout)
+
+    def video_info(self):
+        """`getVideoInfo()` of video/VideoInfo.js (the video metadata the page uses)."""
+        return self.mod("video/VideoInfo.js", "M.getVideoInfo()")
+
+    def wait_mod(self, path, expression, timeout=5000):
+        """Wait until `expression` (with `M` = the module `path`, see `mod`) is truthy."""
+        self.page.wait_for_function("([M, expression]) => new Function('M', 'return (' + expression + ')')(M)",
+                                    arg=[self._module_handle(path), expression], timeout=timeout)
+
+    def mod(self, path, expression, arg=None):
+        """Evaluate `expression` in the page with `M` = the module `path` (relative to the page's `js/`, e.g.
+        "chrono/ChronoState.js") and `arg`. `import()` of the module URL returns the instance the page uses (the page loads
+        its modules without query string), so tests reach module functions without a global."""
+        return self.mods({"M": path}, expression, arg)
+
+    def mods(self, modules, expression, arg=None):
+        """Like `mod` for several modules: `modules` maps the name used in `expression` to the module path."""
+        return self.page.evaluate(
+            """async ([modules, expression, arg]) => {
+              const names = Object.keys(modules);
+              const loaded = await Promise.all(names.map((n) => import(new URL('js/' + modules[n], document.baseURI).href)));
+              return await new Function(...names, 'arg', 'return (' + expression + ')')(...loaded, arg);
+            }""",
+            [modules, expression, arg],
+        )
 
     # ---- the annotation model (what the user cannot read directly)
     def tracks(self):
@@ -95,16 +171,24 @@ class App:
         return self.js("videoControl.getCurrentFrame()")
 
     def wait_tracks(self, predicate="n > 0", timeout=5000):
-        self.page.wait_for_function(
+        self.wait_js(
             "() => { const n = Object.values(events.toObject()).reduce((a, f) => a + (f ? Object.keys(f).length : 0), 0); return (" + predicate + "); }",
             timeout=timeout)
 
     # ---- loading files through the real file inputs
     def load_events(self, path):
-        self.page.set_input_files("#load", str(path))
+        self._load_file("#load", path)
 
     def load_tags(self, path):
-        self.page.set_input_files("#loadtags", str(path))
+        self._load_file("#loadtags", path)
+
+    def _load_file(self, selector, path):
+        """Pick the file, wait for the outcome dialog of the load, and close it when it reports a success.
+        The dialog of a failed load stays open for the test to read."""
+        self.page.set_input_files(selector, str(path))
+        self.page.wait_for_selector("#mainAlertDialog.in .modal-body .notification")
+        if not self.page.locator("#mainAlertDialog .notification:not(.alert-success)").count():
+            self.close_main_alert()
 
     def write(self, name, content):
         p = self.tmp / name
@@ -127,6 +211,13 @@ class App:
         """Click the "Close" button of the main alert, as a user does, and wait until it is gone."""
         self.page.click("#mainAlertDialog .modal-footer button")
         self.page.wait_for_selector("#mainAlertDialog", state="hidden")
+        # the backdrop fades out after the dialog is hidden: it still takes the clicks until it is removed
+        self.page.wait_for_function("!!document.querySelector('.modal.in') || !document.querySelector('.modal-backdrop')")
+
+    def close_load_success(self, contains):
+        """Wait for the green dialog of a successful load, check its text and close it."""
+        self.page.wait_for_selector(f"#mainAlertDialog.in .alert-success:has-text({json.dumps(contains)})")
+        self.close_main_alert()
 
     # ---- downloads
     def download(self, click_selector=None, js=None, name="download"):
@@ -170,14 +261,15 @@ class App:
             self.page.wait_for_function("(l) => getComputedStyle(l.nextElementSibling).display !== 'none'", arg=label.element_handle())
 
     # ---- the overlay (a fabric.js canvas, overlay.canvas1) and the frame
-    def settle(self, ms=800):
+    def settle(self, ms=None):
         """Wait until the refresh that the page schedules 500 ms after a video is loaded has run
         (VideoControl.js onVideoLoaded2: setTimeout(hardRefresh, 500)). It rebuilds the fabric objects, so a click or a drag
-        started just before it can hit a box that no longer exists (it made the drag test fail about 1 run in 8)."""
+        started just before it can hit a box that no longer exists (it made the drag test fail about 1 run in 8).
+        Waits for that timer itself (POST_LOAD_TIMERS_JS) and one more frame, not for a time since the load; `ms` is kept
+        for the callers and ignored (it used to be the minimum time since the load, 800 ms by default)."""
         if self._video_loaded_at is not None:
-            left = ms / 1000 - (time.monotonic() - self._video_loaded_at)
-            if left > 0:
-                self.page.wait_for_timeout(int(left * 1000))
+            self.page.wait_for_function("window.__postLoadTimers === 0", timeout=10000)
+            self.page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
 
     def box_center(self, obs_id):
         """Client coordinates of the centre of the box of observation `obs_id` in the current frame."""
@@ -198,7 +290,7 @@ class App:
         self.settle()
         p = self.box_center(obs_id)
         self.page.mouse.click(p["x"], p["y"])
-        self.page.wait_for_function("(id) => String(selection.getId()) === String(id)", arg=str(obs_id))
+        self.wait_js("(id) => String(selection.getId()) === String(id)", arg=str(obs_id))
 
     def video_to_client(self, x, y):
         """Client coordinates of the point (x, y) of the video (the overlay maps video units to canvas pixels)."""

@@ -23,16 +23,14 @@ def test_g1_update_statistics_counts_the_observations(ui, sample_dir):
 
 def test_g2_delete_fa_tags_edits_the_tags_structure(ui):
     """`deleteFalsealarmTags` (ZoomView.js) edits the Tags structure of the store directly (the tags are not in `events`; they go
-    when the tags are merged into the events, DEC-006): the "Delete FA Tags..." button of Labeling > Clean up features."""
+    when the tags are merged into the events, DEC-006). Its button "Delete FA Tags..." is hidden (DEBT-843): called directly."""
     def tag(i):
         return {"id": i, "frame": 0, "c": [150, 100], "hamming": 0, "goodness": 45.5, "dm": 60, "p": [[142, 92], [158, 92], [158, 108], [142, 108]]}
     ui.open()
     ui.load_tags(ui.write("fa_tags.json", {"info": {"type": "tags-multiframe"}, "data": {
         "0": {"tags": [tag("falsealarm"), tag("5")]}, "4": {"tags": [tag("falsealarm")]}}}))
-    ui.page.wait_for_function("Object.keys(AnnotationStore.getTags()).length === 2")
-    ui.open_panel("Labeling")
-    ui.open_subpanel("Clean up features")
-    ui.page.click("input[value^='Delete FA Tags']")
+    ui.wait_js("Object.keys(AnnotationStore.getTags()).length === 2")
+    ui.js("() => zoomOverlay.deleteFalsealarmTags()")
     tags = ui.tags()
     assert list(tags) == ["0"]                                           # frame 4 held only a falsealarm: removed
     # the helper filters Object.keys of the array: the surviving tags come back as an object keyed by their old index

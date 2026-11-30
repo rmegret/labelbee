@@ -21,7 +21,7 @@ export function wrongidToggled(obs, on) {
   return fields;
 }
 
-/** A new id was typed in the newid box (`newid` is undefined for an empty box). */
+/** A new id was typed (`newid` is undefined for an empty field). */
 export function newidTyped(obs, newid) {
   const fields = { newid: newid };
   if (newid != null) {
@@ -29,6 +29,17 @@ export function newidTyped(obs, newid) {
     if (!Labels.has(obs, LABEL)) fields.labels = Labels.update(obs.labels, LABEL, true);
   }
   return fields;
+}
+
+/** The wrongID dialog was confirmed (ADR 0022): the label on, then `newid` as typed in its field (undefined when empty:
+ * the correct id is unknown). */
+export function wrongidConfirmed(obs, newid) {
+  const on = wrongidToggled(obs, true);
+  if (newid == null && obs.fix && obs.fix.newid != null) { // "unknown" empties both copies: `fix.newid` too
+    on.fix = copyFix(obs);
+    delete on.fix.newid;
+  }
+  return Object.assign(on, newidTyped(Object.assign({}, obs, on), newid));
 }
 
 /** An alternate tag was clicked: the same id as the observation cancels the fix, another one sets it. */

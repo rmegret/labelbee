@@ -20,7 +20,6 @@
   <link href="css/bootstrap.css" rel="stylesheet">
   <link href="css/dataTables.bootstrap.min.css" rel="stylesheet">
   <script src="js/extern/jquery-ui-1.12.1.custom/jquery-ui.js"></script>
-  <script src="js/layout/TouchResize.js"></script>
   <link href="js/extern/jquery-ui-1.12.1.custom/jquery-ui.css" rel="stylesheet">
 
   <link type="text/css" rel="stylesheet" href="js/extern/jsgrid-1.5.3/jsgrid.min.css" />
@@ -47,40 +46,12 @@
 
   <script type="text/javascript" src="js/extern/perspective-transform/perspective-transform.js"></script>
 
-  <script type="text/javascript" src="js/Model.js"></script>
-  <script type="text/javascript" src="js/VideoList.js"></script>
-  <script type="text/javascript" src="js/VideoControl.js"></script>
-  <script type="text/javascript" src="js/HoverControl.js"></script>
-  <script type="text/javascript" src="js/OverlayControl.js"></script>
-  <script type="text/javascript" src="js/VisitControl.js"></script>
-  <script type="text/javascript" src="js/SelectionControl.js"></script>
-  <script type="text/javascript" src="js/AnnotationIO.js"></script>
-  <script type="text/javascript" src="js/ChronoAxes.js"></script>
-  <script type="text/javascript" src="js/ChronoControl.js"></script>
-  <script type="text/javascript" src="js/ChronoControlActivitiesLegacy.js"></script>
-  <script type="text/javascript" src="js/ChronoControlInteraction.js"></script>
-  <script type="text/javascript" src="js/ZoomView.js"></script>
-  <script type="text/javascript" src="js/labelBee.js"></script>
-  <script type="text/javascript" src="js/layout/NavMenu.js"></script>
-  <script type="text/javascript" src="js/layout/SplitLayout.js"></script>
-  <script type="text/javascript" src="js/layout/ChronoLayout.js"></script>
-  <script type="text/javascript" src="js/layout/FitControls.js"></script>
-  <script type="text/javascript" src="js/layout/VideoSettings.js"></script>
-  <script type="text/javascript" src="js/layout/PanelRows.js"></script>
-  <!-- ES module bridges (deferred, run in order after the classic scripts, before window.onload):
-       global `logging` from core/Notifier.js; `AnnotationStore` and `events` (the stored events) from
-       annotation/AnnotationStore.js (no data globals: Tracks, Tags, ... are console-only debug views, see
-       annotation/DebugGlobals.js); converters of AnnotationIO.js -->
-  <script type="module" src="js/core/NotifierBridge.js"></script>
-  <script type="module" src="js/core/RefreshInstrumentBridge.js"></script>
-  <script type="module" src="js/annotation/AnnotationStoreBridge.js"></script>
-  <script type="module" src="js/annotation/RefreshBridge.js"></script>
-  <script type="module" src="js/annotation/SelectionModelBridge.js"></script>
-  <script type="module" src="js/annotation/LabelsBridge.js"></script>
-  <script type="module" src="js/annotation/WrongIdBridge.js"></script>
-  <script type="module" src="js/annotation/AnnotationCodecBridge.js"></script>
-  <script type="module" src="js/annotation/CsvSchemasBridge.js"></script>
-  <script type="module" src="js/annotation/EventTreeBridge.js"></script>
+  <meta name="http-script-name" content="{{ http_script_name }}">
+
+  <!-- The one ES module entry (deferred, runs after the classic scripts, before window.onload): imports the modules, puts
+       on window what the inline handlers name (the page objects of core/PageObjects.js, the namespaces `editor`, `fileIO`,
+       `page`, ...) and a few debug names, and sets window.onload. Guarded by a browser test. ADR 0015, ADR 0017. -->
+  <script type="module" src="js/labelbeeBridge.js"></script>
 
   <!-- <script type="text/javascript" src='https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js'></script>
   <script type="module" src="js/SQLiteDB.js"></script> -->
@@ -90,21 +61,6 @@
   <link href="css/custom.css" rel="stylesheet">
 </head>
 
-<script>
-  /* Call init with optional parameters from the URL */
-  // let videoID = "{{video | safe}}";
-  // let tagID = "{{video_data | safe}}";
-  var p = window.location.search.substr(1).split("&");
-  var $_GET_PARAMETERS = {};
-  for (var i = 0; i < p.length; i++) {
-    var temp = p[i].split("=");
-    $_GET_PARAMETERS[decodeURIComponent(temp[0])] = decodeURIComponent(temp[1]);
-  }
-
-  window.onload = () => {
-    init($_GET_PARAMETERS['video'], $_GET_PARAMETERS['video_data']);
-  };
-</script>
 
 <body>
   <nav class="navbar navbar-inverse navbar-fixed-top">
@@ -123,6 +79,9 @@
       </button>
 
       <div class="topbar-actions">
+        <button type="button" id="notifications-button" class="topbar-icon" title="Show notifications history">
+          <span class="glyphicon glyphicon-warning-sign" aria-hidden="true"></span>
+        </button>
         <button type="button" id="layout-toggle" class="topbar-icon" aria-pressed="false"
           title="Chronogram below the video (click: put it beside the video)">
           <!-- two rects: the video (grey) and the chronogram (accent color), stacked or side by side -->
@@ -131,7 +90,7 @@
             <rect class="chrono-rect" x="1.5" y="12.5" width="19" height="5" rx="1.5"></rect>
           </svg>
         </button>
-        <button type="button" id="fullscreen-button" class="topbar-icon" onclick="toggleFullScreen()"
+        <button type="button" id="fullscreen-button" class="topbar-icon" onclick="page.toggleFullScreen()"
           title="Fullscreen">
           <span class="glyphicon glyphicon-fullscreen" aria-hidden="true"></span>
         </button>
@@ -164,10 +123,32 @@
         <div class="modal-content">
           <div class="modal-header">
             <button type="button" class="close" data-dismiss="modal">&times;</button>
-            <h4 class="modal-title">Alert</h4>
+            <h4 class="modal-title">Notification</h4>
           </div>
-          <div class="modal-body alert alert-warning">
-            <!-- To be filled up by AJAX request -->
+          <div class="modal-body">
+            <!-- One box per notification, added by js/dialogs/NotificationCenter.js -->
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notifications history -->
+    <div class="modal fade" id="notificationsDialog" role="dialog">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <button type="button" class="close" data-dismiss="modal">&times;</button>
+            <h4 class="modal-title">Notifications history</h4>
+          </div>
+          <div class="modal-body">
+            <p class="notifications-empty">No notifications yet.</p>
+            <table class="table table-condensed">
+              <thead><tr><th>Time</th><th>Level</th><th>From</th><th>Message</th></tr></thead>
+              <tbody></tbody>
+            </table>
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
@@ -232,17 +213,6 @@
 
               </p>
 
-
-              <div id="alerttextblock" class="block inline-collapsible">
-                <div class="block-header small">
-                  Messages
-                </div>
-                <div class="block-content">
-                  <div id='alertextwrapper'>
-                    <div id="alerttext"></div>
-                  </div>
-                </div>
-              </div>
 
               <!-- # VIDEO VIEW -->
               <div id="canvasresize" class="ui-widget-content">
@@ -309,7 +279,7 @@
                 <div class="block settings-section">
                   <div class="block-header small">Cache</div>
                   <div>
-                    <button value="Image Cache" onclick="overlay.optsClick('useImageCache')" type="button"
+                    <button value="Image Cache" onclick="overlay.opts.toggle('useImageCache')" type="button"
                       class="btn btn-blue-toggle btn-xs x-small nopad overlayOpts overlayOpts-useImageCache"
                       title="Use image cache (yes), or open video directly (no)">Use Cache</button>
                     <span id="cache-status"></span>
@@ -324,7 +294,7 @@
                 <div class="block settings-section">
                   <div class="block-header small">Video Display</div>
                   <div>
-                    <button value="Fixed Aspect" onclick="overlay.optsClick('fixedAspect')" type="button"
+                    <button value="Fixed Aspect" onclick="overlay.opts.toggle('fixedAspect')" type="button"
                       class="btn btn-blue-toggle btn-xs x-small nopad overlayOpts overlayOpts-fixedAspect"
                       title="Toggle fixed aspect ratio equal to video"><span>Fixed Aspect</span></button>
                   </div>
@@ -385,31 +355,31 @@
                   <div class="block-header small">Focus Interval</div>
                   
                   <span class="block-content">
-                    <button onclick="shiftTrackWindow(-0.75)" type="button" class="btn btn-window btn-xs"
+                    <button onclick="chrono.trackWindow.shift(-0.75)" type="button" class="btn btn-window btn-xs"
                       title="Reduce track window"><span class="glyphicon glyphicon-step-backward small"></span></button>
-                    <button onclick="shiftTrackWindow(0.75)" type="button" class="btn btn-window btn-xs"
+                    <button onclick="chrono.trackWindow.shift(0.75)" type="button" class="btn btn-window btn-xs"
                       title="Extend track window"><span class="glyphicon glyphicon-step-forward small"></span></button>
-                    <input id="focusTrackWindow" value="Follow" onclick="onClickFocusTrackWindow()" type="button"
+                    <input id="focusTrackWindow" value="Follow" onclick="chrono.trackWindow.toggleFollow()" type="button"
                       class="btn btn-pink-toggle btn-xs" title="Track window follows current frame">
-                    <button value="win-" onclick="scaleTrackWindow(0.5)" type="button" class="btn btn-window btn-xs"
+                    <button value="win-" onclick="chrono.trackWindow.scale(0.5)" type="button" class="btn btn-window btn-xs"
                       title="Reduce track window"><span class="glyphicon glyphicon-chevron-right small"></span>-<span
                         class="glyphicon glyphicon-chevron-left small"></span></button>
-                    <button value="win+" onclick="scaleTrackWindow(2)" type="button" class="btn btn-window btn-xs"
+                    <button value="win+" onclick="chrono.trackWindow.scale(2)" type="button" class="btn btn-window btn-xs"
                       title="Extend track window"><span class="glyphicon glyphicon-chevron-left small"></span>+<span
                         class="glyphicon glyphicon-chevron-right small"></span></button>
                     <select id="selectboxTrackDir" name="selectboxTrackDir" title="Focus interval direction"
-                      onchange="onTrackWindowChanged(event)" class="small" style="display:inline-block;">
+                      onchange="chrono.trackWindow.onChanged(event)" class="small" style="display:inline-block;">
                       <option value="Bidirectional" selected>Bidir</option>
                       <option value="Forward">Fwd</option>
                       <option value="Backward">Bwd</option>
                     </select> <!-- selectboxVideo -->
                     <input type="text" value="5" size="4" id="trackWindow" class="small"
-                      onchange="onTrackWindowChanged(event)" title="Track window size from center in frames">
-                    <button value="1s" onclick="setTrackWindow(20)" type="button" class="btn btn-default btn-xs"
+                      onchange="chrono.trackWindow.onChanged(event)" title="Track window size from center in frames">
+                    <button value="1s" onclick="chrono.trackWindow.set(20)" type="button" class="btn btn-default btn-xs"
                       title="Track window = 1s">1s</button>
-                    <button value="10s" onclick="setTrackWindow(200)" type="button" class="btn btn-default btn-xs"
+                    <button value="10s" onclick="chrono.trackWindow.set(200)" type="button" class="btn btn-default btn-xs"
                       title="Track window = 10s">10s</button>
-                    <button value="1m" onclick="setTrackWindow(1200)" type="button" class="btn btn-default btn-xs"
+                    <button value="1m" onclick="chrono.trackWindow.set(1200)" type="button" class="btn btn-default btn-xs"
                       title="Track window = 1min">1m</button>
                   </span>
                 </div>
@@ -418,33 +388,33 @@
                   <div class="block-header small">Selected</div>
                   
                   <span class="block-content">
-                    <input type="text" value="" size="6" id="selectID" onchange="onSelectIDChanged(event)"
+                    <input type="text" value="" size="6" id="selectID" onchange="labelForm.onSelectID(event)"
                       class="small btn-green-border">
 
-                    <button id="prevIDButton" onclick="onClickPrevID()" type="button"
+                    <button id="prevIDButton" onclick="chrono.nav.gotoPrevID()" type="button"
                       class="btn btn-default btn-xs btn-green-border" title="Select Previous Bee">PrevID <span
                         class="glyphicon glyphicon-arrow-up small"></span></button>
-                    <button id="nextIDButton" onclick="onClickNextID()" type="button"
+                    <button id="nextIDButton" onclick="chrono.nav.gotoNextID()" type="button"
                       class="btn btn-default btn-xs btn-green-border" title="Select Next Bee">NextID <span
                         class="glyphicon glyphicon-arrow-down small"></span></button>
 
-                    <button onclick="modifyCurrentObsSpan('extendleft')" type="button" class="btn btn-obs-expand btn-xs"
+                    <button onclick="editor.modifySpan('extendleft')" type="button" class="btn btn-obs-expand btn-xs"
                       title="Extend annotation left"> <span
                         class="glyphicon glyphicon-chevron-left small"></span>+</button>
-                    <!-- <button onclick="modifyCurrentObsSpan('setspan-start')" type="button" class="btn btn-blue-toggle btn-xs setspan-start" title="Set span left">Set Start</button> -->
-                    <button onclick="modifyCurrentObsSpan('restrictleft')" type="button"
+                    <!-- <button onclick="editor.modifySpan('setspan-start')" type="button" class="btn btn-blue-toggle btn-xs setspan-start" title="Set span left">Set Start</button> -->
+                    <button onclick="editor.modifySpan('restrictleft')" type="button"
                       class="btn btn-obs-expand btn-xs" title="Restrict annotation left"> <span
                         class="glyphicon glyphicon-chevron-right small"></span>-</button>
-                    <button onclick="modifyCurrentObsSpan('setspan')" type="button"
+                    <button onclick="editor.modifySpan('setspan')" type="button"
                       class="btn btn-blue-toggle btn-xs setspan" title="Set timespan for this event">Set Span</button>
-                    <button onclick="overlay.drawTimelineCurrentObject()" type="button"
+                    <button id="drawTimelineButton" type="button"
                       class="btn btn-blue-toggle btn-xs small" title="Show video around this event">Draw
                       timeline<br>(Experimental)</button>
-                    <button onclick="modifyCurrentObsSpan('restrictright')" type="button"
+                    <button onclick="editor.modifySpan('restrictright')" type="button"
                       class="btn btn-obs-expand btn-xs" title="Restrict annotation right">-<span
                         class="glyphicon glyphicon-chevron-left small"></span></button>
-                    <!-- <button onclick="modifyCurrentObsSpan('setspan-end')" type="button" class="btn btn-blue-toggle btn-xs setspan-end" title="Set span right">Set End</button> -->
-                    <button onclick="modifyCurrentObsSpan('extendright')" type="button"
+                    <!-- <button onclick="editor.modifySpan('setspan-end')" type="button" class="btn btn-blue-toggle btn-xs setspan-end" title="Set span right">Set End</button> -->
+                    <button onclick="editor.modifySpan('extendright')" type="button"
                       class="btn btn-obs-expand btn-xs" title="Extend annotation right">+<span
                         class="glyphicon glyphicon-chevron-right small"></span></button>
                   </span>
@@ -454,29 +424,31 @@
                   <div class="block-header small">Events</div>
                   
                   <span class="block-content">
-                    <button id="autoEventButton" onclick="onAutoEventButtonClick()" type="button"
+                    <button id="autoEventButton" onclick="chrono.nav.toggleAutoEvent()" type="button"
                       class="btn btn-xs btn-green-toggle" title="Toggle Auto Seek Event Mode">AutoSeek <span
                         class="glyphicon glyphicon-arrow-down small"></span><span
                         class="glyphicon glyphicon-arrow-up small"></span></button>
-                    <button onclick="eventSeekModeClicked('tag')" type="button"
+                    <button onclick="chrono.nav.setSeekMode('tag')" type="button"
                       class="btn btn-xs btn-blue-toggle eventSeekMode eventSeekMode-tag" title="Tag mode">Tag</button>
-                    <button onclick="eventSeekModeClicked('freetag')" type="button"
+                    <!-- HIDDEN (DEBT-843): the unlabeled variant of the Tag mode, broken by DEBT-311
+                    <button onclick="chrono.nav.setSeekMode('freetag')" type="button"
                       class="btn btn-xs btn-blue-toggle eventSeekMode eventSeekMode-freetag"
                       title="Free tag mode">UnlabeledTag</button>
-                    <button onclick="eventSeekModeClicked('event')" type="button"
+                    -->
+                    <button onclick="chrono.nav.setSeekMode('event')" type="button"
                       class="btn btn-xs btn-blue-toggle eventSeekMode eventSeekMode-event" title="Events mode: next/prev event with same ID">Event</button>
-                    <button onclick="eventSeekModeClicked('eventframe')" type="button"
+                    <button onclick="chrono.nav.setSeekMode('eventframe')" type="button"
                         class="btn btn-xs btn-blue-toggle eventSeekMode eventSeekMode-eventframe" title="Frame mode: next/prev frame with at least one event">Frame</button>
-                    <button onclick="gotoFirstEvent()" type="button" class="btn btn-default btn-xs"
+                    <button onclick="chrono.nav.gotoFirstEvent()" type="button" class="btn btn-default btn-xs"
                       title="Go to first event"><span
                         class="glyphicon  glyphicon-fast-forward icon-flipped small"></span> First</button>
-                    <button onclick="gotoPreviousEvent()" type="button" class="btn btn-default btn-xs"
+                    <button onclick="chrono.nav.gotoPreviousEvent()" type="button" class="btn btn-default btn-xs"
                       title="Go to previous event"><span class="glyphicon glyphicon-step-backward small"></span>
                       Prev</button>
-                    <button onclick="gotoNextEvent()" type="button" class="btn btn-default btn-xs"
+                    <button onclick="chrono.nav.gotoNextEvent()" type="button" class="btn btn-default btn-xs"
                       title="Go to next event">Next <span
                         class="glyphicon glyphicon-step-forward small"></span></button>
-                    <button onclick="gotoLastEvent()" type="button" class="btn btn-default btn-xs"
+                    <button onclick="chrono.nav.gotoLastEvent()" type="button" class="btn btn-default btn-xs"
                       title="Go to last event">Last <span
                         class="glyphicon  glyphicon-fast-forward small"></span></button>
                   </span>
@@ -490,14 +462,14 @@
                     <div class='block inline-collapsible'>
                       <div class="block-header small">RestrictID:</div>
                       <span class="block-content">
-                    <input type="text" value="0" size="15" id="restrictID" onchange="onRestrictIDChanged(event)"
+                    <input type="text" value="0" size="15" id="restrictID" onchange="chrono.idFilter.onRestrictChanged(event)"
                       class='btn-restrict-border small'>
-                    <button id="restrictIDButton" onclick="click_restrictID()" type="button"
+                    <button id="restrictIDButton" onclick="chrono.idFilter.toggleRestrict()" type="button"
                       class="btn btn-restrict-toggle btn-xs" title="Show only tags with this ID">RestrictID</button>
-                    <button id="restrictIDfromSelectionButton" onclick="restrictIDFromSelection()" type="button"
+                    <button id="restrictIDfromSelectionButton" onclick="chrono.idFilter.restrictFromSelection()" type="button"
                       class="btn btn-default btn-restrict-border btn-selection-text btn-xs"
                       title="Restrict to only current Selection ID">R:Selection</button>
-                    <button id="restrictIDFromWindowButton" onclick="restrictIDFromWindow()" type="button"
+                    <button id="restrictIDFromWindowButton" onclick="chrono.idFilter.restrictFromWindow()" type="button"
                       class="btn btn-default btn-restrict-border btn-window-text btn-xs"
                       title="Restrict to tags in current Window ID">R:Focus</button>
                       </span>
@@ -506,15 +478,15 @@
                     <div class='block inline-collapsible'>
                       <div class="block-header small">ExcludeID:</div>
                       <span class="block-content">
-                    <input type="text" value="" size="15" id="excludeID" onchange="onExcludeIDChanged(event)"
+                    <input type="text" value="" size="15" id="excludeID" onchange="chrono.idFilter.onExcludeChanged(event)"
                       class="small btn-orange-border">
-                    <button id="excludeIDButton" onclick="click_excludeID()" type="button"
+                    <button id="excludeIDButton" onclick="chrono.idFilter.toggleExclude()" type="button"
                       class="btn btn-orange-toggle btn-xs"
                       title="Exclude these IDs (comma separated list, no spaces)">ExcludeID</button>
-                    <button id="hideInvalidButton" onclick="click_hideInvalid()" type="button"
+                    <button id="hideInvalidButton" onclick="chrono.idFilter.toggleHideInvalid()" type="button"
                       class="btn btn-orange-toggle btn-xs"
                       title="Hide markings as falsealarm or wrongid and their tag detection">Hide FA/WrongID</button>
-                    <button id="hideFlowersButton" onclick="click_hideFlowers()" type="button"
+                    <button id="hideFlowersButton" onclick="chrono.idFilter.toggleHideFlowers()" type="button"
                       class="btn btn-orange-toggle btn-xs" title="Hide annotations whose ID starts with F">Hide
                       Flowers</button>
                       </span>
@@ -564,33 +536,35 @@
                       <div class='block inline-collapsible'>
                         <div class="block-header small">View:</div>
                         <span class="block-content">
-                          <div onclick="shiftTimeDomain(-0.5)" class="btn btn-info btn-xs" title="Shift left"><span
+                          <div onclick="chrono.view.shift(-0.5)" class="btn btn-info btn-xs" title="Shift left"><span
                               class="glyphicon glyphicon-step-backward small"></span></div>
-                          <div onclick="shiftTimeDomain(0.5)" class="btn btn-info btn-xs" title="Shift right"><span
+                          <div onclick="chrono.view.shift(0.5)" class="btn btn-info btn-xs" title="Shift right"><span
                               class="glyphicon glyphicon-step-forward small"></span></div>
-                          <input value="Z+" onclick="scaleTimeDomain(2)" type="button" class="btn btn-info btn-xs"
+                          <input value="Z+" onclick="chrono.view.scale(2)" type="button" class="btn btn-info btn-xs"
                             title="Zoom In time">
-                          <input value="Z-" onclick="scaleTimeDomain(1/2)" type="button" class="btn btn-info btn-xs"
+                          <input value="Z-" onclick="chrono.view.scale(1/2)" type="button" class="btn btn-info btn-xs"
                             title="Zoom Out time">
-                          <input value="Video" onclick="onClickFocusVideo()" type="button"
+                          <input value="Center" onclick="chrono.view.center()" type="button" class="btn btn-info btn-xs"
+                            title="Center the view on the current frame, same zoom">
+                          <input value="Video" onclick="chrono.view.focusVideo()" type="button"
                             class="btn btn-default btn-video-border btn-xs" title="Reinit view">
                         </span>
                       </div>
                       <div class='block inline-collapsible'>
                         <div class="block-header small">Size:</div>
                         <span class="block-content">
-                          <button value="H-" onclick="chronoAdjust('H-')" type="button" class="btn btn-default btn-xs"
+                          <button value="H-" onclick="chrono.view.adjustSize('H-')" type="button" class="btn btn-default btn-xs"
                             title="Reduce chronogram height">h-</button>
-                          <button value="H=" onclick="chronoAdjust('H=')" type="button" class="btn btn-default btn-xs"
+                          <button value="H=" onclick="chrono.view.adjustSize('H=')" type="button" class="btn btn-default btn-xs"
                             title="Reinit chronogram height">h=</button>
-                          <button value="H+" onclick="chronoAdjust('H+')" type="button" class="btn btn-default btn-xs"
+                          <button value="H+" onclick="chrono.view.adjustSize('H+')" type="button" class="btn btn-default btn-xs"
                             title="Increase chronogram height">h+</button>
                           &nbsp;
-                          <button value="W-" onclick="chronoAdjust('W-')" type="button" class="btn btn-default btn-xs"
+                          <button value="W-" onclick="chrono.view.adjustSize('W-')" type="button" class="btn btn-default btn-xs"
                             title="Reduce chronogram width">w-</button>
-                          <button value="W=" onclick="chronoAdjust('W=')" type="button" class="btn btn-default btn-xs"
+                          <button value="W=" onclick="chrono.view.adjustSize('W=')" type="button" class="btn btn-default btn-xs"
                             title="Reinit chronogram width">w=</button>
-                          <button value="W+" onclick="chronoAdjust('W+')" type="button" class="btn btn-default btn-xs"
+                          <button value="W+" onclick="chrono.view.adjustSize('W+')" type="button" class="btn btn-default btn-xs"
                             title="Increase chronogram width">w+</button>
                           &nbsp;
                           <button id="chrono-fit-button" value="Fit" type="button" class="btn btn-default btn-xs"
@@ -645,9 +619,9 @@
                 <label>Video Info</label>
                 <div>
                   <div class='subpanel'>
-                    <button class="btn btn-default" onclick="videoManager.videoListFromDB()">Load Video from DB</button>
+                    <button id="loadVideoFromDB" type="button" class="btn btn-default">Load Video from DB</button>
                     <a class="btn btn-xs btn-default" onclick="videoManager.clickLoadVideoManual()">From URI</a>
-                    <a class="btn btn-xs btn-default" onclick="videoManager.filePicker.openDialog()">From /data</a>
+                    <a id="loadVideoFromData" class="btn btn-xs btn-default">From /data</a>
                     <br>
                     <label class="primary">
                       <div class="video_id bold" style="display:inline;">ID=??</div>
@@ -678,7 +652,7 @@
                           value="Check" class="btn btn-primary btn-xs" /></div>
 
                       <!--                       <input id="videoListFromServer" onclick="videoManager.videoListFromServer()" type="button" value="List From Server"  class="btn btn-default btn-xs"> -->
-                      <input onclick="videoManager.filePicker.openDialog()" type="button" value="Load From Server"
+                      <input id="videoListLoadFromData" type="button" value="Load From Server"
                         class="btn btn-default btn-xs">
 
                       <label for="loadvideolistjson" value="Load Video List" class="btn btn-default btn-xs"
@@ -769,22 +743,17 @@
                     <label>BeeID</label>
                     <div>
                       <small style="color:black">currID</small>
-                      <input type="text" size="5" value="" id="I" onkeypress="onKeyDown_IDEdit(event)"
+                      <input type="text" size="5" value="" id="I" onkeypress="editor.onIDKey(event)" enterkeyhint="done"
                         class="small"></input>
-                      <button id="newRectForCurrentTag" onclick="newRectForCurrentTag()" type="button"
-                        class="btn btn-green-toggle btn-xs" title="Create an annotation from current Tag">Annotate</button>
-                      <input type="button" value="Delete" onclick="deleteSelected()" class="btn btn-warning btn-sm"
+                      <input type="button" value="Delete" onclick="editor.deleteSelected()" class="btn btn-warning btn-sm"
                         style="position: inline" id="deleteButton">
-                      <button type="button" onclick="undoAction()" class="btn btn-info btn-sm disabled" style="position: inline"
-                        id="undoButton" disabled title="Undo is off until its own slice">Undo</button>
+                      <span id="idPolicyMenu"></span>
                       <br>
-                      <small style="color:blue">newID<input type="text" size="6" value="" id="newid"
-                          onkeypress="onKeyDown_NewIDEdit(event)""></input></small>
-                        <button onclick=" onLabelToggled(event)" type="button"
+                        <button onclick=" labelForm.onLabelToggled(event)" type="button"
                           class="btn btn-green-toggle btn-sm labeltoggle wrongid" thelabel="wrongid"
-                          title="Toogle WrongID label: when a tag is detected but decoded with an incorrect ID">wrongID
-                        <span class="glyphicon glyphicon-remove small blue"></span></button>
-                        <button type="button" onclick="swapID_callback()" class="btn btn-info btn-sm"
+                          title="WrongID: a tag is detected but decoded with an incorrect ID (asks for the correct ID)">wrongID
+                        <span class="glyphicon glyphicon-remove small blue"></span><b class="wrongid-newid"></b></button>
+                        <button type="button" onclick="editor.swapID()" class="btn btn-info btn-sm"
                           style="position: inline" id="swapID">SwapID</button>
                     </div>
                   </div>
@@ -794,33 +763,33 @@
                     <label>Labels</label>
                     <div>
                       <div id="labeltoggle-panel">
-                        <button onclick="onLabelToggled(event)" type="button"
+                        <button onclick="labelForm.onLabelToggled(event)" type="button"
                           class="btn btn-green-toggle btn-xs labeltoggle fanning" thelabel="fanning"
                           title="Toogle label">fanning</button>
-                        <button onclick="onLabelToggled(event)" type="button"
+                        <button onclick="labelForm.onLabelToggled(event)" type="button"
                           class="btn btn-green-toggle btn-xs labeltoggle pollen" thelabel="pollen"
                           title="Toogle label">pollen <span class="glyphicon glyphicon-pollen small"></span></button>
                         <br>
-                        <button onclick="onLabelToggled(event)" type="button"
+                        <button onclick="labelForm.onLabelToggled(event)" type="button"
                           class="btn btn-green-toggle btn-xs labeltoggle entering" thelabel="entering"
                           title="Toogle label">entering <span class="glyphicon glyphicon-arrow-up small"
                             style="color:magenta"></span></button>
-                        <button onclick="onLabelToggled(event)" type="button"
+                        <button onclick="labelForm.onLabelToggled(event)" type="button"
                           class="btn btn-green-toggle btn-xs labeltoggle leaving" thelabel="leaving"
                           title="Toogle label">leaving <span class="glyphicon glyphicon-arrow-down small"
                             style="color:green"></span></button>
                         <br>
-                        <button onclick="onLabelToggled(event)" type="button"
+                        <button onclick="labelForm.onLabelToggled(event)" type="button"
                           class="btn btn-green-toggle btn-xs labeltoggle walking" thelabel="walking"
                           title="Toogle label">walking <span class="glyphicon glyphicon-repeat small"></span></button>
-                        <button onclick="onLabelToggled(event)" type="button"
+                        <button onclick="labelForm.onLabelToggled(event)" type="button"
                           class="btn btn-green-toggle btn-xs labeltoggle expulsed" thelabel="expulsed"
                           title="Toogle label Expulsed: when a bee is rejected/expelled from the colony">expulsed</button>
                         <br>
-                        <button onclick="onLabelToggled(event)" type="button"
+                        <button onclick="labelForm.onLabelToggled(event)" type="button"
                           class="btn btn-green-toggle btn-xs labeltoggle expulsing" thelabel="expulsing"
                           title="Toogle label Expulsion: when a bee is rejecting/expelling another individual from the colony">expulsing</button>
-                        <button onclick="onLabelToggled(event)" type="button"
+                        <button onclick="labelForm.onLabelToggled(event)" type="button"
                           class="btn btn-green-toggle btn-xs labeltoggle falsealarm" thelabel="falsealarm"
                           title="Toogle FalseAlarm label: when a tag detection is not a tag">falsealarm <span
                             class="glyphicon glyphicon-remove small red"></span></button>
@@ -834,7 +803,7 @@
                       <div>
                         <label>Labels: </label><input type="textbox" value="" class="resizedTextbox" id="labels">
                         <br>
-                        <label>Notes: </label><input type="textbox" value="" class="resizedTextbox" id="notes">
+                        <label>Notes: </label><input type="textbox" value="" class="resizedTextbox" id="notes" enterkeyhint="done">
                       </div>
                     </div>
                   </div>
@@ -853,14 +822,14 @@
                   <div id="boundingboxblock" class='subpanel collapsible'>
                     <label>Bounding Box Angle</label>
                     <div>
-                      <input value="Disable Angle Control" onclick="overlay.onClickDisableAngle()" type="button"
+                      <input value="Disable Angle Control" onclick="overlay.opts.onClickDisableAngle()" type="button"
                         class="guiAngle-disableAngle btn btn-pink-toggle btn-xs"
                         title="Does not allow event to have angle by default">
                       <br>
-                      <button value="Reset to 0" onclick="overlay.onClickResetAngle()" type="button"
+                      <button value="Reset to 0" onclick="labelForm.resetAngle()" type="button"
                         class="btn btn-default btn-xs" title="Reset event angle to 0">Reset angle to 0</button>
                       <br>
-                      <button value="Set from tag" onclick="overlay.onClickAngleFromTag()" type="button"
+                      <button value="Set from tag" onclick="labelForm.angleFromTag()" type="button"
                         class="btn btn-default btn-xs" title="Set Event angle from associated tag">Angle from tag</button>
                     </div>
                   </div>
@@ -869,8 +838,10 @@
                   <div id='labeling-delete' class='subpanel collapsible'>
                     <label>Clean up features</label>
                     <div>
+                      <!-- LEGACY, hidden (DEBT-843): edits the separate Tags
                       <input onclick="zoomOverlay.deleteFalsealarmTags()" type="button" value="Delete FA Tags..."
                         class="btn btn-orange btn-xs" title="Delete all tags with falsealarm ID (NO UNDO)">
+                      -->
 
                       <input onclick="zoomOverlay.deleteFalsealarmEvents();" type="button" value="Delete FA Events..."
                         class="btn btn-orange btn-xs" title="Delete all events with a falsealarm label (NO UNDO)">
@@ -915,7 +886,7 @@
                       <p>Selected event:</p>
                       <div id="event-tree" class="event-tree">No event selected</div>
 
-                      <input onclick="updateAnnotationStatistics();" type="button" value="Update Statistics"
+                      <input onclick="labelForm.updateStatistics();" type="button" value="Update Statistics"
                       class="btn btn-s" title="Update Annotation Statistics">
                       
                       <div id="annotation-statistics">
@@ -951,13 +922,13 @@
                           Tags</label>
                         <input id="loadtags" type="file" style="display:none">
 
-                        <!-- <input id="savetags" onclick="saveTagsToFile('v1')" type="button" value="Save Tags"
+                        <!-- <input id="savetags" onclick="fileIO.saveTagsToFile('v1')" type="button" value="Save Tags"
                           class="btn btn-default btn-xs" title="Save raw JSON"> -->
 
-                        <input id="savetags" onclick="saveTagsToFile('v2')" type="button" value="Save Tags (v2)"
+                        <input id="savetags" onclick="fileIO.saveTagsToFile('v2')" type="button" value="Save Tags (v2)"
                           class="btn btn-default btn-xs" title="Save Tag JSON v2">
 
-                        <input id="eraseTags" onclick="eraseTags()" type="button" value="Erase Tags..."
+                        <input id="eraseTags" onclick="fileIO.eraseTags()" type="button" value="Erase Tags..."
                           class="btn btn-orange btn-xs">
 
                       </div>
@@ -970,19 +941,19 @@
                           Events</label>
                         <input id="load" type="file" style="display:none">
 
-                        <input id="erase" onclick="eraseEvents()" type="button" value="Erase Events..."
+                        <input id="erase" onclick="fileIO.eraseEvents()" type="button" value="Erase Events..."
                           class="btn btn-orange btn-xs">
 
-                        <input id="save" onclick="saveEventsToFile('v2')" type="button" value="Save Events (JSON v2)"
+                        <input id="save" onclick="fileIO.saveEventsToFile('v2')" type="button" value="Save Events (JSON v2)"
                           class="btn btn-success btn-sm" title="Save to new JSON format (Oct 2018)">
 
-                        <!-- <input id="save" onclick="saveEventsToFile('v1')" type="button" value="Save Events (v1)"
+                        <!-- <input id="save" onclick="fileIO.saveEventsToFile('v1')" type="button" value="Save Events (v1)"
                           class="btn btn-default btn-xs" title="Save to old JSON format (2017-2018)"> -->
 
-                        <input id="saveCSV" onclick="saveEventsToCSV()" type="button" value="Export Events (CSV)"
+                        <input id="saveCSV" onclick="fileIO.saveEventsToCSV()" type="button" value="Export Events (CSV)"
                           class="btn btn-default btn-xs">
 
-                        <input id="saveBBoxes" onclick="saveEventsToBBoxes()" type="button" value="Export Events (BBox)"
+                        <input id="saveBBoxes" onclick="fileIO.saveEventsToBBoxes()" type="button" value="Export Events (BBox)"
                           class="btn btn-default btn-xs">
                       </div>
 
@@ -1002,9 +973,9 @@
                       <br>
                       <input id="tagsFromServer" onclick="fromServerDialog.openRecentLoadingDialog('event')" type="button" 
                         class="btn btn-default btn-sm" value="Load Events from DB">
-                      <a class="btn btn-xs btn-default" onclick="clickLoadTracksCSVFromServer()">from URI</a>
+                      <a class="btn btn-xs btn-default" onclick="fileIO.loadTracksFromURI()">from URI</a>
                       <a class="btn btn-xs btn-default" onclick="pickEventsCSVDialog.open()">from /data</a>
-                      <a class="btn btn-xs btn-default" onclick="clickLoadTracksTaggedCSVFromServer()">gurabo4 video+tracks_tagged</a>
+                      <a class="btn btn-xs btn-default" onclick="fileIO.loadTaggedTracksFromURI()">gurabo4 video+tracks_tagged</a>
                       <br>
                       <!-- <input id="tagsFromServerAdvanced" onclick="fromServerDialog.showAdvancedLoadingDialog(false)" type="button" value="Load Tags (Advanced)"
                       class="btn btn-default btn-xs">  
@@ -1021,10 +992,10 @@
 
                       <label>Saving:</label>
                       <br>
-                      <input id="eventsToServerV2" onclick="eventsToServer('v2')" type="button"
+                      <input id="eventsToServerV2" onclick="fileIO.saveEventsToServer('v2')" type="button"
                         value="Save Events (JSON v2)" class="btn btn-success btn-sm require-server">
                       <!-- <br>
-                      <input id="eventsToServer" onclick="eventsToServer('v1')" type="button"
+                      <input id="eventsToServer" onclick="fileIO.saveEventsToServer('v1')" type="button"
                         value="Save Events (JSON v1)" class="btn btn-green-toggle btn-xs require-server"> -->
                     </div>
                   </div>
@@ -1134,11 +1105,13 @@
 
                         &nbsp;
 
+                        <!-- LEGACY, hidden (DEBT-843): edit the separate Tags
                         <input onclick="zoomOverlay.bakeAllTagFixes()" type="button" value="Apply All Tag Fixes..."
                           class="btn btn-orange btn-xs" title="Bake in WrongId fixes">
 
                         <input onclick="zoomOverlay.undoAllTagFixes();" type="button" value="Undo All Tag Fixes..."
                           class="btn btn-orange btn-xs" title="Undo WrongId fixes">
+                        -->
                       </div>
                     </div>
                   </div>
@@ -1186,9 +1159,11 @@
                       <button id="buttonShowParts" onclick="zoomOverlay.onToggleButtonShowOnVideo(event)" type="button"
                         class="btn btn-green-toggle btn-xs" title="Show/Hide parts on video canvas">Show on
                         Video</button>
-                      <button onclick="onToggleButton_showPartsOnChrono(event)" type="button"
+                      <!-- HIDDEN for now, may come back (DEBT-840): the chronogram does not read its flag
+                      <button onclick="chrono.display.toggleParts(event)" type="button"
                         class="buttonShowPartsOnChrono btn btn-green-toggle btn-xs"
                         title="Show/Hide events with parts">Show on Chrono</button>
+                      -->
                     </div>
                   </div>
 
@@ -1220,7 +1195,7 @@
                 <div>
                   <div class="checkbox">
                     <label><input type="checkbox" checked="false" id="mousewheelMode"
-                        onclick="onMousewheelModeToggled()" class='btn-sm'>Zoom in Chrono needs shift+mousewheel</label>
+                        onclick="chrono.display.onMousewheelToggled()" class='btn-sm'>Zoom in Chrono needs shift+mousewheel</label>
                   </div>
 
                   <!-- #### FEATURES ####-->
@@ -1230,37 +1205,37 @@
                       <label>Show menu tabs:</label>
                       <br>
                       <input id="showTimeline" type="checkbox" onchange="
-                        toggleHidden('timeline', this.checked);">
+                        page.toggleHidden('timeline', this.checked);">
                       <label for="showTimeline">Timeline</label>
                       <br>
                       <input id="showFocusInterval" type="checkbox" onchange="
-                        toggleHidden('focusIntervalTab', this.checked);">
+                        page.toggleHidden('focusIntervalTab', this.checked);">
                       <label for="showFocusInterval">Focus Interval</label>
                       <br>
                       <input id="showSelected" type="checkbox" onchange="
-                        toggleHidden('selectedTab', this.checked);">
+                        page.toggleHidden('selectedTab', this.checked);">
                       <label for="showSelected">Selected</label>
                       <br>
                       <input id="showEvents" type="checkbox" checked onchange="
-                        toggleHidden('eventsTab', this.checked);">
+                        page.toggleHidden('eventsTab', this.checked);">
                       <label for="showEvents">Events</label>
                       <br>
                       <input id="showFilter" type="checkbox" onchange="
-                        toggleHidden('filterTab', this.checked);">
+                        page.toggleHidden('filterTab', this.checked);">
                       <label for="showFilter">Filter</label>
                       <br>
                       <input id="showChrono" type="checkbox" checked onchange="
-                        toggleHidden('chronoTab', this.checked);">
+                        page.toggleHidden('chronoTab', this.checked);">
                       <label for="showChrono">Chronogram</label>
                       <br>
                       <input id="showPickFrame" type="checkbox" onchange="
-                        toggleHidden('pickframetabBR', this.checked);
-                        toggleHidden('pickframeblock', this.checked);">
+                        page.toggleHidden('pickframetabBR', this.checked);
+                        page.toggleHidden('pickframeblock', this.checked);">
                       <label for="showPickFrame">Pick-Frame Mode</label>
                       <br>
                       <input id="showPickFlower" type="checkbox" onchange="
-                        toggleHidden('pickflowertabBR', this.checked);
-                        toggleHidden('pickflowerblock', this.checked);">
+                        page.toggleHidden('pickflowertabBR', this.checked);
+                        page.toggleHidden('pickflowerblock', this.checked);">
                       <label for="showPickFlower">Pick-Flower Mode</label>
                     </div>
                   </div>
@@ -1269,43 +1244,43 @@
                     <label>Annotation overlay</label>
                     <div>
                       <div class="checkbox">
-                        <label><input type="checkbox" checked="false" id="showObs" onclick="onShowObsChanged()"
+                        <label><input type="checkbox" checked="false" id="showObs" onclick="overlay.opts.onShowObsChanged()"
                             class='btn-sm'>In current frame</label>
                       </div>
                       <div class="checkbox">
                         <label><input type="checkbox" checked="false" id="showObsTracks"
-                            onclick="onShowObsChanged()">Tracks</label>
+                            onclick="overlay.opts.onShowObsChanged()">Tracks</label>
                       </div>
                       <div class="inline-block">
                         <b>ID Appearance</b><br>
                         dotRadius <input type="text" value="5" size="4" id="overlayOpts-ID_dotRadius"
-                          onchange="onOverlayParamsChanged(event)">
+                          onchange="overlay.opts.onParamsChanged()">
                         <br>
                         fontSize <input type="text" value="5" size="4" id="overlayOpts-ID_fontSize"
-                          onchange="onOverlayParamsChanged(event)">
+                          onchange="overlay.opts.onParamsChanged()">
                         <br>
                         color <input type="text" value="7" size="4" id="overlayOpts-ID_color"
-                          onchange="onOverlayParamsChanged(event)">
+                          onchange="overlay.opts.onParamsChanged()">
                         <br>
                         ID_offsetType <input type="text" value="7" size="4" id="overlayOpts-ID_offsetType"
-                            onchange="onOverlayParamsChanged(event)">
+                            onchange="overlay.opts.onParamsChanged()">
                         <br>
                         label_offsetType <input type="text" value="7" size="4" id="overlayOpts-label_offsetType"
-                                onchange="onOverlayParamsChanged(event)">
+                                onchange="overlay.opts.onParamsChanged()">
 
                         <br>
-                          <button onclick="overlay.optsClick('showRect')" type="button"
+                          <button onclick="overlay.opts.toggle('showRect')" type="button"
                       class="btn btn-xs btn-blue-toggle overlayOpts overlayOpts-showRect"
                       title="Show Rectangle in the overlay">Show Rect</button>
-                      <button onclick="overlay.optsClick('showID')" type="button"
+                      <button onclick="overlay.opts.toggle('showID')" type="button"
                         class="btn btn-xs btn-blue-toggle overlayOpts overlayOpts-showID"
                         title="Show ID in the overlay">Show ID</button>
                       <br>
-                      <button onclick="overlay.optsClick('showLabels')" type="button"
+                      <button onclick="overlay.opts.toggle('showLabels')" type="button"
                         class="btn btn-xs btn-blue-toggle overlayOpts overlayOpts-showLabels"
                         title="Show Labels in the overlay (CAUTION: only applied to entering, leaving, pollen)">Show
                         Labels</button>
-                      <button onclick="overlay.optsClick('showNotes')" type="button"
+                      <button onclick="overlay.opts.toggle('showNotes')" type="button"
                         class="btn btn-xs btn-blue-toggle overlayOpts overlayOpts-showNotes"
                         title="Show Notes in the overlay">Show Notes</button>
                       <br>
@@ -1316,15 +1291,15 @@
                   <div class ='subpanel collapsible'>
                     <label>Click Mode</label>
                     <div>
-                      <button onclick="overlay.optsClick('clickModeSelectMultiframe')" type="button"
+                      <button onclick="overlay.opts.toggle('clickModeSelectMultiframe')" type="button"
                       class="btn btn-xs btn-blue-toggle overlayOpts overlayOpts-clickModeSelectMultiframe"
                       title="Click=Can select from different time">Select diff. time</button>
                       <br>
-                      <button onclick="overlay.optsClick('clickModeNewAnnotation')" type="button"
+                      <button onclick="overlay.opts.toggle('clickModeNewAnnotation')" type="button"
                         class="btn btn-xs btn-blue-toggle overlayOpts overlayOpts-clickModeNewAnnotation"
                         title="Click=New annotation">New annotation</button>
                       <br>
-                      <button onclick="overlay.optsClick('clickModeAutoCentering')" type="button"
+                      <button onclick="overlay.opts.toggle('clickModeAutoCentering')" type="button"
                         class="btn btn-xs btn-blue-toggle overlayOpts overlayOpts-clickModeAutoCentering"
                         title="Automatic centering on selection">Auto centering</button>
                       <br>
@@ -1336,23 +1311,27 @@
                     <div>
                       <div class="checkbox">
                         <label><input type="checkbox" checked="true" id="showObsChrono"
-                            onclick="onChronoParametersChanged()" />Show Events</label>
+                            onclick="chrono.display.onChanged()" />Show Events</label>
                       </div>
+                      <!-- HIDDEN for now, may come back (DEBT-840): the chronogram does not read its flag
                       <div class="checkbox">
                         <label><input type="checkbox" checked="false" class="button_showIndividualEvents"
-                            onclick="onToggleButton_showIndividualEvents(event)">Show Individual Events</label>
+                            onclick="chrono.display.toggleEvents(event)">Show Individual Events</label>
                       </div>
+                      -->
                       <div class="checkbox">
                         <label><input type="checkbox" checked="false" class="button_showSpans"
-                            onclick="onToggleButton_showSpans(event)">Show spans</label>
+                            onclick="chrono.display.toggleSpans(event)">Show spans</label>
                       </div>
+                      <!-- HIDDEN for now, may come back (DEBT-840): the chronogram does not read its flag
                       <div class="checkbox">
                         <label><input type="checkbox" checked="false" class="button_showPartsOnChrono"
-                            onclick="onToggleButton_showPartsOnChrono(event)">Highlight events with parts</label>
+                            onclick="chrono.display.toggleParts(event)">Highlight events with parts</label>
                       </div>
+                      -->
                       <div class="checkbox">
                         <label><input type="checkbox" checked="true" id="showTagsChrono"
-                            onclick="onChronoParametersChanged()" />Show Tags</label>
+                            onclick="chrono.display.onChanged()" />Show Tags</label>
                       </div>
                       <div class="checkbox">
                         <label><input type="checkbox" id="showVideoCacheStatus"
@@ -1364,36 +1343,36 @@
                   <div class="subpanel collapsible">
                     <label>Display</label>
                     <div>
-                      <button onclick="overlay.optsClick('showRect')" type="button"
+                      <button onclick="overlay.opts.toggle('showRect')" type="button"
                       class="btn btn-xs btn-blue-toggle overlayOpts overlayOpts-showRect"
                       title="Show Rectangle in the overlay">Show Rect</button>
-                      <button onclick="overlay.optsClick('showID')" type="button"
+                      <button onclick="overlay.opts.toggle('showID')" type="button"
                         class="btn btn-xs btn-blue-toggle overlayOpts overlayOpts-showID"
                         title="Show ID in the overlay">Show ID</button>
                       <br>
-                      <button onclick="overlay.optsClick('showLabels')" type="button"
+                      <button onclick="overlay.opts.toggle('showLabels')" type="button"
                         class="btn btn-xs btn-blue-toggle overlayOpts overlayOpts-showLabels"
                         title="Show Labels in the overlay (CAUTION: only applied to entering, leaving, pollen)">Show
                         Labels</button>
-                      <button onclick="overlay.optsClick('showNotes')" type="button"
+                      <button onclick="overlay.opts.toggle('showNotes')" type="button"
                         class="btn btn-xs btn-blue-toggle overlayOpts overlayOpts-showNotes"
                         title="Show Notes in the overlay">Show Notes</button>
                       <br>
-                      <button onclick="overlay.optsClick('showImageDiff')" type="button"
+                      <button onclick="overlay.opts.toggle('showImageDiff')" type="button"
                       class="btn btn-xs btn-blue-toggle overlayOpts overlayOpts-showImageDiff"
                       title="Show image difference">Image Diff</button>
-                      <button onclick="overlay.optsClick('useImageCache')" type="button"
+                      <button onclick="overlay.opts.toggle('useImageCache')" type="button"
                         class="btn btn-xs btn-blue-toggle overlayOpts overlayOpts-useImageCache"
                         title="Use images from cache">Image Cache</button>
                       <br>
-                      <button onclick="overlay.optsClick('showPredictedStatus')" type="button"
+                      <button onclick="overlay.opts.toggle('showPredictedStatus')" type="button"
                         class="btn btn-xs btn-blue-toggle overlayOpts overlayOpts-showPredictedStatus"
                         title="Show annotations with predicted label as transparent">Transparent prediction</button>
-                      <button onclick="overlay.optsClick('showSpan')" type="button"
+                      <button onclick="overlay.opts.toggle('showSpan')" type="button"
                         class="btn btn-xs btn-blue-toggle overlayOpts overlayOpts-showSpan"
                         title="Show Events Time Span in the overlay">Show Timespan</button>
                       <br>
-                      <button onclick="overlay.optsClick('resizeAroundCenter')" type="button"
+                      <button onclick="overlay.opts.toggle('resizeAroundCenter')" type="button"
                         class="btn btn-xs btn-blue-toggle overlayOpts overlayOpts-resizeAroundCenter"
                         title="Rectangle resize is around the box center">Resize around center</button>
                     </div>
@@ -1402,23 +1381,23 @@
                     <label>Tags overlay</label>
                     <div>
                       <div class="checkbox">
-                        <label><input type="checkbox" checked="true" id="showTags" onclick="onShowTagsChanged()">In
+                        <label><input type="checkbox" checked="true" id="showTags" onclick="overlay.opts.onShowTagsChanged()">In
                           current frame</label>
                       </div>
                       <div class="checkbox">
                         <label><input type="checkbox" checked="true" id="showTagsOrientation"
-                            onclick="onShowTagsChanged()">Tag Orientation</label>
+                            onclick="overlay.opts.onShowTagsChanged()">Tag Orientation</label>
                       </div>
                       <div class="checkbox">
                         <label><input type="checkbox" checked="true" id="showTagsTracks"
-                            onclick="onShowTagsTracksChanged()">All tag tracks</label>
+                            onclick="overlay.opts.onShowTagsTracksChanged()">All tag tracks</label>
                       </div>
                       <div class="checkbox">
                         <label><input type="checkbox" checked="true" id="showSelectedTagsTracks"
-                            onclick="onShowTagsTracksChanged()">Selected track</label>
+                            onclick="overlay.opts.onShowTagsTracksChanged()">Selected track</label>
                       </div>
                       <div>Tag style
-                        <select id="selectboxTagMarker" name="tagMarker" onchange="overlay.selectboxTagMarkerChanged()"
+                        <select id="selectboxTagMarker" name="tagMarker" onchange="overlay.opts.selectboxTagMarkerChanged()"
                           class=""></select>
                       </div>
                     </div>
@@ -1430,33 +1409,33 @@
                       <div class="inline-block">
                         Hamming:
                         <div class="inline-block">
-                          <button value="H0" onclick="chronoFilter('H0')" type="button" class="btn btn-info btn-xs"
+                          <button value="H0" onclick="chrono.tags.setHammingFilter('H0')" type="button" class="btn btn-info btn-xs"
                             title="Show only tags with Hamming==0">H0</button>
-                          <button value="H1" onclick="chronoFilter('H1')" type="button" class="btn btn-info  btn-xs"
+                          <button value="H1" onclick="chrono.tags.setHammingFilter('H1')" type="button" class="btn btn-info  btn-xs"
                             title="Show only tags with Hamming<=1">H1</button>
-                          <button value="H2" onclick="chronoFilter('H2')" type="button" class="btn btn-info btn-xs"
+                          <button value="H2" onclick="chrono.tags.setHammingFilter('H2')" type="button" class="btn btn-info btn-xs"
                             title="Show only tags with Hamming<=2">H2</button>
-                          <button value="H&infin;" onclick="chronoFilter('Hall')" type="button"
+                          <button value="H&infin;" onclick="chrono.tags.setHammingFilter('Hall')" type="button"
                             class="btn btn-info btn-xs" title="Show all tags, including virtual ones">all</button>
                         </div>
                       </div>
 
                       <div class="inline-block">
                         &Delta;<input type="text" value="0" size="2" id="tagsIntervalFilterMinLength"
-                          onchange="onTagsParametersChanged(event)">
+                          onchange="chrono.tags.onParamsChanged(event)">
                       </div>
 
                       <div class="requireDM inline-block">
                         DM min<input type="text" value="20" size="2" id="tagsMinDM"
-                          onchange="onTagsParametersChanged(event)" class="requireDM">
+                          onchange="chrono.tags.onParamsChanged(event)" class="requireDM">
                       </div>
 
                       <div class="requireRGB inline-block">
                         RGB:
-                        <input type="button" id="tagsUseRgbFilter" onclick="chronoFilter('RGB')"
+                        <input type="button" id="tagsUseRgbFilter" onclick="chrono.tags.setHammingFilter('RGB')"
                           class="btn btn-xs requireRGB btn-orange-toggle" title="Show only tags with no blue background"
                           value="No blue" />
-                        <input type="button" id="tagsUseRgbFilterContrast" onclick="chronoFilter('RGB_contrast')"
+                        <input type="button" id="tagsUseRgbFilterContrast" onclick="chrono.tags.setHammingFilter('RGB_contrast')"
                           class="btn btn-xs requireRGB btn-orange-toggle disabled"
                           title="Show only tags with high contrast" value="High contrast" />
                       </div>
@@ -1465,25 +1444,25 @@
                       <div class="inline-block">
                         ROI:
 
-                        <input type="text" value="0,0,w,h" size="16" id="ROI" onchange="onROITextChanged(event)"
+                        <input type="text" value="0,0,w,h" size="16" id="ROI" onchange="chrono.roi.onTextChanged(event)"
                           title="Region of Interest format left,top,right,bottom in video pixels">
-                        <input id='useROI' value="Apply" onclick="onClickROI()" type="button"
+                        <input id='useROI' value="Apply" onclick="chrono.roi.toggle()" type="button"
                           class="btn btn-orange-toggle btn-xs active" title="Show/Hide ROI">
-                        <input value="Reinit" onclick="updateROIFromVideo()" type="button"
+                        <input value="Reinit" onclick="chrono.roi.setFromVideo()" type="button"
                           class="btn btn-default btn-xs" title="Reinit ROI from video">
                       </div>
 
                       <div class="inline-block">
                         ExcludeRegions:
-                        <button onclick="onClickExcludeRectParams()" type="button" class="btn btn-info btn-xs"
+                        <button onclick="chrono.excludeRects.openParams()" type="button" class="btn btn-info btn-xs"
                           title="Edit exclude rects">...</button>
-                        <input id='useExcludeRects' value="ExcludeRects" onclick="onClickExcludeRects()" type="button"
+                        <input id='useExcludeRects' value="ExcludeRects" onclick="chrono.excludeRects.toggle()" type="button"
                           class="btn btn-orange-toggle btn-xs active" title="Show/Hide Tags in Exclusion Region">
-                        <button onclick="onClickExcludeRectAdd()" type="button" class="btn btn-success btn-xs"
+                        <button onclick="chrono.excludeRects.add()" type="button" class="btn btn-success btn-xs"
                           title="Add current Obs to exclude rects">+</button>
-                        <button onclick="onClickExcludeRectNext()" type="button" class="btn btn-info btn-xs"
+                        <button onclick="chrono.excludeRects.selectNext()" type="button" class="btn btn-info btn-xs"
                           title="Highlight next exclude rects">&#x21AA</button>
-                        <button id="excludeRectDeleteButton" onclick="onClickExcludeRectDelete()" type="button"
+                        <button id="excludeRectDeleteButton" onclick="chrono.excludeRects.remove()" type="button"
                           class="btn btn-red btn-xs disabled"
                           title="Delete currently highlighted exclude rects">-</button>
                       </div>
@@ -1504,20 +1483,20 @@
                       <div class="inline-block">
                         Tags sample filter:
                         <input type="text" value="return true" id="tagsSampleFilter"
-                          onchange="onTagsParametersChanged(event)">
+                          onchange="chrono.tags.onParamsChanged(event)">
                       </div>
                       <div class="text">
                         Tags interval filter:
                         <input type="text" value="return true" id="tagsIntervalFilter"
-                          onchange="onTagsParametersChanged(event)">
+                          onchange="chrono.tags.onParamsChanged(event)">
                       </div>
                       <div class="text">
                         Tags ID filter:
                         <input type="text" value="return true" id="tagsIDFilter"
-                          onchange="onTagsParametersChanged(event)">
+                          onchange="chrono.tags.onParamsChanged(event)">
                       </div>
 
-                      <button id="cleanObsoleteEventsButton" onclick="cleanObsoleteEventsCB()" type="button"
+                      <button id="cleanObsoleteEventsButton" onclick="chrono.tags.cleanObsoleteEvents()" type="button"
                         class="btn btn-default btn-xs"
                         title="Delete obsolete events: no associated tag or low DM or inside excludeRects">Clean
                         obsolete Events</button>
@@ -1530,7 +1509,7 @@
                       <div class="inline-block">
                         <b>Caching of video frames</b><br>
                         Cache size (try 10 is interface is slow when using image diff) <input type="text" value="1000"
-                          size="4" id="videoCacheSize" onchange="videoCache.onVideoCacheParamsChanged(event)">
+                          size="4" id="videoCacheSize" onchange="videoControl.videoCache.onVideoCacheParamsChanged(event)">
                       </div>
                     </div>
                   </div>
@@ -1563,6 +1542,7 @@
                       second corner)</li>
                     <li><kbd>Shift</kbd>+<kbd>Click</kbd> : Create annotation bbox in one click (shift click on center)
                     </li>
+                    <li><kbd>Long press</kbd> (touch screen) : same as <kbd>Shift</kbd>+<kbd>Click</kbd></li>
                   </ul>
 
                   <b>Mouse in the chronogram:</b>
@@ -1615,7 +1595,9 @@
           <h4 class="modal-title">Pick Files From Server</h4>
         </div>
         <div class="modal-dir-uri" style="display: flex; flex-direction:row;">
+          <button type="button" class="dir-uri-btn-up btn btn-default btn-xs" title="Up one level" disabled>Up</button>
           <input type="text" class="dir-uri-text text ui-widget-content ui-corner-all btn-xs" style="flex-grow:1;" />
+          <button type="button" class="dir-uri-btn-refresh btn btn-default btn-xs" title="Read the content of this path again">Refresh</button>
           <button type="button" class="dir-uri-btn btn btn-success btn-xs">Load</button>
         </div>
         <div class="modal-filter" style="display:none;">
@@ -1636,6 +1618,46 @@
       </div>
     </div>
   </div>
+
+<!-- Swap ID: two stages, shown by js/dialogs/SwapIdDialog.js -->
+<div class="modal fade" id="swapIdDialog" role="dialog">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+        <h4 class="modal-title">Swap ID</h4>
+      </div>
+      <div class="modal-body">
+        <p class="swap-text"></p>
+        <label class="swap-new-id">New ID: <input type="text" size="5" id="swapNewIDInput" class="small"></label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="swapIdNext">Swap</button>
+        <button type="button" class="btn btn-danger" id="swapIdConfirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Frames around the selected annotation, drawn by js/dialogs/TimelineDialog.js -->
+<div class="modal fade" id="timelineDialog" role="dialog">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+        <h4 class="modal-title">Timeline</h4>
+      </div>
+      <div class="modal-body">
+        <p class="timeline-status"></p>
+        <div class="timeline-frames"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <div class="modal fade" id="from-server-dialog" role="dialog">
   <div class="modal-dialog modal-lg">
@@ -1687,29 +1709,6 @@
     </div>
   </form>
 </div>
-
-<script type="text/javascript">
-  var csrftoken = $('meta[name=csrf-token]').attr('content')
-
-  $.ajaxSetup({
-    beforeSend: function (xhr, settings) {
-      if (!/^(GET|HEAD|OPTIONS|TRACE)$/i.test(settings.type)) {
-        xhr.setRequestHeader("X-CSRFToken", csrftoken)
-      }
-    }
-  })
-
-  var http_script_name_0 = '{{ http_script_name }}';
-
-  function toggleHidden(divID, show){
-    if (show){
-      $('#' + divID).removeClass("hidden");
-    }
-    else{
-      $('#' + divID).addClass("hidden");
-    }
-  }
-</script>
 
 </body>
 

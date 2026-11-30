@@ -17,7 +17,7 @@ def frame_obs(ui, frame):
 def acts(ui, obs):
     """The four flags [fanning, pollen, entering, leaving]: derived from the labels, not stored (ADR 0008 step 4)."""
     assert "bool_acts" not in obs
-    return ui.page.evaluate("(o) => Labels.bool_acts(o)", obs)
+    return ui.mod("annotation/Labels.js", "M.bool_acts(arg)", obs)
 
 
 def shift_click_at(ui, vx, vy):
@@ -35,7 +35,7 @@ def test_j1_shift_click_far_from_anything_creates_a_default_box_with_a_free_id(u
     ui.wait_tracks()
     ui.goto_frame(3)                                                    # no observation at frame 3
     shift_click_at(ui, 400, 220)
-    ui.page.wait_for_function("Object.keys(events.getFrame(3)).length === 1")
+    ui.wait_js("Object.keys(events.getFrame(3)).length === 1")
     (new_id, obs), = frame_obs(ui, 3).items()
     assert str(obs["ID"]) == new_id == "0"                              # the first free integer (its type is a number here, a string elsewhere)
     assert (obs["width"], obs["height"]) == (100, 100)                  # the default size
@@ -53,7 +53,7 @@ def test_j2_shift_click_near_an_observation_of_a_neighboring_frame_predicts_its_
     ui.wait_tracks()
     ui.goto_frame(12)                                                   # id 2 'fanning' at frames 10 and 15, around (324, 174)
     shift_click_at(ui, 330, 180)
-    ui.page.wait_for_function("Object.keys(events.getFrame(12)).length === 1")
+    ui.wait_js("Object.keys(events.getFrame(12)).length === 1")
     (new_id, obs), = frame_obs(ui, 12).items()
     assert new_id == "2"                                                # the id of the nearby observation
     assert (obs["width"], obs["height"]) == (48, 48)                    # its size ...
@@ -75,7 +75,7 @@ def test_j3_ctrl_drag_creates_the_box_that_was_dragged(ui, sample_dir):
     ui.page.keyboard.down("Control")
     ui.drag(a, b)
     ui.page.keyboard.up("Control")
-    ui.page.wait_for_function("Object.keys(events.getFrame(7)).length === 1")
+    ui.wait_js("Object.keys(events.getFrame(7)).length === 1")
     (new_id, obs), = frame_obs(ui, 7).items()
     assert new_id == "0"
     assert (obs["x"], obs["y"]) == (APPROX(300, abs=2), APPROX(60, abs=2))
@@ -150,23 +150,74 @@ def test_j6_notes_are_stored_and_the_rest_is_untouched(ui, sample_dir):
     assert {k: v for k, v in after.items() if k != "notes"} == {k: v for k, v in before.items() if k != "notes"}
 
 
+WRONGID = "#beeidpanel button[thelabel=wrongid]"
+
+
+def open_wrongid(ui, button=WRONGID):
+    ui.page.click(button)
+    ui.page.wait_for_selector(".choice-dialog.in")
+    ui.wait_js("document.activeElement.classList.contains('choice-dialog-input')")
+
+
+def close_wrongid(ui, choice=None, key=None):
+    if key:
+        ui.page.keyboard.press(key)
+    else:
+        ui.page.click(f".choice-dialog button[data-choice={choice}]")
+    ui.page.wait_for_selector(".choice-dialog", state="detached")
+    ui.settle()
+
+
+def dialog_buttons(ui):
+    return ui.page.locator(".choice-dialog .modal-footer button").all_inner_texts()
+
+
 def test_j7_the_wrong_id_edits(ui, sample_dir):
-    """Three writers of `newid`/`fix` today (ADR 0008 step 5 makes them one): the label toggle creates `fix`, the newid box sets both."""
+    """The wrongID dialog (ADR 0022): Confirm switches the label on with the typed id or none, Remove switches it off and
+    keeps `newid`, which the button shows and the dialog proposes again."""
     ui.open()
     ui.load_events(sample_dir / "events_v2.json")
     ui.wait_tracks()
     open_editor_panels(ui)
     ui.click_box("1")
-    ui.page.click("button.labeltoggle[thelabel=wrongid]:visible")
+    open_wrongid(ui)
+    assert dialog_buttons(ui) == ["Cancel", "Confirm"]
+    assert "wrongid" not in ui.tracks()["0"]["1"]["labels"]             # nothing before the answer
+    close_wrongid(ui, key="Enter")                                      # empty: the correct id is unknown
     obs = ui.tracks()["0"]["1"]
     assert "wrongid" in obs["labels"].split(",")
-    assert obs["fix"] == {}                                             # created empty by the toggle
-    assert "newid" not in obs
-    ui.page.fill("#newid", "9")
-    ui.page.press("#newid", "Enter")
+    assert obs["fix"] == {} and "newid" not in obs
+    assert ui.page.inner_text(WRONGID).strip() == "wrongID"
+
+    open_wrongid(ui)
+    assert dialog_buttons(ui) == ["Cancel", "Remove wrongID", "Confirm"]
+    ui.page.fill(".choice-dialog-input", "9")
+    close_wrongid(ui, key="Enter")
     obs = ui.tracks()["0"]["1"]
     assert obs["newid"] == "9" and obs["fix"] == {"newid": "9"}
     assert "wrongid" in obs["labels"].split(",")
+    assert "\u2192 9" in ui.page.inner_text(WRONGID)
+
+    open_wrongid(ui, "#labeltoggle-panel button[thelabel=wrongid]")     # the button of the Labels panel: the same dialog
+    assert ui.page.input_value(".choice-dialog-input") == "9"
+    close_wrongid(ui, "remove")
+    obs = ui.tracks()["0"]["1"]
+    assert "wrongid" not in obs["labels"].split(",") and obs["newid"] == "9" and obs["fix"] == {"newid": "9"}
+    assert "\u2192 9" in ui.page.inner_text(WRONGID)
+
+
+@pytest.mark.parametrize("how", ["button", "escape"])
+def test_j7d_cancelling_the_wrong_id_dialog_stores_nothing(ui, sample_dir, how):
+    ui.open()
+    ui.load_events(sample_dir / "events_v2.json")
+    ui.wait_tracks()
+    open_editor_panels(ui)
+    ui.click_box("1")
+    before = ui.tracks()
+    open_wrongid(ui)
+    ui.page.fill(".choice-dialog-input", "9")
+    close_wrongid(ui, "cancel") if how == "button" else close_wrongid(ui, key="Escape")
+    assert ui.tracks() == before
 
 
 def test_j7b_the_tag_rotation_and_the_alternate_tag_click(ui, sample_dir):
@@ -300,10 +351,29 @@ def test_j10b_reset_angle_writes_the_angle_alone(ui, sample_dir):
     ui.drag(handle, {"x": c["x"] + 80, "y": c["y"]})
     rotated = ui.tracks()["5"]["1"]
     assert rotated["angle"] != 0
-    ui.js("overlay.onClickResetAngle()")
+    ui.js("labelForm.resetAngle()")
     after = ui.tracks()["5"]["1"]
     assert after["angle"] == 0
     assert {k: v for k, v in after.items() if k != "angle"} == {k: v for k, v in rotated.items() if k != "angle"}
+
+
+def test_j10c_angle_from_tag_writes_the_angle_of_the_tag_alone(ui, sample_dir):
+    """"Angle from tag" (`onClickAngleFromTag`, form/Form.js) stores `tagAngle(getCurrentTag())`; without a tag it does nothing."""
+    ui.open()
+    ui.load_events(sample_dir / "events_v2.json")
+    ui.wait_tracks()
+    tag = {"id": 1, "dm": 60, "c": [84, 104], "hamming": 0, "goodness": 45.5, "p": [[70, 90], [98, 92], [96, 118], [70, 116]]}
+    ui.load_tags(ui.write("tags_angle.json", {"0": {"tags": [tag]}}))
+    ui.wait_js("Object.keys(AnnotationStore.getTags()).length > 0")
+    ui.mod("chrono/ChronoData.js", "M.augmentTrackWithTag()")
+    ui.wait_tracks()
+    before = select_at(ui, 0, "1")
+    expected = ui.mods({"D": "overlay/Drawing.js", "S": "SelectionControl.js"}, "D.tagAngle(S.getCurrentTag())")
+    assert expected is not None and expected != before["angle"]
+    ui.js("labelForm.angleFromTag()")
+    after = ui.tracks()["0"]["1"]
+    assert abs(after["angle"] - expected) < 1e-6
+    assert {k: v for k, v in after.items() if k not in ("angle", "tag")} == {k: v for k, v in before.items() if k not in ("angle", "tag")}
 
 
 def test_j11_dot_mode_moves_the_center_and_keeps_the_size_and_the_angle(ui, sample_dir):
@@ -330,12 +400,12 @@ def test_j12_dragging_a_part_in_the_zoom_view_updates_the_parts_of_the_observati
     ui.open()
     ui.open_subpanel("Server storage")
     ui.prompt_answers.append("/data/sample/tracks.csv")
-    ui.page.click("a[onclick*='clickLoadTracksCSVFromServer']")
-    ui.page.wait_for_function("Object.keys(events.toObject()).length > 0")
+    ui.page.click("a[onclick*='fileIO.loadTracksFromURI']")
+    ui.close_load_success("Tracks loaded from ")
     ui.open_panel("Annotations")
     before = ui.tracks()["0"]["1"]
     ui.settle()
-    ui.js("selection.select(getCurrentFrame(), '1'); refresh.selection()")                                          # the two boxes of this file overlap: select through the page
+    ui.js("selection.select(videoControl.getCurrentFrame(), '1'); refresh.selection()")                                          # the two boxes of this file overlap: select through the page
     ui.open_panel("Zoom")
     ui.open_subpanel("Parts labeling")
     ui.page.locator("#zoom").scroll_into_view_if_needed()                # the zoom canvas is partly below the viewport

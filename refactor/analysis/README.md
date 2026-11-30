@@ -4,7 +4,7 @@ Status: **complete first pass**. Method: reading and grep only. Nothing was run
 (no app, no tests, no scripts). Anything inferred rather than read is marked
 **(unverified)**.
 
-Snapshot: branch `refactor` @ `eafbd6ac`. Size (excluding `extern/`, `legacy/`, `docs/build`):
+Snapshot of stages 1-7: branch `refactor` @ `eafbd6ac`, before the refactor; stages 8-13 date from slice 8. Size (excluding `extern/`, `legacy/`, `docs/build`):
 ~1.5k lines of Python, ~18k lines of vanilla JS, a 1.6k-line Jinja page.
 
 ## Stages (read in order, general -> specific)
@@ -18,23 +18,14 @@ Snapshot: branch `refactor` @ `eafbd6ac`. Size (excluding `extern/`, `legacy/`, 
 | 5 | [05-classes-and-interactions.md](05-classes-and-interactions.md) | Each class/module in detail + sequence diagrams of key scenarios |
 | 6 | [06-smells-and-risks.md](06-smells-and-risks.md) | Ranked findings: bugs, security, dead code, duplication |
 | 7 | [07-questions-and-proposals.md](07-questions-and-proposals.md) | **Open questions for the maintainer + proposed refactor strategy** |
+| 8 | [08-annotation-layers.md](08-annotation-layers.md) | `annotation/`: which files are data, I/O or GUI (slice 8 step 13e) |
+| 9 | [09-globals.md](09-globals.md) | The `window` globals of the running page and why each is there (slice 8 step 16; table `09-globals-table.md`) |
+| 10 | [10-module-layers.md](10-module-layers.md) | Layers and cycles of the page modules, with diagrams in `module-layers/` (slice 8) |
+| 11 | [11-events.md](11-events.md) | Events: listeners in run order, call chains per action, findings; every site in [11-events-table.md](11-events-table.md) (generated) (slice 8) |
+| 12 | [12-refresh-graph.md](12-refresh-graph.md) | What a change must recompute and redraw: sources, derived values, sinks; present code against it; tables in [12-refresh-graph-table.md](12-refresh-graph-table.md) (generated) (slice 8) |
+| 13 | [13-messages.md](13-messages.md) | What is shown to the user and where; every use of the message box above the video (slice 8 step 15) |
 
 Diagrams are Mermaid (render in GitHub / VS Code / any Mermaid viewer).
-
-## PLAN.md status update to apply
-
-This analysis was produced in a separate git worktree that does not contain
-`refactor/PLAN.md` / `refactor/README.md` (they live on branch `refactor`). When
-the `analysis/` folder is copied onto `refactor`, update `PLAN.md` Phase 1 to:
-
-- [x] Backend inventory -> `analysis/02-backend.md`
-- [x] Frontend module inventory and dependency graph -> `analysis/03-frontend-structure.md`
-- [x] Global state / coupling hot spots -> `analysis/03`, `04`, `05`
-- [x] Dead / legacy code candidates -> `analysis/06-smells-and-risks.md` (6.4; verify before deleting)
-- [x] Architecture analysis -> this folder
-- [ ] Maintainer review of `07-questions-and-proposals.md` ([Q2](07-questions-and-proposals.md#q2), [Q4](07-questions-and-proposals.md#q4), [Q5](07-questions-and-proposals.md#q5), [Q8](07-questions-and-proposals.md#q8), [Q11](07-questions-and-proposals.md#q11), [Q12](07-questions-and-proposals.md#q12) needed to start Phase 2)
-
-and add a line to `refactor/README.md` pointing at `analysis/README.md`.
 
 ## One-paragraph summary
 

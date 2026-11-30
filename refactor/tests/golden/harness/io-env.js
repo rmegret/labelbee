@@ -1,7 +1,7 @@
-// Environment for the slice 3 golden tests (ADR 0005): the REAL setTracks/setTags/loaders of
-// AnnotationIO.js evaluated in a `vm` with the page APIs stubbed (jQuery, d3, FileReader, views, Date).
-// The AnnotationIO.js functions stay in that file during the whole slice, so the same golden checks
-// the code before and after each step. Since step 2 the data lives in a fresh
+// Environment for the slice 3 golden tests (ADR 0005): the REAL loadTracks/loadTags/loaders of
+// Load.js, LoadFromFile.js, ServerIO.js and core/Alerts.js (AnnotationIO.js until slice 8 step 6b) evaluated in a `vm` with the page APIs stubbed (jQuery, d3, FileReader, views, Date).
+// The functions stay the same code before and after each step of slice 8 (they moved to modules in steps 6b and 6c), so the same golden checks
+// them; since step 2 the data lives in a fresh
 // AnnotationStore per case (the bridge installs `AnnotationStore` and `events`; there are no data globals any more).
 // Every effect on the outside is recorded in order in `rec.fx`.
 'use strict';
@@ -16,27 +16,29 @@ const JS_DIR = path.resolve(__dirname, '../../../../labelbee/static/labelbee/js'
 const urlOf = (rel) => pathToFileURL(path.join(JS_DIR, rel)).href;
 const FIXED_DATE = '2000-01-02T03:04:05.000Z';
 
+// form/EventsNotes.js: updateEventsNotes (slice 8 step 13a); the erase and prompt handlers are in Load.js and ServerIO.js since the same step
+const IO_SOURCES = ['commands/Load.js', 'codecs/Decode.js', 'commands/LoadFromFile.js', 'commands/LoadFromServer.js', 'io/LocalFile.js', 'io/ServerIO.js', 'core/Alerts.js', 'form/EventsNotes.js'];
 const IO_FUNCTIONS = [
-  'setTracks', 'setEventsProp', 'eraseEvents', 'onReaderLoad', 'loadEventsFromFile0', 'loadEventsFromFile',
-  'eraseTags', 'setTags', 'onTagsReaderLoad', 'loadTagsFromFile', 'loadEventsFromServerByID',
-  'eventsFromServer', 'loadTracksCSVFromDB', 'loadTracksCSVFromServer', 'loadTagsCSVFromServer',
-  'loadTrackTaggedCSVFromServer', 'clickLoadTracksCSVFromServer', 'clickLoadTracksTaggedCSVFromServer',
+  'loadTracks', 'eraseEvents', 'loadEventsFromFile',
+  'eraseTags', 'loadTags', 'loadTagsFromFile', 'loadEventsFromServerByID',
+  'eventsFromServer', 'loadTracksCSVFromDB', 'loadCSVFromRows', 'decodeCSVRows', 'decodeDBEvents', 'loadCSVFromServer',
+  'clickLoadTracksCSVFromServer', 'clickLoadTracksTaggedCSVFromServer',
   'tagsFromServer', 'mainAlert', 'showAjaxError', 'updateEventsNotes',
   // loader helpers (slice 3 step 4)
-  'readFileAsText', 'ajaxGetJSON', 'getJSONPromise', 'eventsFromText', 'tagsFromText',
+  'readFileAsText', 'ajaxGetJSON', 'getJSONPromise', 'fetchCSVRows', 'loadTracksFromText', 'loadTagsFromText',
   // load errors (slice 3 step 5, Q23)
-  'escapeHTML', 'showLoadError', 'reportLoadError',
+  'escapeHTML', 'showLoadError', 'reportLoadError', 'showLoadSuccess',
 ];
 const CODEC_FUNCTIONS = [
   'sanitizeEvents', 'tagsAddFrames', 'decodeTags', 'db_to_json', 'tracks_csv_to_json', 'tags_csv_to_json',
-  'tags_csv_to_tagjson', 'tracks_tagged_csv_to_json',
+  'tags_csv_to_tagjson', 'tracks_tagged_csv_to_json', 'events_csv_to_json', 'detections_csv_to_json',
 ];
 
 // Top-level function: from its `function` line to the first line that is exactly `}`.
 function extractTopLevel(src, name) {
-  const m = new RegExp('\\n((?:async )?function ' + name + '\\()').exec(src);
+  const m = new RegExp('\\n(?:export )?((?:async )?function ' + name + '\\()').exec(src);
   if (!m) throw new Error('function not found: ' + name);
-  const start = m.index + 1;
+  const start = m.index + m[0].length - m[1].length;
   const end = src.indexOf('\n}\n', start);
   return src.slice(start, end + 3);
 }
@@ -97,12 +99,15 @@ function makeD3(rec, net) {
 
 // Async: loads the ES modules once; returns a sync factory (case) -> env.
 async function loadIoEnv() {
-  const codec = await import(urlOf('annotation/AnnotationCodec.js'));
+  const codec = await import(urlOf('codecs/AnnotationCodec.js'));
+  const { classifyFilename } = await import(urlOf('codecs/CsvSchemas.js'));
   const { setNotifier, logging } = await import(urlOf('core/Notifier.js'));
   const { createAnnotationStore } = await import(urlOf('annotation/AnnotationStore.js'));
   const { installLegacyGlobals } = await import(urlOf('annotation/AnnotationStoreBridge.js'));
-  const src = fs.readFileSync(path.join(JS_DIR, 'AnnotationIO.js'), 'utf8');
-  const code = IO_FUNCTIONS.map((n) => extractTopLevel(src, n)).join('\n');
+  // Since slice 8 steps 6b and 6c the functions are in ES modules; they are evaluated here as strict scripts (what a module is),
+  // without their import and export keywords, over the stubs below.
+  const src = IO_SOURCES.map((f) => fs.readFileSync(path.join(JS_DIR, f), 'utf8')).join('\n');
+  const code = '"use strict";\n' + IO_FUNCTIONS.map((n) => extractTopLevel(src, n)).join('\n');
 
   return function makeEnv(c) {
     const { rec, stubs } = makeRecorder();
@@ -141,8 +146,9 @@ async function loadIoEnv() {
             values: [[0, '1', 10, 20, 100, 300, 600, -140, -280], [3, '1', 12, 22, 102, 300, 600, -138, -278]] }];
         },
       },
-      videoControl: { onFrameChanged: () => fx('onFrameChanged') },
-      videoManager: { loadVideoManual: (u) => fx('loadVideoManual', u) },
+      // the views are refreshed through the page's `refresh` (RefreshBridge.js); the steps are recorded under the names of the page
+      refresh: { notes: () => ctx.updateEventsNotes(), regionControls: () => {}, timeBase: () => {}, chrono: () => fx('refreshChronogram'), chronoHeight: () => fx('adjustChronogramHeight'), frame: () => fx('onFrameChanged') },
+      videoManager: { loadVideoManual: (u) => { fx('loadVideoManual', u); return Promise.resolve(); } },
       statusWidget: {
         statusRequest: (...a) => fx('statusRequest', ...a),
         statusUpdate: (...a) => fx('statusUpdate', ...a),
@@ -152,32 +158,43 @@ async function loadIoEnv() {
         get: () => undefined, set: (v) => fx('basedOn', v), enumerable: true,
       }),
       theDialog: {},
-      refreshChronogram: () => fx('refreshChronogram'),
-      adjustChronogramHeight: () => fx('adjustChronogramHeight'),
-      // Called with the Tags at that moment: shows what setTags builds ttags from (DEBT-736).
-      getTTags: () => { fx('getTTags', Object.keys(ctx.AnnotationStore.getTags() || {})); return { stub: 'ttags' }; },
+    };
+    // Since step 15a the main alert is drawn by dialogs/NotificationCenter.js, reached through `notify`: the alert is recorded
+    // with the same effects as when `mainAlert` drew it, so the goldens keep pinning what the user is told
+    // A load success (step 15a2) is not recorded: the goldens pin failures
+    sandbox.notify = (level, html) => {
+      if (level === 'success') return;
+      const modal = ctx.$('#mainAlertDialog');
+      modal.data('bs.modal');
+      ctx.$('#mainAlertDialog .modal-body').html(html);
+      modal.modal('show');
     };
     CODEC_FUNCTIONS.forEach((n) => { sandbox[n] = codec[n]; });
+    sandbox.classifyFilename = classifyFilename;
     const ctx = vm.createContext(sandbox);
-    installLegacyGlobals(ctx, createAnnotationStore());
-    vm.runInContext('var ttags;', ctx); // declared in the page by ChronoControl.js (`var ttags = {}`)
+    const store = createAnnotationStore();
+    installLegacyGlobals(ctx, store);
+    // the page has no such globals (step 16g, the modules import them); the evaluated sources resolve them in the sandbox
+    ctx.AnnotationStore = store;
+    ctx.events = store.events;
     ctx.$ = makeJQuery(rec, net, ctx);
-    vm.runInContext(code, ctx, { filename: 'AnnotationIO.js(extracted)' });
+    // The default reporter of core/Alerts.js, the real line
+    const alertsSrc = fs.readFileSync(path.join(JS_DIR, 'core/Alerts.js'), 'utf8');
+    vm.runInContext(/\nexport (const pageReport = .*;)\n/.exec(alertsSrc)[1].replace('const', 'var'), ctx);
+    vm.runInContext(code, ctx, { filename: 'Load.js+LoadFromFile.js+LocalFile.js+io/ServerIO.js+ServerIO.js+Alerts.js(extracted)' });
     writeState(ctx, c.init || {});
     return { ctx, rec, fns: ctx };
   };
 }
 
 // State access: the globals of the context. What a case does not give is undefined (as before the store
-// existed), not the store's defaults; `ttags` is not store data and stays a plain global.
+// existed), not the store's defaults.
 // The stored events and the tags are no longer page globals (slice 4 step 5): they are read and set through the
-// store, under the same names, so the golden keys do not change. Only `ttags` is a plain global.
+// store, under the same names, so the golden keys do not change.
 function writeState(ctx, init) {
   const store = ctx.AnnotationStore;
   store.replaceTracks(init.Tracks, init.TracksInfo);
   store.replaceTags(init.Tags, init.TagsInfo);
-  store.setTagsHaveDM(init.tagsHaveDM);
-  if ('ttags' in init) ctx.ttags = init.ttags;
 }
 function readState(ctx) {
   const store = ctx.AnnotationStore;
@@ -187,7 +204,6 @@ function readState(ctx) {
     Tags: ser(store.getTags()),
     TagsInfo: ser(store.getTagsInfo()),
     tagsHaveDM: ser(store.getTagsHaveDM()),
-    ttags: ser(vm.runInContext("typeof ttags === 'undefined' ? undefined : ttags", ctx)),
   };
 }
 

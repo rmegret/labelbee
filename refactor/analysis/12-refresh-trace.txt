@@ -1,0 +1,66 @@
+# Redraws per trigger, from `refreshLog` (`a(b)`: a called b; `xN`: N identical siblings)
+
+## T1 frame: seekFrame(3)
+
+VideoControl.onFrameChanged(VideoControl.refresh(OverlayControl.hardRefresh(updateDeleteButton,updateForm(updateEventTree),updateChronoSelection,updateSelectID,updateFormButtons,OverlayControl.refreshOverlay)),updateTimeMark,updateTrackWindowSpanx2)
+ran more than once: updateTrackWindowSpan x2
+
+## T2 selection: refresh.selection() after selection.select
+
+refresh.selection(updateDeleteButton,updateForm(updateEventTree),updateChronoSelection,updateSelectID,updateFormButtons,ZoomOverlay.refreshZoom)
+ran more than once: none
+
+## T3 annotation, field: refresh.update()
+
+refresh.update(refreshChronogram(updateChronoData(updateTagIntervals),drawChrono(updateChrono(updateTagIntervals,updateTimeMark,updateTrackWindowSpan)),renderObsTable),OverlayControl.refreshOverlay,updateForm(updateEventTree),ZoomOverlay.refreshZoom),updateChrono(updateTagIntervals,updateTimeMark,updateTrackWindowSpan)
+ran more than once: updateChrono x2, updateTagIntervals x3, updateTimeMark x2, updateTrackWindowSpan x2
+
+## T4 annotation, set: refresh.rebuild()
+
+refresh.rebuild(refreshChronogram(updateChronoData(updateTagIntervals),drawChrono(updateChrono(updateTagIntervals,updateTimeMark,updateTrackWindowSpan)),renderObsTable),VideoControl.refresh(OverlayControl.hardRefresh(updateDeleteButton,updateForm(updateEventTree),updateChronoSelection,updateSelectID,updateFormButtons,ZoomOverlay.refreshZoom,OverlayControl.refreshOverlay)),ZoomOverlay.refreshZoom),updateChrono(updateTagIntervals,updateTimeMark,updateTrackWindowSpan)
+ran more than once: ZoomOverlay.refreshZoom x2, updateChrono x2, updateTagIntervals x3, updateTimeMark x2, updateTrackWindowSpan x2
+
+## T5 chronogram filter: hide-invalid button, second click logged
+
+refreshChronogram(updateChronoData(updateTagIntervals),drawChrono(updateChrono(updateTagIntervals,updateTimeMark,updateTrackWindowSpan)),renderObsTable),updateChronox2(updateTagIntervals,updateTimeMark,updateTrackWindowSpan)
+ran more than once: updateChrono x3, updateTagIntervals x4, updateTimeMark x3, updateTrackWindowSpan x3
+
+## T6 tag filter: chrono.tags.onParamsChanged()
+
+refreshChronogram(updateChronoData(updateTagIntervals),drawChrono(updateChrono(updateTagIntervals,updateTimeMark,updateTrackWindowSpan)),renderObsTable),VideoControl.refresh(OverlayControl.hardRefresh(updateDeleteButton,updateForm(updateEventTree),updateChronoSelection,updateSelectID,updateFormButtons,ZoomOverlay.refreshZoom,OverlayControl.refreshOverlay)),updateChrono(updateTagIntervals,updateTimeMark,updateTrackWindowSpan)
+ran more than once: updateChrono x2, updateTagIntervals x3, updateTimeMark x2, updateTrackWindowSpan x2
+
+## T7 overlay option: onShowTagsChanged()
+
+VideoControl.refresh(OverlayControl.hardRefresh(updateDeleteButton,updateForm(updateEventTree),updateChronoSelection,updateSelectID,updateFormButtons,ZoomOverlay.refreshZoom,OverlayControl.refreshOverlay))
+ran more than once: none
+
+## T8 overlay pan: canvasTransformPan(5, 5)
+
+OverlayControl.refreshOverlay
+ran more than once: none
+
+## T9 chronogram view: zoom x2
+
+updateChrono(updateTagIntervals,updateTimeMark,updateTrackWindowSpan)
+ran more than once: none
+
+## T10 layout: row height refresh.chronoHeight()
+
+refresh.chronoHeight,updateChrono(updateTagIntervals,updateTimeMark,updateTrackWindowSpan)
+ran more than once: none
+
+## T11 events file loaded
+
+store:replace,refresh.notes(updateEventsNotes),refresh.chrono(refreshChronogram(updateChronoData(updateTagIntervals),drawChrono(updateChrono(updateTagIntervals,updateTimeMark,updateTrackWindowSpan)),renderObsTable)),refresh.frame(VideoControl.onFrameChanged(VideoControl.refresh(OverlayControl.hardRefresh(updateDeleteButton,updateForm(updateEventTree),updateChronoSelection,updateSelectID,updateFormButtons,ZoomOverlay.refreshZoom,OverlayControl.refreshOverlay)),updateTimeMark,updateTrackWindowSpanx2)),updateChrono(updateTagIntervals,updateTimeMark,updateTrackWindowSpan)
+ran more than once: updateChrono x2, updateTagIntervals x3, updateTimeMark x3, updateTrackWindowSpan x4
+
+## T12 region of interest changed: ROIChanged()
+
+refreshChronogram(updateChronoData(updateTagIntervals),drawChrono(updateChrono(updateTagIntervals,updateTimeMark,updateTrackWindowSpan)),renderObsTable),VideoControl.refresh(OverlayControl.hardRefresh(updateDeleteButton,updateForm(updateEventTree),updateChronoSelection,updateSelectID,updateFormButtons,ZoomOverlay.refreshZoom,OverlayControl.refreshOverlay)),updateChrono(updateTagIntervals,updateTimeMark,updateTrackWindowSpan)
+ran more than once: updateChrono x2, updateTagIntervals x3, updateTimeMark x2, updateTrackWindowSpan x2
+
+## tagIntervals after a chronogram refresh (observation 1 of frame 0: tagged, labelled falsealarm)
+after refreshChronogram, hide invalid False: [{'id': '1', 'begin': 0, 'labeled': None, 'falsealarm': None}]
+after refreshChronogram, hide invalid True: [{'id': '1', 'begin': 0, 'labeled': None, 'falsealarm': None}]
+right after updateChronoData alone, hide invalid True: [{'id': '1', 'labeled': True, 'falsealarm': False}]

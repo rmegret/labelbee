@@ -1,6 +1,10 @@
 # The root .gitignore ignores every data/ folder. This one holds the synthetic samples of the dev webapp
 # (tests/webapp/data/sample/), so it is re-included; what must not be committed is ignored below.
 !data/
+# only the committed samples are tracked there: local data folders and links (e.g. data/gurabo4) stay out
+data/*
+!data/sample/
+!data/sample_gurabo/
 
 # annotations saved by "Save to server" in the dev webapp
 data/_saved/

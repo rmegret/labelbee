@@ -246,7 +246,7 @@ Numbers 212, 218 and 222 of this block are unused (never assigned, not reused). 
 
 ## DEBT-203: Router and hash-listener bugs
 
-(1) `onhashchange` is assigned as `window.onhashchange` (event-handler property) by `onhashchange = async function...`; the preceding `addEventListener("hashchange", onhashchange)` at script start evaluates the property before that assignment, so it receives its default value `null` (not `undefined`) and registers nothing [read: statement order]. `onFrameChanged` later calls `removeEventListener(.., onhashchange)` (finds nothing) then `addEventListener(.., onhashchange)` with the function, so after the first hash cleanup the router is registered twice (property and listener) and likely runs twice per hashchange [inferred, DOM semantics]. (2) `if (newhash == lasthash)` only logs "ABORT" and continues (no `return`) [read]; the test could not match anyway: `location.hash` includes `#` while `lasthash = String(parsedHash)` (set in `onFrameChanged`) does not [read]. (3) `parsedHash.get("frame","0")` was meant to be `set` (default frame 0 is never applied) [read]. (4) `need_push`, the `history` calls and the listener remove/add pair in the router are commented out dead code [read]. (5) The remove/add pair in `onFrameChanged` runs synchronously before the asynchronous `hashchange` event fires, so the re-added listener does receive the event; the intended "avoid feedback loop" is not achieved [inferred]. The same-id skip (`id == currentVideoID`) is what stops the loop in practice [inferred]. (6) [ran] Consequence of (4): the `video_data` part of the hash is never removed; only `frame=` is, by `onFrameChanged`, when the frame later changes (`refactor/tests/browser/test_c_server.py::test_c9_hash_change_on_an_open_page_loads_the_events_and_seeks`). The slice 3 comment in `labelBee.js` and BEH-731 said "hash cleanup" by mistake (corrected in `4fa76e20`).
+(1) `onhashchange` is assigned as `window.onhashchange` (event-handler property) by `onhashchange = async function...`; the preceding `addEventListener("hashchange", onhashchange)` at script start evaluates the property before that assignment, so it receives its default value `null` (not `undefined`) and registers nothing [read: statement order]. `onFrameChanged` later calls `removeEventListener(.., onhashchange)` (finds nothing) then `addEventListener(.., onhashchange)` with the function, so after the first hash cleanup the router is registered twice (property and listener) and runs twice per hashchange [ran: 1 run per change before, 2 after; `refactor/scratch/slice8-events/hash.txt`]. (2) `if (newhash == lasthash)` only logs "ABORT" and continues (no `return`) [read]; the test could not match anyway: `location.hash` includes `#` while `lasthash = String(parsedHash)` (set in `onFrameChanged`) does not [read]. (3) `parsedHash.get("frame","0")` was meant to be `set` (default frame 0 is never applied) [read]. (4) `need_push`, the `history` calls and the listener remove/add pair in the router are commented out dead code [read]. (5) The remove/add pair in `onFrameChanged` runs synchronously before the asynchronous `hashchange` event fires, so the re-added listener does receive the event; the intended "avoid feedback loop" is not achieved: the removal runs the router twice [ran, same output]. The same-id skip (`id == currentVideoID`) is what stops the loop in practice [inferred]. (6) [ran] Consequence of (4): the `video_data` part of the hash is never removed; only `frame=` is, by `onFrameChanged`, when the frame later changes (`refactor/tests/browser/test_c_server.py::test_c9_hash_change_on_an_open_page_loads_the_events_and_seeks`). The slice 3 comment in `labelBee.js` and BEH-731 said "hash cleanup" by mistake (corrected in `4fa76e20`).
 - **Code:**
   - `labelBee.js`: `onhashchange`, `lasthash`
   - `VideoControl.js`: `VideoControl.onFrameChanged`
@@ -391,6 +391,9 @@ At the last/first frame `seekFrame` rejects the request but `playTick` has alrea
 ## DEBT-225: Template markup defects in the video block
 
 [round 1, not re-checked in round 2] `onchange="videoControl.playRateInputChanged()""` and `onkeypress="onKeyDown_NewIDEdit(event)""` carry a doubled quote; a stray `</p>` in `#beeInfo`; `Show Rect/ID/Labels/Notes` buttons are duplicated in two Options sub-panels (same class, so both update together); two elements share `id="tagsFromServer"`; `checked="false"` attributes on checkboxes mean checked (attribute presence), the real defaults are set elsewhere; the `Use Cache` button exists twice (Video block and Options > Display) sharing one option. Also `<link rel="icon" href="images/...">` and the script `src` attributes are relative paths [read]. Replacement: clean the template when it moves to components.
+
+Checked in slice 8, step 16k [read]: both doubled quotes are still there, `labelbee/blueprints/labelbee/templates/labelbee_page.html:233` (`videoControl.playRateInputChanged()""`) and `:739` (now `editor.onNewIDKey(event)""`). The handlers work: the HTML parser ends the attribute at the first closing quote.
+
 - **Code:**
   - `labelbee_page.html`: `#videocontrol`, `#tagsFromServer`
 - **Links:** BEH-259
@@ -505,6 +508,8 @@ Dangling marks use the global `ROI = {left:175, top:250, right:2305, bottom:1240
 
 ## DEBT-310: Legacy file contains live and dead code, and is always loaded
 
+_Resolved in slice 8 step 7b: the file was deleted, see DEBT-840._
+
 `ChronoControlActivitiesLegacy.js` (808 lines) is loaded by the page and mixes: dead code (`createIntervalList_legacy`, `initActivities`, `removeActivities` unused outside console hint, activity helper functions), legacy renderers reachable only via a console flag, and live functions (`initTagIntervals`/`renderTagIntervals` called at init with empty data). It creates/removes `.tooltip` elements (detaches `chrono.tooltip`) and uses globals set elsewhere. [read] `labelbee_page.html` script tags, `labelbee/static/labelbee/js/ChronoControl.js:36` (first reading for the legacy-file content). Proposed, pending OQ-301: remove after DEBT-301 is resolved.
 - **Code:**
   - `ChronoControlActivitiesLegacy.js`: `createIntervalList_legacy`, `initActivities`, `removeActivities`, `initTagIntervals`
@@ -517,6 +522,12 @@ Dangling marks use the global `ROI = {left:175, top:250, right:2305, bottom:1240
   - `ChronoControl.js`: `updateChrono`, `updateTagIntervals`, `updateTagsLabels`, `updateChronoData`
   - `ChronoControlInteraction.js`: `isNotLabeled`, `findNextFreeTagEvent`
 - **Links:** BEH-328, BEH-330, BEH-336, BEH-348, OQ-303
+
+**Not fixed** (maintainer, 2026-11-27). Correction: both modes walk intervals built from the tags stored on the events (`chronoState.tagMode` is `'Tracks'`), not from the separate Tags. "Tag" is shown (a browser test steps through such tags, `test_a20`); "UnlabeledTag" stays hidden (DEBT-843).
+
+Correction (2026-11-28): `test_a20` did not show that "Tag" worked, because it only tagged non-consecutive frames. "Tag" no longer uses the intervals (DEBT-846).
+
+[inferred, unranked] In `'Tracks'` mode every tag comes from an event, which `updateTagsLabels` would mark as labeled, so a fixed "UnlabeledTag" might find nothing. Not verified.
 
 ## DEBT-312: Dead interaction code
 
@@ -598,12 +609,16 @@ Functions with no caller found: `predictId` (only a comment refers to it), `iden
 
 (a) `defaultIfIDExists(predictStruct)` returns `predicted_obs: obs` on a conflict although `obs` is neither a parameter nor declared in the function [read]: it reads a leaked global `obs` (assigned as an implicit global elsewhere, so a stale object) or throws a `ReferenceError` on every conflict [which one depends on load state, inferred]; (b) on a conflict it returns no `obs` for the geometry (`predicted_obs` is not read by the caller), so `onMouseDown_predict` falls into the "no prediction" branch and the geometry of the matched observation is not reused [read]; (c) in that branch `while (exists) id = id + 1` concatenates when `id` is a string (`"1"` becomes `"11"`), latent because `computeDefaultNewID` already returns a free ID [read]; (d) `computeDefaultNewID` returns the number `0` for an empty frame and strings otherwise [read]. Intended: ID normalisation in one place (IDs are strings, ENT-001), conflict handling returns the predicted geometry.
 
+Checked in slice 8, step 16k: (a) the method is `defaultIfIDExists` of `IdPredictor` (`labelbee/static/labelbee/js/overlay/Overlay.js:626`, `obs` at `:641`) and it is called, at `labelbee/static/labelbee/js/overlay/Mouse.js:105` and `:239` [read]. In a module of the page a bare `obs` does not resolve [ran], so the conflict path (`findRect(id)` truthy) throws a `ReferenceError`; the path itself was not run.
+
 - **Code:**
   - `OverlayControl.js`: `defaultIfIDExists`, `onMouseDown_predict`, `computeDefaultNewID`
   - `SelectionControl.js`: `deleteEvent`
 - **Links:** BEH-422, BEH-423, ENT-001
 
 ## DEBT-405: submit_bee failures are silent or misreported
+
+_(b) resolved 2026-11-29 (maintainer request): a refused commit from the ID field keeps the previous ID and reports no success ([ADR 0022](../design/0022-id-conflict-policy-wrongid-dialog.md))._
 
 (a) `submit_bee` for a `db` box whose observation is missing from `Tracks` logs "Writing anyway" but prints "Internal issue", returns true before writing; the edit is silently lost. (b) `onKeyDown_IDEdit` calls `submit_bee(activeObject)` for a `new` box and ignores the result: when the ID already exists (red "Conflict of ID" message, nothing stored) it still sets `defaultSelectedBee` to the new ID and prints the green "ID changed + submitted", leaving the box with the attempted ID but unsaved. (c) `submit_bee` ignores the argument passed by `labelBee.js` (two call sites). [read] `labelbee/static/labelbee/js/SelectionControl.js` (`submit_bee`), `labelbee/static/labelbee/js/labelBee.js` (`onKeyDown_IDEdit`, `onKeyDown_NewIDEdit`). Intended: decide to write or fail loudly (INV-001); a refused commit must not report success (OQ-408).
 
@@ -680,10 +695,10 @@ In `TimelineWidget.prototype.onClick`, the zoom case multiplies `this.zoom`, a p
 
 ## DEBT-414: Experimental timeline preloads the wrong frames
 
-`drawTimelineCurrentObject` passes the offsets `[-16, -8, ..., 16]` to `videoCache.preloadFrames` as if they were frame numbers (absolute frames -16..16), while the crops are then requested at `obs.frame + offset`; the preload thus warms frames near the start of the video instead of those around the event, and requests negative frames. The "select an annotation" check also runs only after the pause and preload, once per offset (11 times). [read] `OverlayControl.js` (`drawTimelineCurrentObject`, `getFrameCropCurrentObject`). Intended: preload `currentFrame + offset` clamped at 0, check the selection first.
+`drawTimelineCurrentObject` passes the offsets `[-16, -8, ..., 16]` to `videoCache.preloadFrames` as if they were frame numbers (absolute frames -16..16), while the crops are then requested at `obs.frame + offset`; the preload thus warms frames near the start of the video instead of those around the event, and requests negative frames. The "select an annotation" check also runs only after the pause and preload, once per offset (11 times). [read] now `labelbee/static/labelbee/js/dialogs/TimelineDialog.js` (`openTimelineDialog`, `drawCrop`; since step 15c one error ends the drawing, so the check reports once). Intended: preload `currentFrame + offset` clamped at 0, check the selection first.
 
 - **Code:**
-  - `OverlayControl.js`: `drawTimelineCurrentObject`, `getFrameCropCurrentObject`
+  - `TimelineDialog.js`: `openTimelineDialog`, `drawCrop`
 - **Links:** BEH-441, OQ-410
 
 ## DEBT-415: Pick Flower reads flowers from frame 0 and edits Tracks directly
@@ -733,6 +748,8 @@ With no selected rect: `frame` becomes `""` (`obs?.frame ?? ""`), `x` and `y` ar
 
 `updateTagView` (~220 lines) does video crop, perspective warp (manual bilinear loop, TODO in code to use a GL library), grid drawing, bit extraction and reference drawing inline; `src_pts`, `idata` (in `extractTagBin`, `drawPixelated`) are undeclared globals; `drawPixelated` and `drawTagBin` also read `zoom` (`if (!zoom) zoom = 4`), which is never declared (the only other assignment is the function-local `var zoom` of `ChronoAxes.js:687`): in the page it probably resolves to the `#zoom` canvas through named access to element ids, so the default 4 is dead [inferred, unranked]. The warp runs even when the Tag view is hidden: `updateTagView` is gated by `this.showTagView`, a different property from `flagShowTagView`, set to true in the constructor and never changed. Bilinear sampling reads one pixel beyond the crop at borders. Unused helpers: `findBestHamming`, `rotateTagBin`, `drawTagBin`, `deleteDistractors`, `canvasExtract`, `ZoomOverlay.showTagView` (always true). [read]
 Replacement: separate tag-image module (warp, decode, Hamming search) with pure functions; UI renders results.
+
+Checked in slice 8, step 16k: `idata` and `src_pts` are now declared (`labelbee/static/labelbee/js/zoom/ZoomView.js:26`) [read]. `zoom` is still undeclared (`:1192`, `:1221`); in a module of the page it resolves to the `<canvas id="zoom">` element [ran], so both functions only run because the template has that id: renaming or removing it makes them throw. `drawPixelated` is called (`:1575`); `drawTagBin` has no caller [read].
 
 - **Code:**
   - `ZoomView.js`: `ZoomOverlay.updateTagView`, `drawPixelated`, `drawTagBin`, `findBestHamming`, `rotateTagBin`, `extractTagBin`
@@ -965,6 +982,8 @@ Current ID in `defaultSelectedBee` (read directly by ChronoControl, ChronoContro
 
 `undoAction` stores the cloned observation (without `span`, DEBT-607) and silently overwrites any observation that now has the same frame and ID; it does not select the restored observation when it is in another frame, and it assigns an undeclared global `rect`. [read]
 
+**Removed** (maintainer, 2026-11-27; ADR 0019 Ez7): all of undo is deleted, to be rebuilt from scratch once the command layer is clean (OQ-009).
+
 - **Code:**
   - `SelectionControl.js`: `undoAction`, `deleteEvent`
 - **Links:** BEH-637, BEH-639, DEBT-607
@@ -973,6 +992,8 @@ Current ID in `defaultSelectedBee` (read directly by ChronoControl, ChronoContro
 
 `undoPush` handles `new` and `move` with no callers; `undoPop` rejects them with "not implemented" after popping; global stack not reset when another video or annotation file is loaded. [read] Intended: general command-based undo (OQ-009 asks for undo).
 
+**Removed** (maintainer, 2026-11-27; ADR 0019 Ez7): all of undo is deleted, to be rebuilt from scratch once the command layer is clean (OQ-009).
+
 - **Code:**
   - `SelectionControl.js`: `undoPush`, `undoPop`, `undoStack`
 - **Links:** BEH-638, OQ-009
@@ -980,6 +1001,8 @@ Current ID in `defaultSelectedBee` (read directly by ChronoControl, ChronoContro
 ## DEBT-615: Undo button label uses `.val()` on a `<button>`
 
 `updateUndoButton` sets `.val("Undo")` / `.val("Undo?")` where `.html()` is needed (a `<button>` shows its content), so the caption "Undelete ..." persists after the stack empties. [read]
+
+**Removed** (maintainer, 2026-11-27; ADR 0019 Ez7): all of undo is deleted, to be rebuilt from scratch once the command layer is clean (OQ-009).
 
 - **Code:**
   - `SelectionControl.js`: `updateUndoButton`
@@ -1190,7 +1213,7 @@ _Slice 6 status (step 7): the loaders are still the custom `videoControl.onFrame
 
 ## DEBT-719: Server tag loading: unrouted URL, undefined return, empties Tags on failure
 
-[read] tagsFromServer requests `rest/v2/annotation/<id>`, returns undefined so `loadEvents` always reports an error, and its failure path calls `setTags([], div)`, which wipes the loaded Tags; [read, grep of `rest/v2`] no route `rest/v2/annotation` exists in `labelbee/legacy/views.py` or `labelbee/blueprints/api/` (the listed `rest/v2` routes are video, dataset and video-data ones). Proposed: use `api/v1/annotation/<id>`, parse like events, do not wipe on failure; decision in OQ-706. Slice 3: `tagsFromServer` is a promise pipeline (`getJSONPromise`, `.then(onSuccess, onFailure)`) but still returns `undefined` on purpose, because the dialog reads the return value as success, and its failure path still empties the Tags (`setTags([], div)`).
+[read] tagsFromServer requests `rest/v2/annotation/<id>`, returns undefined so `loadEvents` always reports an error, and its failure path calls `setTags([], div)`, which wipes the loaded Tags; [read, grep of `rest/v2`] no route `rest/v2/annotation` exists in `labelbee/legacy/views.py` or `labelbee/blueprints/api/` (the listed `rest/v2` routes are video, dataset and video-data ones). Proposed: use `api/v1/annotation/<id>`, parse like events, do not wipe on failure; decision in OQ-706. Slice 3: `tagsFromServer` is a promise pipeline (`getJSONPromise`, `.then(onSuccess, onFailure)`) but still returns `undefined` on purpose, because the dialog reads the return value as success, and its failure path still empties the Tags (`setTags([], div)`). [ran] The dialog's error text is never visible: its selector matches no element ([Msg5](../analysis/13-messages.md)).
 
 - **Code:**
   - `AnnotationIO.js`: `tagsFromServer`, `loadEvents`
@@ -1284,6 +1307,8 @@ _PARTLY FIXED in slice 5 step 4: the exports derive the flags from `labels`, so 
 ## DEBT-730: SQLiteDB.js upload replaces only the module-local db
 
 [read] `labelbee/static/labelbee/js/SQLiteDB.js:14-19` the `#upload` change handler assigns the module-local `db` without updating `window.db`, while loadTracksCSVFromDB reads the global; it has no try/catch and throws if no file is selected. By contrast `loadDatabaseFromUrl` (`:21-34`) assigns both. Proposed: one setter updating both, or a single owner.
+
+Checked in slice 8, step 16k [read]: `loadTracksCSVFromDB` is now in `labelbee/static/labelbee/js/commands/Load.js:130` and reads an undeclared `db` (`:132`); the page defines no `db` (a bare `db` does not resolve [ran]), so a call throws a `ReferenceError`. The golden tests define `db` themselves.
 
 - **Code:**
   - `SQLiteDB.js`: `loadDatabaseFromUrl`, `run_click`
@@ -1526,7 +1551,7 @@ Applied only in `updateChronogramData`; flowers remain in the obs table, event n
 
 ## DEBT-818: ROI filter state split between page and globals
 
-`ROI`, `flag_useROI`, `excludeRects`, `flag_useExcludeRects` and the predicates `tagsSampleFilterROI`/`tagsSampleFilterExcludeRects` live in `OverlayControl.js`, are read by `ChronoControl.js` (`updateChronogramData`, `createIntervalList`, `cleanObsoleteEvents`), and each change callback calls `refreshChronogram` and `videoControl.refresh` directly [read]; `ROIChanged` and `excludeRectsChanged` first call `onTagsParametersChanged` (which already does both) and then call both again, so each ROI or exclude-region edit refreshes the chronogram and the video twice [read]. Replacement: a `Filters` config object passed to the pure stages.
+`ROI`, `flag_useROI`, `excludeRects`, `flag_useExcludeRects` and the predicates `tagsSampleFilterROI`/`tagsSampleFilterExcludeRects` live in `OverlayControl.js`, are read by `ChronoControl.js` (`updateChronogramData`, `createIntervalList`, `cleanObsoleteEvents`), and each change callback calls `refreshChronogram` and `videoControl.refresh` directly [read]; `ROIChanged` and `excludeRectsChanged` first call `onTagsParametersChanged` (which already does both) and then call both again, so each ROI or exclude-region edit refreshes the chronogram and the video twice [read]. **Repeat removed** (ADR 0019 Ez3, test `test_a15`); the split state remains. Replacement: a `Filters` config object passed to the pure stages.
 
 - **Code:**
   - `OverlayControl.js`: `ROIChanged`, `excludeRectsChanged`, `onTagsParametersChanged`
@@ -1600,6 +1625,8 @@ Replacement: the displays (zoom, chronogram) derive the rotated tag from `obs.fi
   - `ZoomView.js`: `ZoomOverlay.spreadTagFix`, `ZoomOverlay.bakeTagFix`, `ZoomOverlay.bakeAllTagFixes`, `ZoomOverlay.undoTagFix`, `ZoomOverlay.undoAllTagFixes`, `ZoomOverlay.deleteFalsealarmTags`, `getCoveredTags`, `rotatep`
   - `ChronoControl.js`: `augmentTrackWithTag` (already a console one-shot)
 - **Links:** ADR 0009, Q34, DEBT-515, DEBT-517, DEBT-518, DEBT-519, DEBT-520
+
+**Legacy** (maintainer, 2026-11-27): the bulk buttons are hidden and the tag-fix logic is to be redesigned on the events' tag field (DEBT-843).
 
 ## DEBT-827: `modifyCurrentObsSpan` no longer calls `updateTagsLabels` / `drawChrono`: check nothing was lost
 
@@ -1681,6 +1708,12 @@ Replacement: the displays (zoom, chronogram) derive the rotated tag from `obs.fi
   - `SelectionControl.js`: `updateSelectionPanels`, `updateSelectID`, `onSelectIDChanged`
 - **Links:** ADR 0009
 
+**Decided** (maintainer, 2026-11-27): a deselect empties the field; with an ID selected and no box on the frame the field shows the ID and currID is empty (table in ADR 0019, step Ez2). Implemented by that step.
+
+**Correction** [ran]: the first paragraph is wrong for the default click mode. A click on the background drops only the box highlight; the selection is kept (the ID is kept because the ID is still selected, and the box is highlighted again after a frame change and back). Delete stays disabled even after a click on the same box. Whether such a click is a deselect: [Q57](../QUESTIONS.md#q57).
+
+**Fixed** (ADR 0019 Ez2, [Q57](../QUESTIONS.md#q57)): a plain click on the background deselects, both ID fields empty and Delete is disabled. The description above is the state before it.
+
 ## DEBT-836: Pan and zoom rebuild every rectangle on every mouse event (fixed: drag, wheel; `canvasTransformReset` and `Center` still rebuild)
 
 [read] `onMouseDown_panning` and `onMouseWheel_Zooming` call `videoControl.refresh()` (`labelbee/static/labelbee/js/OverlayControl.js:3716`, `:3723`, `:3850`, `:3862`) per mouse move and wheel tick: `hardRefresh` recreates all rectangles and shows the selection, for a change of the canvas transform only. An update (`refresh.overlayUpdate()`) or a plain re-render would do. Fixed after step 7: `canvasTransformSet`, `Scale` and `Pan` call `refreshOverlay()` (the rects follow their obs), the four `videoControl.refresh()` of the mouse handlers were a second rebuild after the setters' own `hardRefresh()` and are gone; `onTrackWindowChanged` calls `refresh.overlayUpdate()`. A draft rect (no obs) no longer disappears on a pan: it stays at its old canvas position until the next rebuild. `refreshOverlay()` now redraws the video frame itself (`refreshOverlay(true)` skips it, used by `hardRefresh`), which also fixed the tracks piling up after every label edit and drag tick (commit 784cfb2d, test l24); with no valid video an update clears the rects until the next rebuild.
@@ -1701,6 +1734,8 @@ Replacement: the displays (zoom, chronogram) derive the rotated tag from `obs.fi
 
 [ran] `node --test refactor/tests/golden/` after slice 6 (301 pass, 10 fail): `eventsFromServer`, `loadEventsFromServerByID` (2), `loadTracksCSVFromServer` (2), `loadTrackTaggedCSVFromServer`, `loadTagsCSVFromServer`, `loadTracksCSVFromDB`, `clickLoadTracksCSVFromServer`, `clickLoadTracksTaggedCSVFromServer`. The same tests pass run alone (`refactor/tests/golden/csvloaders/`: 9 pass) and the failures are identical with the committed `core/Notifier.js` of before the log-order change, so they do not come from it; most likely state shared between the test directories in one process (not investigated). Slice 6 steps were checked per directory (`slice6/`, `csvloaders/`).
 
+**No longer reproduces** (2026-11-29): [ran] the same command gives 325 pass, 0 fail. Which change removed the failures was not investigated.
+
 - **Code:**
   - `refactor/tests/golden/csvloaders/csv-loaders.test.js`, `refactor/tests/golden/harness/io-env.js`
 - **Links:** ADR 0009
@@ -1709,6 +1744,119 @@ Replacement: the displays (zoom, chronogram) derive the rotated tag from `obs.fi
 
 [read] (1) `refactor/design/0009-refresh-mvc.pdf` (source `refactor/tools/refresh_mvc_pdf.py`) was drawn at step 7 and not regenerated after the fixes since: it shows `refreshZoom` x3 and `updateChrono` x2 per rebuild (DEBT-832 now x2 and x1) and pan and zoom as rebuilds (DEBT-836); regenerate it when the remaining duplicates are done. (2) `refactor/intent/docs/view_debt.md`, `view_modules.md`, `view_seams.md` were already out of date before slice 6 (`spec_view.py` prints symbol warnings for names that no longer exist: `selectBeeByID`, `selectId`, `storeObs`...); the sources `debt.md`, `modules.md`, `seams.md` were updated, the views only regenerated. (3) `intent/behaviors/` and `capabilities.md` keep the pre-refactor names on purpose (ADR 0009 section 8).
 
+**After slice 8** (2026-11-29): the views under `intent/docs/` are regenerated ((2) is done except for the old names in their sources; the warnings of `spec_view.py` are those names and the old file names, kept as in (3)). (1) stays, and some other tools still name files or functions removed since (`refactor/tools/refresh_mvc_pdf.py`, `modularity_config.json`). `globals_ids.json` keeps old names by design.
+
 - **Code:**
   - `refactor/tools/refresh_mvc_pdf.py`, `refactor/intent/tools/spec_view.py`
 - **Links:** ADR 0009, DEBT-832, DEBT-836
+
+## DEBT-840: "Show Individual Events" and "Show Events with Parts" do nothing; their code went with the legacy file (slice 8, step 7b)
+
+[read] The two page checkboxes set `flag_showIndividualEvents` and `flag_showPartsOnChrono` (`labelbee/static/labelbee/js/ChronoControl.js`, `onToggleButton_*`). Their only readers were in `ChronoControlActivitiesLegacy.js`, inside `updateActivities`, reached only with `chrono.config.legacyActivities = true` (default false since commit `b1226fcc`, which introduced `ChronoIntervals`). So both options have been no-ops in the default display since that commit. Slice 8 step 7b deleted the legacy file (last present at commit `14460c47`; recover with `git show 14460c47:labelbee/static/labelbee/js/ChronoControlActivitiesLegacy.js`), together with `legacyActivities`, `crosses`, `rectIntervals`, `circlesIntervals`, `partsIntervals`, `acts` and `svgTag`. The checkboxes and the flags stay; the unused CSS rule `.partsAvailable` (`labelbee/static/labelbee/css/custom.css:1102`) stays.
+
+What the lost code did (~80 lines):
+  - individual events: `initObsSpan`/`updateObsSpan`, one red outline rect (`.obsspan`, click = `gotoEvent`) per observation over its span, from `flatTracks`; plus cyan circles (`.alertcircle`) on redundant obs (`isredundant`, set at `ChronoControl.js` in the "Find redundant Tracks" pass). It read `d.span` (`{f1, f2, b1, b2}`) and `d.isredundant` on `flatTracks` items; `updateTagsLabels()` still sets both on every refresh (`ChronoControl.js`, "Find redundant Tracks"), so the data it needs is still computed. [read]
+  - parts: `renderChrono_Parts`, one black outline rect (`.partsAvailable`) per observation with `hasParts(d.obs)`, at the interval start.
+
+**Decided** (maintainer, 2026-11-27): the two checkboxes are hidden for now and **may come back later**. They are commented out in `labelbee/blueprints/labelbee/templates/labelbee_page.html` (Settings, Chronogram); the flags, handlers and the data the lost code read are kept. To restore them, remove the comment marks and reimplement the drawing (about 80 lines on `ChronoIntervals`, or two small layers like `renderChrono_spans`). The "Show on Chrono" button of the parts panel (`.buttonShowPartsOnChrono`) sets the same parts flag, so it is hidden too, commented out in the same file (maintainer, 2026-11-27).
+
+- **Code:**
+  - `labelbee/static/labelbee/js/ChronoControl.js`: `flag_showIndividualEvents`, `flag_showPartsOnChrono`, `renderActivities`
+- **Links:** DEBT-310, ADR 0015
+
+## DEBT-841: The "Cache size" field called a global that the page does not have (fixed)
+
+**Fixed** (maintainer approved, 2026-11-27): the handler is `videoControl.videoCache.onVideoCacheParamsChanged(event)` (`labelbee/blueprints/labelbee/templates/labelbee_page.html`, `#videoCacheSize`); test `test_q14` in `refactor/tests/browser/test_q_video_cache_queue.py`, which failed before the fix (the limit stayed 1000). A refactor regression: slice 8 step 10a (commit `7eb11623`) made `window.videoCache` a debug global and left the template on the old name. [ran]
+
+- **Code:**
+  - `labelbee_page.html`: `#videoCacheSize`
+  - `video/VideoCache.js`: `VideoCache.prototype.onVideoCacheParamsChanged`
+- **Links:** DEBT-214, ADR 0017
+
+## DEBT-842: `IdPredictor.predictId` has no caller and holds an unreachable branch with undeclared names
+
+[read] `predictId` (`labelbee/static/labelbee/js/overlay/Overlay.js:530`) is named only by two commented-out lines (`labelbee/static/labelbee/js/overlay/Mouse.js:99`, `:232`). Its local `checkMatch` tests `mode == "pointinside"` twice, so the second branch cannot run; that branch reads `w` and `h` (`Overlay.js:564-565`), which are declared nowhere.
+
+_Proposed_: delete `predictId` in a dead-code step.
+
+**Deleted** (ADR 0019 Ez7).
+
+- **Code:**
+  - `overlay/Overlay.js`: `IdPredictor.predictId`
+- **Links:** DEBT-404, ADR 0015
+
+## DEBT-843: Tags kept apart from the events are legacy
+
+Maintainer (2026-11-27): keeping Tags apart from the events ("Tags" and "Tracks") is legacy. The tag code must come to work on the events, with their tag fields: **do not delete the tag code**, it is the starting point of that redesign. The tag-fix logic is to be redesigned on the events' tag field (see DEBT-826).
+
+The whole separate Tags feature (its own store, loading, drawing and editing) is legacy. Its other controls stay visible.
+
+Hidden so far (commented out in `labelbee/blueprints/labelbee/templates/labelbee_page.html`, JS kept):
+
+The "Tag" seek mode is shown (maintainer, 2026-11-27, after a correction): it was hidden as part of the separate Tags, but both tag modes walk `chronoState.tagIntervals`, built from the **tags stored on the events** (`chronoState.tagMode` is `'Tracks'`, `chrono/ChronoState.js`, never changed; `getFlatTags`, `getTTags` in `chrono/ChronoData.js`).
+
+| Control | Why [read] |
+|---|---|
+| Seek mode "UnlabeledTag" | It lists every tag interval, like "Tag" (DEBT-311, [OQ-303](../QUESTIONS.md#oq-303), not fixed) |
+| "Delete FA Tags...", "Apply All Tag Fixes...", "Undo All Tag Fixes..." | They edit `AnnotationStore.getTags()` (`zoom/ZoomView.js`, `deleteFalsealarmTags`, `bakeTagFix` through `getCoveredTags`, `undoAllTagFixes`), not `obs.tag`. `bakeTagFix` also writes `obs.fix` and `obs.span` on events. All three redraw only the chronogram. Tests `test_f3`, `test_f12`, `test_g2` call the functions |
+
+Also [read]: in `bakeTagFix` the branch without argument declares an inner `let obs` (`zoom/ZoomView.js`), so the outer `obs` stays undefined and the next line would throw; the only caller found, `bakeAllTagFixes`, passes an argument.
+
+- **Code:**
+  - `labelbee_page.html`: the commented buttons
+  - `zoom/ZoomView.js`: `ZoomOverlay.bakeTagFix`, `ZoomOverlay.bakeAllTagFixes`, `ZoomOverlay.undoAllTagFixes`, `ZoomOverlay.deleteFalsealarmTags`
+  - `chrono/ChronoData.js`: `updateTagIntervals`, `updateTagsLabels`
+- **Links:** DEBT-311, DEBT-826, DEC-006, ADR 0019
+
+## DEBT-844: A Shift or Ctrl click can throw "obs is not defined" when the predicted ID already has a box
+
+[ran] `IdPredictor.prototype.defaultIfIDExists` (`labelbee/static/labelbee/js/overlay/Overlay.js`), in its branch `if (findRect(id))`, returns `predicted_obs: obs`, and no `obs` is declared there. A Shift or Ctrl click near a box whose predicted ID already has a box on the frame throws a `ReferenceError` from `onMouseDown_interactiveRect` (`overlay/Mouse.js`). Seen while writing the Ez2 tests.
+
+_Proposed_: return `predictStruct.obs`, in its own commit with a browser test.
+
+**Fixed:** the stored boxes of the frame decide the conflict, and `predicted_obs` is `predictStruct.obs`. A prediction that
+fails or gives a taken ID creates no box and tells the user (`predictForNewBox`, `overlay/Mouse.js`; test_id_predict.py).
+
+- **Code:**
+  - `overlay/Overlay.js`: `IdPredictor.defaultIfIDExists`
+- **Links:** DEBT-842, ADR 0019
+
+## DEBT-845: The Flask application has no allowed-folder rule for the data it serves
+
+Found while giving the dev webapp one ([ADR 0020](../design/0020-dev-webapp-data-roots.md), dev server only). All [read], nothing was run; fixes are deferred.
+
+| Gap | Evidence |
+|---|---|
+| Links are followed wherever they lead: `safe_join` checks the text of the path only, then the file is tested, opened and sent | `labelbee/blueprints/download/flask_range_requests.py:54`, `:59`, `:62`, `:72`, `:99`; listings `:146`-`:149` |
+| `/data/<path>` has no login check, while `rawdata` has one | `labelbee/blueprints/download/download.py:8`-`:12`; `labelbee/blueprints/api/resources/rawdata.py:30` |
+| A code comment suggests Apache may serve the downloads itself, which would bypass any rule in Flask. That setup was not seen | `labelbee/blueprints/api/resources/rawdata.py:47` |
+| Listings use the folder `DATA_DIR`, downloads use `static/data`: two settings that can point to different places | `labelbee/blueprints/api/resources/rawdata.py:13`, `:44`; `labelbee/blueprints/download/download.py:11` |
+
+- **Links:** ADR 0020
+
+## DEBT-846: "Tag" Next/Previous skipped tagged observations
+
+_Resolved 2026-11-28 (maintainer: "Tag should jump to the next obs with a tag")._
+
+[ran] The "Tag" buttons searched `tagIntervals`, where the tags of one ID on consecutive frames are one block, and jumped to the first frame of a block: from inside a run, Next left the run and Previous returned to its start. The intervals were also filtered by the tag filters (Hamming, DM min, region, "No blue", custom code, minimum length) and keyed by `tag.id` and `tag.frame`, not by the observation.
+
+Now "Tag" is the "Event" search limited to observations that carry a tag. It follows the same rules as "Event": ID filters, hide invalid, AutoSeek (off: the selected ID only; on: ID rows in turn). **The tag filters no longer apply to this search**; they still apply to what the video and the chronogram draw. "UnlabeledTag" (hidden) still walks the intervals.
+
+- **Code:**
+  - `chrono/ChronoControlInteraction.js`: `gotoNextEvent`, `gotoPreviousEvent`, `findNextObsEvent`, `findPreviousObsEvent`, `hasTag`
+- **Tests:** `test_a20`
+- **Links:** DEBT-311, DEBT-313
+
+## DEBT-847: Keyboard shortcuts did not work from the chronogram pane of the two-column layout
+
+_Resolved 2026-11-28 (maintainer request)._
+
+The key handler was bound to `#left-side` only. The two-column layout moves the chronogram and the panels above it into `#pane-chrono`, outside it. The handler is now bound to both panes, and Escape or Enter that leaves a field gives the focus back to the pane that holds the field.
+
+Visible state: an orange outline around the video and chronogram area while the shortcuts act, that is, while the focus is in one of the two panes and not in a text field or a list. It replaces the faint shadow of `#left-side`. The CSS rule needs `:has()` (current browsers); without it, only the outline is missing. The sidebar and the splitters are outside the area.
+
+- **Code:**
+  - `labelBee.js`: `SHORTCUT_PANES`, `focusShortcutPane`, `onKeyDown`
+  - `labelbee/static/labelbee/css/custom.css`
+- **Tests:** `test_a21`
+- **Links:** ADR 0019

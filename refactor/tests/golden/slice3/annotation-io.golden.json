@@ -1,5 +1,5 @@
 {
- "setTracks v2": {
+ "loadTracks v2": {
   "returned": true,
   "state": {
    "Tracks": {
@@ -52,12 +52,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
@@ -67,10 +62,10 @@
     "my notes"
    ],
    [
-    "onFrameChanged"
+    "refreshChronogram"
    ],
    [
-    "refreshChronogram"
+    "onFrameChanged"
    ]
   ],
   "cbErrors": [],
@@ -126,7 +121,7 @@
    }
   ]
  },
- "setTracks v2 skipRefresh": {
+ "loadTracks v2 skipRefresh": {
   "returned": true,
   "state": {
    "Tracks": {
@@ -178,12 +173,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
@@ -248,7 +238,7 @@
    true
   ]
  },
- "setTracks v1 object": {
+ "loadTracks v1 object": {
   "returned": true,
   "state": {
    "Tracks": {
@@ -277,12 +267,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
@@ -294,10 +279,10 @@
     }
    ],
    [
-    "onFrameChanged"
+    "refreshChronogram"
    ],
    [
-    "refreshChronogram"
+    "onFrameChanged"
    ]
   ],
   "cbErrors": [],
@@ -326,7 +311,7 @@
    }
   ]
  },
- "setTracks v1 array": {
+ "loadTracks v1 array": {
   "returned": true,
   "state": {
    "Tracks": {
@@ -353,12 +338,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
@@ -370,10 +350,10 @@
     }
    ],
    [
-    "onFrameChanged"
+    "refreshChronogram"
    ],
    [
-    "refreshChronogram"
+    "onFrameChanged"
    ]
   ],
   "cbErrors": [],
@@ -400,7 +380,7 @@
    ]
   ]
  },
- "setTracks empty array (erase)": {
+ "loadTracks empty array (erase)": {
   "returned": true,
   "state": {
    "Tracks": {},
@@ -414,12 +394,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
@@ -431,10 +406,10 @@
     }
    ],
    [
-    "onFrameChanged"
+    "refreshChronogram"
    ],
    [
-    "refreshChronogram"
+    "onFrameChanged"
    ]
   ],
   "cbErrors": [],
@@ -446,7 +421,7 @@
    []
   ]
  },
- "setTracks wrong format keeps the model": {
+ "loadTracks wrong format keeps the model": {
   "returned": false,
   "state": {
    "Tracks": {
@@ -474,12 +449,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [],
   "cbErrors": [],
@@ -487,7 +457,7 @@
   "alerts": [],
   "logs": [
    "sanitizeEvents: ABORTED, unsupported file format. All keys should be positive integers (frame ids).",
-   "setTracks: ABORTED, wrong format."
+   "loadTracks: ABORTED, wrong format."
   ],
   "errors": [],
   "argsAfter": [
@@ -496,7 +466,7 @@
    }
   ]
  },
- "setTracks wrong info.type keeps the model": {
+ "loadTracks wrong info.type keeps the model": {
   "returned": false,
   "state": {
    "Tracks": {
@@ -524,12 +494,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [],
   "cbErrors": [],
@@ -537,7 +502,7 @@
   "alerts": [],
   "logs": [
    "sanitizeEvents: ABORTED, unsupported file format. info[\"type\"]=tags-multiframe",
-   "setTracks: ABORTED, wrong format."
+   "loadTracks: ABORTED, wrong format."
   ],
   "errors": [],
   "argsAfter": [
@@ -550,7 +515,7 @@
    }
   ]
  },
- "setTracks null is rejected with the unsupported-format message (DEBT-710)": {
+ "loadTracks null is rejected with the unsupported-format message (DEBT-710)": {
   "returned": false,
   "state": {
    "Tracks": {
@@ -578,12 +543,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [],
   "cbErrors": [],
@@ -591,14 +551,14 @@
   "alerts": [],
   "logs": [
    "sanitizeEvents: ABORTED, unsupported file format. Should be either array of frames, or object with frame ids as keys.",
-   "setTracks: ABORTED, wrong format."
+   "loadTracks: ABORTED, wrong format."
   ],
   "errors": [],
   "argsAfter": [
    null
   ]
  },
- "setTracks number is rejected (DEBT-710)": {
+ "loadTracks number is rejected (DEBT-710)": {
   "returned": false,
   "state": {
    "Tracks": {
@@ -626,12 +586,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [],
   "cbErrors": [],
@@ -639,14 +594,14 @@
   "alerts": [],
   "logs": [
    "sanitizeEvents: ABORTED, unsupported file format. Should be either array of frames, or object with frame ids as keys.",
-   "setTracks: ABORTED, wrong format."
+   "loadTracks: ABORTED, wrong format."
   ],
   "errors": [],
   "argsAfter": [
    5
   ]
  },
- "setTracks v2 duplicate ids alerts": {
+ "loadTracks v2 duplicate ids alerts": {
   "returned": true,
   "state": {
    "Tracks": {
@@ -674,12 +629,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
@@ -691,10 +641,10 @@
     }
    ],
    [
-    "onFrameChanged"
+    "refreshChronogram"
    ],
    [
-    "refreshChronogram"
+    "onFrameChanged"
    ]
   ],
   "cbErrors": [],
@@ -740,7 +690,7 @@
    }
   ]
  },
- "setTracks v2 without data replaces by empty (DEBT-734)": {
+ "loadTracks v2 without data replaces by empty (DEBT-734)": {
   "returned": true,
   "state": {
    "Tracks": {},
@@ -754,12 +704,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
@@ -771,10 +716,10 @@
     }
    ],
    [
-    "onFrameChanged"
+    "refreshChronogram"
    ],
    [
-    "refreshChronogram"
+    "onFrameChanged"
    ]
   ],
   "cbErrors": [],
@@ -791,72 +736,6 @@
    }
   ]
  },
- "setEventsProp with TracksInfo": {
-  "state": {
-   "Tracks": {
-    "$": "undefined"
-   },
-   "TracksInfo": {
-    "type": "events-multiframe",
-    "source": "old",
-    "notes": "x"
-   },
-   "Tags": {
-    "$": "undefined"
-   },
-   "TagsInfo": {
-    "$": "undefined"
-   },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
-  },
-  "fx": [],
-  "cbErrors": [],
-  "rejections": [],
-  "alerts": [],
-  "logs": [],
-  "errors": [],
-  "argsAfter": [
-   "notes",
-   "x"
-  ]
- },
- "setEventsProp without TracksInfo creates it": {
-  "state": {
-   "Tracks": {
-    "$": "undefined"
-   },
-   "TracksInfo": {
-    "notes": "x"
-   },
-   "Tags": {
-    "$": "undefined"
-   },
-   "TagsInfo": {
-    "$": "undefined"
-   },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
-  },
-  "fx": [],
-  "cbErrors": [],
-  "rejections": [],
-  "alerts": [],
-  "logs": [],
-  "errors": [],
-  "argsAfter": [
-   "notes",
-   "x"
-  ]
- },
  "eraseEvents confirmed": {
   "state": {
    "Tracks": {},
@@ -870,12 +749,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
@@ -890,10 +764,10 @@
     }
    ],
    [
-    "onFrameChanged"
+    "refreshChronogram"
    ],
    [
-    "refreshChronogram"
+    "onFrameChanged"
    ]
   ],
   "cbErrors": [],
@@ -930,12 +804,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
@@ -948,262 +817,6 @@
   "logs": [],
   "errors": [],
   "argsAfter": []
- },
- "onReaderLoad v2": {
-  "state": {
-   "Tracks": {
-    "0": {
-     "1": {
-      "ID": "1",
-      "cx": 3.5,
-      "cy": 5,
-      "angle": 30,
-      "width": 5,
-      "height": 6,
-      "x": 1,
-      "y": 2,
-      "labels": ""
-     },
-     "2": {
-      "ID": "2",
-      "cx": 3.5,
-      "cy": 5,
-      "angle": 30,
-      "width": 5,
-      "height": 6,
-      "x": 1,
-      "y": 2,
-      "labels": ""
-     }
-    },
-    "4": {
-     "1": {
-      "ID": "1",
-      "cx": 3.5,
-      "cy": 5,
-      "angle": 30,
-      "width": 5,
-      "height": 6,
-      "x": 1,
-      "y": 2,
-      "labels": ""
-     }
-    }
-   },
-   "TracksInfo": {
-    "type": "events-multiframe",
-    "source": "synthetic"
-   },
-   "Tags": {
-    "$": "undefined"
-   },
-   "TagsInfo": {
-    "$": "undefined"
-   },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
-  },
-  "fx": [
-   [
-    "$",
-    "#events-notes",
-    "val",
-    {
-     "$": "undefined"
-    }
-   ],
-   [
-    "onFrameChanged"
-   ],
-   [
-    "refreshChronogram"
-   ]
-  ],
-  "cbErrors": [],
-  "rejections": [],
-  "alerts": [],
-  "logs": [
-   "sanitizeEvents: WARNING 3 observation(s) had x, y and cx, cy that disagree; x, y are the truth, cx, cy recomputed"
-  ],
-  "errors": [],
-  "argsAfter": [
-   {
-    "target": {
-     "result": "{\"info\":{\"type\":\"events-multiframe\",\"source\":\"synthetic\"},\"data\":{\"0\":[{\"id\":1,\"cx\":10,\"cy\":20,\"angle\":30,\"width\":5,\"height\":6,\"x\":1,\"y\":2},{\"id\":2,\"cx\":10,\"cy\":20,\"angle\":30,\"width\":5,\"height\":6,\"x\":1,\"y\":2}],\"4\":[{\"id\":1,\"cx\":10,\"cy\":20,\"angle\":30,\"width\":5,\"height\":6,\"x\":1,\"y\":2}]}}"
-    }
-   }
-  ]
- },
- "onReaderLoad v1": {
-  "state": {
-   "Tracks": {
-    "0": {
-     "1": {
-      "id": 1,
-      "cx": 3.5,
-      "cy": 5,
-      "angle": 30,
-      "width": 5,
-      "height": 6,
-      "x": 1,
-      "y": 2,
-      "labels": "pollen"
-     }
-    },
-    "5": {}
-   },
-   "TracksInfo": {
-    "type": "events-multiframe",
-    "source": "Converted from Tracks v1 object"
-   },
-   "Tags": {
-    "$": "undefined"
-   },
-   "TagsInfo": {
-    "$": "undefined"
-   },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
-  },
-  "fx": [
-   [
-    "$",
-    "#events-notes",
-    "val",
-    {
-     "$": "undefined"
-    }
-   ],
-   [
-    "onFrameChanged"
-   ],
-   [
-    "refreshChronogram"
-   ]
-  ],
-  "cbErrors": [],
-  "rejections": [],
-  "alerts": [],
-  "logs": [
-   "sanitizeEvents: WARNING 1 observation(s) had x, y and cx, cy that disagree; x, y are the truth, cx, cy recomputed"
-  ],
-  "errors": [],
-  "argsAfter": [
-   {
-    "target": {
-     "result": "{\"0\":{\"1\":{\"id\":1,\"cx\":10,\"cy\":20,\"angle\":30,\"width\":5,\"height\":6,\"x\":1,\"y\":2,\"labels\":\"pollen\"}},\"5\":{}}"
-    }
-   }
-  ]
- },
- "onReaderLoad invalid JSON throws, model kept": {
-  "threw": "SyntaxError",
-  "state": {
-   "Tracks": {
-    "9": {
-     "9": {
-      "id": 9,
-      "cx": 10,
-      "cy": 20,
-      "angle": 30,
-      "width": 5,
-      "height": 6,
-      "x": 1,
-      "y": 2
-     }
-    }
-   },
-   "TracksInfo": {
-    "type": "events-multiframe",
-    "source": "old",
-    "notes": "old notes"
-   },
-   "Tags": {
-    "$": "undefined"
-   },
-   "TagsInfo": {
-    "$": "undefined"
-   },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
-  },
-  "fx": [],
-  "cbErrors": [],
-  "rejections": [],
-  "alerts": [],
-  "logs": [],
-  "errors": [],
-  "argsAfter": [
-   {
-    "target": {
-     "result": "{not json"
-    }
-   }
-  ]
- },
- "onReaderLoad wrong format keeps the model": {
-  "threw": "Error",
-  "state": {
-   "Tracks": {
-    "9": {
-     "9": {
-      "id": 9,
-      "cx": 10,
-      "cy": 20,
-      "angle": 30,
-      "width": 5,
-      "height": 6,
-      "x": 1,
-      "y": 2
-     }
-    }
-   },
-   "TracksInfo": {
-    "type": "events-multiframe",
-    "source": "old",
-    "notes": "old notes"
-   },
-   "Tags": {
-    "$": "undefined"
-   },
-   "TagsInfo": {
-    "$": "undefined"
-   },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
-  },
-  "fx": [],
-  "cbErrors": [],
-  "rejections": [],
-  "alerts": [],
-  "logs": [
-   "sanitizeEvents: ABORTED, unsupported file format. All keys should be positive integers (frame ids).",
-   "setTracks: ABORTED, wrong format."
-  ],
-  "errors": [],
-  "argsAfter": [
-   {
-    "target": {
-     "result": "{\"a\":1}"
-    }
-   }
-  ]
  },
  "loadEventsFromFile v2": {
   "state": {
@@ -1256,12 +869,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
@@ -1276,10 +884,10 @@
     }
    ],
    [
-    "onFrameChanged"
+    "refreshChronogram"
    ],
    [
-    "refreshChronogram"
+    "onFrameChanged"
    ]
   ],
   "cbErrors": [],
@@ -1330,22 +938,11 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
     "readAsText"
-   ],
-   [
-    "$",
-    "#from-server-dialog",
-    "is",
-    ":visible"
    ],
    [
     "$",
@@ -1416,22 +1013,11 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
     "readAsText"
-   ],
-   [
-    "$",
-    "#from-server-dialog",
-    "is",
-    ":visible"
    ],
    [
     "$",
@@ -1459,7 +1045,7 @@
   "alerts": [],
   "logs": [
    "sanitizeEvents: ABORTED, unsupported file format. All keys should be positive integers (frame ids).",
-   "setTracks: ABORTED, wrong format."
+   "loadTracks: ABORTED, wrong format."
   ],
   "errors": [
    "loading events from file f.json Error"
@@ -1505,22 +1091,11 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
     "readAsText"
-   ],
-   [
-    "$",
-    "#from-server-dialog",
-    "is",
-    ":visible"
    ],
    [
     "$",
@@ -1578,12 +1153,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [],
   "cbErrors": [],
@@ -1600,97 +1170,8 @@
    }
   ]
  },
- "loadEventsFromFile0 from URL": {
-  "state": {
-   "Tracks": {
-    "0": {
-     "1": {
-      "ID": "1",
-      "cx": 3.5,
-      "cy": 5,
-      "angle": 30,
-      "width": 5,
-      "height": 6,
-      "x": 1,
-      "y": 2,
-      "labels": ""
-     },
-     "2": {
-      "ID": "2",
-      "cx": 3.5,
-      "cy": 5,
-      "angle": 30,
-      "width": 5,
-      "height": 6,
-      "x": 1,
-      "y": 2,
-      "labels": ""
-     }
-    },
-    "4": {
-     "1": {
-      "ID": "1",
-      "cx": 3.5,
-      "cy": 5,
-      "angle": 30,
-      "width": 5,
-      "height": 6,
-      "x": 1,
-      "y": 2,
-      "labels": ""
-     }
-    }
-   },
-   "TracksInfo": {
-    "type": "events-multiframe",
-    "source": "synthetic"
-   },
-   "Tags": {
-    "$": "undefined"
-   },
-   "TagsInfo": {
-    "$": "undefined"
-   },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
-  },
-  "fx": [
-   [
-    "get",
-    "data/Tracks.json"
-   ],
-   [
-    "$",
-    "#events-notes",
-    "val",
-    {
-     "$": "undefined"
-    }
-   ],
-   [
-    "onFrameChanged"
-   ],
-   [
-    "refreshChronogram"
-   ]
-  ],
-  "cbErrors": [],
-  "rejections": [],
-  "alerts": [],
-  "logs": [
-   "sanitizeEvents: WARNING 3 observation(s) had x, y and cx, cy that disagree; x, y are the truth, cx, cy recomputed"
-  ],
-  "errors": [],
-  "argsAfter": [
-   "data/Tracks.json"
-  ]
- },
- "setTags v1 with dm": {
-  "returned": 1,
+ "loadTags v1 with dm": {
+  "returned": true,
   "state": {
    "Tracks": {
     "$": "undefined"
@@ -1727,33 +1208,9 @@
     "type": "tags-multiframe",
     "source": "Converted from Tags v1"
    },
-   "tagsHaveDM": true,
-   "ttags": {
-    "stub": "ttags"
-   }
+   "tagsHaveDM": true
   },
   "fx": [
-   [
-    "getTTags",
-    [
-     "0",
-     "3"
-    ]
-   ],
-   [
-    "$",
-    ".requireDM",
-    "prop",
-    "disabled",
-    false
-   ],
-   [
-    "$",
-    ".requireDM",
-    "toggleClass",
-    "disabled",
-    false
-   ],
    [
     "refreshChronogram"
    ],
@@ -1794,12 +1251,11 @@
       }
      ]
     }
-   },
-   ""
+   }
   ]
  },
- "setTags v1 without dm": {
-  "returned": 1,
+ "loadTags v1 without dm": {
+  "returned": true,
   "state": {
    "Tracks": {
     "$": "undefined"
@@ -1821,32 +1277,9 @@
     "type": "tags-multiframe",
     "source": "Converted from Tags v1"
    },
-   "tagsHaveDM": false,
-   "ttags": {
-    "stub": "ttags"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
-   [
-    "getTTags",
-    [
-     "1"
-    ]
-   ],
-   [
-    "$",
-    ".requireDM",
-    "prop",
-    "disabled",
-    true
-   ],
-   [
-    "$",
-    ".requireDM",
-    "toggleClass",
-    "disabled",
-    true
-   ],
    [
     "refreshChronogram"
    ],
@@ -1872,12 +1305,11 @@
       }
      ]
     }
-   },
-   ""
+   }
   ]
  },
- "setTags v1 empty object": {
-  "returned": 1,
+ "loadTags v1 empty object": {
+  "returned": true,
   "state": {
    "Tracks": {
     "$": "undefined"
@@ -1890,30 +1322,9 @@
     "type": "tags-multiframe",
     "source": "Converted from Tags v1"
    },
-   "tagsHaveDM": false,
-   "ttags": {
-    "stub": "ttags"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
-   [
-    "getTTags",
-    []
-   ],
-   [
-    "$",
-    ".requireDM",
-    "prop",
-    "disabled",
-    true
-   ],
-   [
-    "$",
-    ".requireDM",
-    "toggleClass",
-    "disabled",
-    true
-   ],
    [
     "refreshChronogram"
    ],
@@ -1930,12 +1341,11 @@
   "logs": [],
   "errors": [],
   "argsAfter": [
-   {},
-   ""
+   {}
   ]
  },
- "setTags v1 bad key is rejected whatever the previous Tags (DEBT-713)": {
-  "returned": 0,
+ "loadTags v1 bad key is rejected whatever the previous Tags (DEBT-713)": {
+  "returned": false,
   "state": {
    "Tracks": {
     "$": "undefined"
@@ -1947,19 +1357,14 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [],
   "cbErrors": [],
   "rejections": [],
   "alerts": [],
   "logs": [
-   "setTags: ABORTED, unsupported file format. All keys should be positive integers (frame ids)."
+   "loadTags: ABORTED, unsupported file format. All keys should be positive integers (frame ids)."
   ],
   "errors": [],
   "argsAfter": [
@@ -1967,12 +1372,11 @@
     "a": {
      "tags": []
     }
-   },
-   ""
+   }
   ]
  },
- "setTags v1 bad key among good ones is rejected": {
-  "returned": 0,
+ "loadTags v1 bad key among good ones is rejected": {
+  "returned": false,
   "state": {
    "Tracks": {
     "$": "undefined"
@@ -2005,19 +1409,14 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": true
   },
   "fx": [],
   "cbErrors": [],
   "rejections": [],
   "alerts": [],
   "logs": [
-   "setTags: ABORTED, unsupported file format. All keys should be positive integers (frame ids)."
+   "loadTags: ABORTED, unsupported file format. All keys should be positive integers (frame ids)."
   ],
   "errors": [],
   "argsAfter": [
@@ -2028,12 +1427,11 @@
     "b": {
      "tags": []
     }
-   },
-   ""
+   }
   ]
  },
- "setTags v1 good keys are accepted whatever the previous Tags (DEBT-713)": {
-  "returned": 1,
+ "loadTags v1 good keys are accepted whatever the previous Tags (DEBT-713)": {
+  "returned": true,
   "state": {
    "Tracks": {
     "$": "undefined"
@@ -2070,33 +1468,9 @@
     "type": "tags-multiframe",
     "source": "Converted from Tags v1"
    },
-   "tagsHaveDM": true,
-   "ttags": {
-    "stub": "ttags"
-   }
+   "tagsHaveDM": true
   },
   "fx": [
-   [
-    "getTTags",
-    [
-     "0",
-     "3"
-    ]
-   ],
-   [
-    "$",
-    ".requireDM",
-    "prop",
-    "disabled",
-    false
-   ],
-   [
-    "$",
-    ".requireDM",
-    "toggleClass",
-    "disabled",
-    false
-   ],
    [
     "refreshChronogram"
    ],
@@ -2137,12 +1511,11 @@
       }
      ]
     }
-   },
-   ""
+   }
   ]
  },
- "setTags v2": {
-  "returned": 1,
+ "loadTags v2": {
+  "returned": true,
   "state": {
    "Tracks": {
     "$": "undefined"
@@ -2179,33 +1552,9 @@
     "type": "tags-multiframe",
     "source": "Converted from Tags v1"
    },
-   "tagsHaveDM": true,
-   "ttags": {
-    "stub": "ttags"
-   }
+   "tagsHaveDM": true
   },
   "fx": [
-   [
-    "getTTags",
-    [
-     "0",
-     "3"
-    ]
-   ],
-   [
-    "$",
-    ".requireDM",
-    "prop",
-    "disabled",
-    false
-   ],
-   [
-    "$",
-    ".requireDM",
-    "toggleClass",
-    "disabled",
-    false
-   ],
    [
     "refreshChronogram"
    ],
@@ -2252,12 +1601,11 @@
       ]
      }
     }
-   },
-   ""
+   }
   ]
  },
- "setTags v2 wrong info.type": {
-  "returned": 0,
+ "loadTags v2 wrong info.type": {
+  "returned": false,
   "state": {
    "Tracks": {
     "$": "undefined"
@@ -2290,19 +1638,14 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": true
   },
   "fx": [],
   "cbErrors": [],
   "rejections": [],
   "alerts": [],
   "logs": [
-   "setTags: ABORTED, unsupported file format. info[\"type\"]=events-multiframe"
+   "loadTags: ABORTED, unsupported file format. info[\"type\"]=events-multiframe"
   ],
   "errors": [],
   "argsAfter": [
@@ -2312,12 +1655,11 @@
      "source": "synthetic"
     },
     "data": {}
-   },
-   ""
+   }
   ]
  },
- "setTags v2 without data is rejected, Tags kept (DEBT-733)": {
-  "returned": 0,
+ "loadTags v2 without data is rejected, Tags kept (DEBT-733)": {
+  "returned": false,
   "state": {
    "Tracks": {
     "$": "undefined"
@@ -2350,19 +1692,14 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": true
   },
   "fx": [],
   "cbErrors": [],
   "rejections": [],
   "alerts": [],
   "logs": [
-   "setTags: ABORTED, unsupported file format. \"data\" should be an object, found undefined"
+   "loadTags: ABORTED, unsupported file format. \"data\" should be an object, found undefined"
   ],
   "errors": [],
   "argsAfter": [
@@ -2371,12 +1708,11 @@
      "type": "tags-multiframe",
      "source": "synthetic"
     }
-   },
-   ""
+   }
   ]
  },
- "setTags v2 data null is rejected": {
-  "returned": 0,
+ "loadTags v2 data null is rejected": {
+  "returned": false,
   "state": {
    "Tracks": {
     "$": "undefined"
@@ -2409,19 +1745,14 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": true
   },
   "fx": [],
   "cbErrors": [],
   "rejections": [],
   "alerts": [],
   "logs": [
-   "setTags: ABORTED, unsupported file format. \"data\" should be an object, found null"
+   "loadTags: ABORTED, unsupported file format. \"data\" should be an object, found null"
   ],
   "errors": [],
   "argsAfter": [
@@ -2431,12 +1762,11 @@
      "source": "synthetic"
     },
     "data": null
-   },
-   ""
+   }
   ]
  },
- "setTags v2 data not an object is rejected": {
-  "returned": 0,
+ "loadTags v2 data not an object is rejected": {
+  "returned": false,
   "state": {
    "Tracks": {
     "$": "undefined"
@@ -2469,19 +1799,14 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": true
   },
   "fx": [],
   "cbErrors": [],
   "rejections": [],
   "alerts": [],
   "logs": [
-   "setTags: ABORTED, unsupported file format. \"data\" should be an object, found string"
+   "loadTags: ABORTED, unsupported file format. \"data\" should be an object, found string"
   ],
   "errors": [],
   "argsAfter": [
@@ -2491,12 +1816,11 @@
      "source": "synthetic"
     },
     "data": "abc"
-   },
-   ""
+   }
   ]
  },
- "setTags v2 frame without tags: rolled back, previous Tags, DM flag and ttags kept (DEBT-733, DEBT-715)": {
-  "returned": 0,
+ "loadTags v2 frame without tags is rejected, Tags kept (DEBT-733)": {
+  "returned": false,
   "state": {
    "Tracks": {
     "$": "undefined"
@@ -2530,28 +1854,16 @@
     "type": "tags-multiframe",
     "source": "old"
    },
-   "tagsHaveDM": true,
-   "ttags": {
-    "old": 1
-   }
+   "tagsHaveDM": true
   },
-  "fx": [
-   [
-    "getTTags",
-    [
-     "0"
-    ]
-   ]
-  ],
+  "fx": [],
   "cbErrors": [],
   "rejections": [],
   "alerts": [],
   "logs": [
-   "setTags: ABORTED, malformed tag data. The previous Tags are kept."
+   "loadTags: ABORTED, unsupported file format. frame 0: `tags` should be an array"
   ],
-  "errors": [
-   "TypeError"
-  ],
+  "errors": [],
   "argsAfter": [
    {
     "info": {
@@ -2561,12 +1873,11 @@
     "data": {
      "0": {}
     }
-   },
-   ""
+   }
   ]
  },
- "setTags v2 null frame: rolled back before getTTags (DEBT-733)": {
-  "returned": 0,
+ "loadTags v2 frame tags not an array is rejected": {
+  "returned": false,
   "state": {
    "Tracks": {
     "$": "undefined"
@@ -2599,21 +1910,198 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": true,
-   "ttags": {
-    "old": 1
-   }
+   "tagsHaveDM": true
   },
   "fx": [],
   "cbErrors": [],
   "rejections": [],
   "alerts": [],
   "logs": [
-   "setTags: ABORTED, malformed tag data. The previous Tags are kept."
+   "loadTags: ABORTED, unsupported file format. frame 0: `tags` should be an array"
   ],
-  "errors": [
-   "TypeError"
+  "errors": [],
+  "argsAfter": [
+   {
+    "info": {
+     "type": "tags-multiframe",
+     "source": "synthetic"
+    },
+    "data": {
+     "0": {
+      "tags": 5
+     }
+    }
+   }
+  ]
+ },
+ "loadTags v2 later frame without tags is rejected": {
+  "returned": false,
+  "state": {
+   "Tracks": {
+    "$": "undefined"
+   },
+   "TracksInfo": {
+    "$": "undefined"
+   },
+   "Tags": {
+    "0": {
+     "tags": [
+      {
+       "id": 5,
+       "dm": 60
+      },
+      {
+       "id": 6,
+       "dm": 55
+      }
+     ]
+    },
+    "3": {
+     "tags": [
+      {
+       "id": 5,
+       "dm": 59
+      }
+     ]
+    }
+   },
+   "TagsInfo": {
+    "$": "undefined"
+   },
+   "tagsHaveDM": true
+  },
+  "fx": [],
+  "cbErrors": [],
+  "rejections": [],
+  "alerts": [],
+  "logs": [
+   "loadTags: ABORTED, unsupported file format. frame 1: `tags` should be an array"
   ],
+  "errors": [],
+  "argsAfter": [
+   {
+    "info": {
+     "type": "tags-multiframe",
+     "source": "synthetic"
+    },
+    "data": {
+     "0": {
+      "tags": []
+     },
+     "1": {
+      "tags": null
+     }
+    }
+   }
+  ]
+ },
+ "loadTags v2 tag not an object is rejected": {
+  "returned": false,
+  "state": {
+   "Tracks": {
+    "$": "undefined"
+   },
+   "TracksInfo": {
+    "$": "undefined"
+   },
+   "Tags": {
+    "0": {
+     "tags": [
+      {
+       "id": 5,
+       "dm": 60
+      },
+      {
+       "id": 6,
+       "dm": 55
+      }
+     ]
+    },
+    "3": {
+     "tags": [
+      {
+       "id": 5,
+       "dm": 59
+      }
+     ]
+    }
+   },
+   "TagsInfo": {
+    "$": "undefined"
+   },
+   "tagsHaveDM": true
+  },
+  "fx": [],
+  "cbErrors": [],
+  "rejections": [],
+  "alerts": [],
+  "logs": [
+   "loadTags: ABORTED, unsupported file format. frame 0: every tag should be an object"
+  ],
+  "errors": [],
+  "argsAfter": [
+   {
+    "info": {
+     "type": "tags-multiframe",
+     "source": "synthetic"
+    },
+    "data": {
+     "0": {
+      "tags": [
+       {
+        "id": 1
+       },
+       7
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "loadTags v2 null frame is rejected (DEBT-733)": {
+  "returned": false,
+  "state": {
+   "Tracks": {
+    "$": "undefined"
+   },
+   "TracksInfo": {
+    "$": "undefined"
+   },
+   "Tags": {
+    "0": {
+     "tags": [
+      {
+       "id": 5,
+       "dm": 60
+      },
+      {
+       "id": 6,
+       "dm": 55
+      }
+     ]
+    },
+    "3": {
+     "tags": [
+      {
+       "id": 5,
+       "dm": 59
+      }
+     ]
+    }
+   },
+   "TagsInfo": {
+    "$": "undefined"
+   },
+   "tagsHaveDM": true
+  },
+  "fx": [],
+  "cbErrors": [],
+  "rejections": [],
+  "alerts": [],
+  "logs": [
+   "loadTags: ABORTED, unsupported file format. frame 0 should be an object"
+  ],
+  "errors": [],
   "argsAfter": [
    {
     "info": {
@@ -2623,12 +2111,11 @@
     "data": {
      "0": null
     }
-   },
-   ""
+   }
   ]
  },
- "setTags v2 info null caught": {
-  "returned": 0,
+ "loadTags v2 info null is rejected": {
+  "returned": false,
   "state": {
    "Tracks": {
     "$": "undefined"
@@ -2661,31 +2148,25 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": true
   },
   "fx": [],
   "cbErrors": [],
   "rejections": [],
   "alerts": [],
-  "logs": [],
-  "errors": [
-   "TypeError"
+  "logs": [
+   "loadTags: ABORTED, unsupported file format. info should be an object, found null"
   ],
+  "errors": [],
   "argsAfter": [
    {
     "info": null,
     "data": {}
-   },
-   ""
+   }
   ]
  },
- "setTags null is rejected (DEBT-710)": {
-  "returned": 0,
+ "loadTags null is rejected (DEBT-710)": {
+  "returned": false,
   "state": {
    "Tracks": {
     "$": "undefined"
@@ -2718,28 +2199,22 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": true
   },
   "fx": [],
   "cbErrors": [],
   "rejections": [],
   "alerts": [],
   "logs": [
-   "setTags: ABORTED, unsupported file format. typeof(obj) is \"null\", should be \"object\""
+   "loadTags: ABORTED, unsupported file format. typeof(obj) is \"null\", should be \"object\""
   ],
   "errors": [],
   "argsAfter": [
-   null,
-   ""
+   null
   ]
  },
- "setTags undefined is rejected (DEBT-710)": {
-  "returned": 0,
+ "loadTags undefined is rejected (DEBT-710)": {
+  "returned": false,
   "state": {
    "Tracks": {
     "$": "undefined"
@@ -2772,30 +2247,24 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": true
   },
   "fx": [],
   "cbErrors": [],
   "rejections": [],
   "alerts": [],
   "logs": [
-   "setTags: ABORTED, unsupported file format. typeof(obj) is \"undefined\", should be \"object\""
+   "loadTags: ABORTED, unsupported file format. typeof(obj) is \"undefined\", should be \"object\""
   ],
   "errors": [],
   "argsAfter": [
    {
     "$": "undefined"
-   },
-   ""
+   }
   ]
  },
- "setTags number is rejected (DEBT-710)": {
-  "returned": 0,
+ "loadTags number is rejected (DEBT-710)": {
+  "returned": false,
   "state": {
    "Tracks": {
     "$": "undefined"
@@ -2828,28 +2297,22 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": true
   },
   "fx": [],
   "cbErrors": [],
   "rejections": [],
   "alerts": [],
   "logs": [
-   "setTags: ABORTED, unsupported file format. typeof(obj) is \"number\", should be \"object\""
+   "loadTags: ABORTED, unsupported file format. typeof(obj) is \"number\", should be \"object\""
   ],
   "errors": [],
   "argsAfter": [
-   5,
-   ""
+   5
   ]
  },
- "setTags string is rejected": {
-  "returned": 0,
+ "loadTags string is rejected": {
+  "returned": false,
   "state": {
    "Tracks": {
     "$": "undefined"
@@ -2882,28 +2345,22 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": true
   },
   "fx": [],
   "cbErrors": [],
   "rejections": [],
   "alerts": [],
   "logs": [
-   "setTags: ABORTED, unsupported file format. typeof(obj) is \"string\", should be \"object\""
+   "loadTags: ABORTED, unsupported file format. typeof(obj) is \"string\", should be \"object\""
   ],
   "errors": [],
   "argsAfter": [
-   "abc",
-   ""
+   "abc"
   ]
  },
- "setTags array": {
-  "returned": 1,
+ "loadTags array": {
+  "returned": true,
   "state": {
    "Tracks": {
     "$": "undefined"
@@ -2916,30 +2373,9 @@
     "type": "tags-multiframe",
     "source": "Converted from Tags v1"
    },
-   "tagsHaveDM": false,
-   "ttags": {
-    "stub": "ttags"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
-   [
-    "getTTags",
-    []
-   ],
-   [
-    "$",
-    ".requireDM",
-    "prop",
-    "disabled",
-    true
-   ],
-   [
-    "$",
-    ".requireDM",
-    "toggleClass",
-    "disabled",
-    true
-   ],
    [
     "refreshChronogram"
    ],
@@ -2956,8 +2392,7 @@
   "logs": [],
   "errors": [],
   "argsAfter": [
-   [],
-   ""
+   []
   ]
  },
  "eraseTags confirmed": {
@@ -2973,32 +2408,11 @@
     "type": "tags-multiframe",
     "source": "Converted from Tags v1"
    },
-   "tagsHaveDM": false,
-   "ttags": {
-    "stub": "ttags"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
     "confirm"
-   ],
-   [
-    "getTTags",
-    []
-   ],
-   [
-    "$",
-    ".requireDM",
-    "prop",
-    "disabled",
-    true
-   ],
-   [
-    "$",
-    ".requireDM",
-    "toggleClass",
-    "disabled",
-    true
    ],
    [
     "refreshChronogram"
@@ -3050,12 +2464,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": true
   },
   "fx": [
    [
@@ -3068,148 +2477,6 @@
   "logs": [],
   "errors": [],
   "argsAfter": []
- },
- "onTagsReaderLoad v1": {
-  "state": {
-   "Tracks": {
-    "$": "undefined"
-   },
-   "TracksInfo": {
-    "$": "undefined"
-   },
-   "Tags": {
-    "0": {
-     "tags": [
-      {
-       "id": 5,
-       "dm": 60,
-       "frame": 0
-      },
-      {
-       "id": 6,
-       "dm": 55,
-       "frame": 0
-      }
-     ]
-    },
-    "3": {
-     "tags": [
-      {
-       "id": 5,
-       "dm": 59,
-       "frame": 3
-      }
-     ]
-    }
-   },
-   "TagsInfo": {
-    "type": "tags-multiframe",
-    "source": "Converted from Tags v1"
-   },
-   "tagsHaveDM": true,
-   "ttags": {
-    "stub": "ttags"
-   }
-  },
-  "fx": [
-   [
-    "getTTags",
-    [
-     "0",
-     "3"
-    ]
-   ],
-   [
-    "$",
-    ".requireDM",
-    "prop",
-    "disabled",
-    false
-   ],
-   [
-    "$",
-    ".requireDM",
-    "toggleClass",
-    "disabled",
-    false
-   ],
-   [
-    "refreshChronogram"
-   ],
-   [
-    "adjustChronogramHeight"
-   ],
-   [
-    "onFrameChanged"
-   ]
-  ],
-  "cbErrors": [],
-  "rejections": [],
-  "alerts": [],
-  "logs": [],
-  "errors": [],
-  "argsAfter": [
-   {
-    "target": {
-     "result": "{\"0\":{\"tags\":[{\"id\":5,\"dm\":60},{\"id\":6,\"dm\":55}]},\"3\":{\"tags\":[{\"id\":5,\"dm\":59}]}}"
-    }
-   }
-  ]
- },
- "onTagsReaderLoad invalid JSON throws": {
-  "threw": "SyntaxError",
-  "state": {
-   "Tracks": {
-    "$": "undefined"
-   },
-   "TracksInfo": {
-    "$": "undefined"
-   },
-   "Tags": {
-    "0": {
-     "tags": [
-      {
-       "id": 5,
-       "dm": 60
-      },
-      {
-       "id": 6,
-       "dm": 55
-      }
-     ]
-    },
-    "3": {
-     "tags": [
-      {
-       "id": 5,
-       "dm": 59
-      }
-     ]
-    }
-   },
-   "TagsInfo": {
-    "$": "undefined"
-   },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
-  },
-  "fx": [],
-  "cbErrors": [],
-  "rejections": [],
-  "alerts": [],
-  "logs": [],
-  "errors": [],
-  "argsAfter": [
-   {
-    "target": {
-     "result": "{no"
-    }
-   }
-  ]
  },
  "loadTagsFromFile v2": {
   "state": {
@@ -3248,35 +2515,11 @@
     "type": "tags-multiframe",
     "source": "Converted from Tags v1"
    },
-   "tagsHaveDM": true,
-   "ttags": {
-    "stub": "ttags"
-   }
+   "tagsHaveDM": true
   },
   "fx": [
    [
     "readAsText"
-   ],
-   [
-    "getTTags",
-    [
-     "0",
-     "3"
-    ]
-   ],
-   [
-    "$",
-    ".requireDM",
-    "prop",
-    "disabled",
-    false
-   ],
-   [
-    "$",
-    ".requireDM",
-    "toggleClass",
-    "disabled",
-    false
    ],
    [
     "refreshChronogram"
@@ -3340,22 +2583,11 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": true
   },
   "fx": [
    [
     "readAsText"
-   ],
-   [
-    "$",
-    "#from-server-dialog",
-    "is",
-    ":visible"
    ],
    [
     "$",
@@ -3382,7 +2614,7 @@
   ],
   "alerts": [],
   "logs": [
-   "setTags: ABORTED, unsupported file format. info[\"type\"]=events-multiframe"
+   "loadTags: ABORTED, unsupported file format. info[\"type\"]=events-multiframe"
   ],
   "errors": [
    "loading tags from file f.json Error"
@@ -3415,12 +2647,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [],
   "cbErrors": [],
@@ -3488,12 +2715,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
@@ -3510,22 +2732,10 @@
     }
    ],
    [
-    "onFrameChanged"
-   ],
-   [
     "refreshChronogram"
    ],
    [
     "onFrameChanged"
-   ],
-   [
-    "refreshChronogram"
-   ],
-   [
-    "$",
-    "#loadTracksFromServerDialog",
-    "modal",
-    "hide"
    ]
   ],
   "cbErrors": [],
@@ -3566,24 +2776,13 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
     "ajax",
     "GET",
     "/some/url"
-   ],
-   [
-    "$",
-    "#from-server-dialog",
-    "is",
-    ":visible"
    ],
    [
     "$",
@@ -3611,7 +2810,7 @@
   "alerts": [],
   "logs": [
    "sanitizeEvents: ABORTED, unsupported file format. All keys should be positive integers (frame ids).",
-   "setTracks: ABORTED, wrong format."
+   "loadTracks: ABORTED, wrong format."
   ],
   "errors": [
    "loading events from /some/url Error"
@@ -3634,12 +2833,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
@@ -3675,7 +2869,7 @@
    "/some/url"
   ]
  },
- "loadEventsFromServerByID ok sets the lineage and the message (DEBT-722)": {
+ "loadEventsFromServerByID ok sets the lineage (DEBT-722)": {
   "state": {
    "Tracks": {
     "0": {
@@ -3726,12 +2920,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
@@ -3748,25 +2937,10 @@
     }
    ],
    [
-    "onFrameChanged"
-   ],
-   [
     "refreshChronogram"
    ],
    [
     "onFrameChanged"
-   ],
-   [
-    "refreshChronogram"
-   ],
-   [
-    "basedOn",
-    12
-   ],
-   [
-    "setMessage",
-    "black",
-    "Events loaded."
    ]
   ],
   "cbErrors": [],
@@ -3807,30 +2981,13 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
     "ajax",
     "GET",
     "URL:api/v1/annotation/12"
-   ],
-   [
-    "onFrameChanged"
-   ],
-   [
-    "refreshChronogram"
-   ],
-   [
-    "$",
-    "#from-server-dialog",
-    "is",
-    ":visible"
    ],
    [
     "$",
@@ -3858,7 +3015,7 @@
   "alerts": [],
   "logs": [
    "sanitizeEvents: ABORTED, unsupported file format. All keys should be positive integers (frame ids).",
-   "setTracks: ABORTED, wrong format."
+   "loadTracks: ABORTED, wrong format."
   ],
   "errors": [
    "loading events with ID 12 Error"
@@ -3867,7 +3024,7 @@
    12
   ]
  },
- "loadEventsFromServerByID request error with the dialog open writes in the dialog (Q23)": {
+ "loadEventsFromServerByID request error is told to the report of its caller (Q23, ADR 0018 B)": {
   "state": {
    "Tracks": {
     "$": "undefined"
@@ -3881,12 +3038,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
@@ -3895,14 +3047,7 @@
     "URL:api/v1/annotation/12"
    ],
    [
-    "$",
-    "#from-server-dialog",
-    "is",
-    ":visible"
-   ],
-   [
-    "setMessage",
-    "red",
+    "report.error",
     "ERROR loading events with ID 12<br>Could not load video_data id=12"
    ]
   ],
@@ -3916,7 +3061,12 @@
    "loading events with ID 12 Error"
   ],
   "argsAfter": [
-   12
+   12,
+   {
+    "error": {
+     "$": "function"
+    }
+   }
   ]
  },
  "loadEventsFromServerByID request error shows the error and rejects (DEBT-722)": {
@@ -3933,24 +3083,13 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
     "ajax",
     "GET",
     "URL:api/v1/annotation/12"
-   ],
-   [
-    "$",
-    "#from-server-dialog",
-    "is",
-    ":visible"
    ],
    [
     "$",
@@ -4021,10 +3160,7 @@
     "type": "tags-multiframe",
     "source": "Converted from Tags v1"
    },
-   "tagsHaveDM": true,
-   "ttags": {
-    "stub": "ttags"
-   }
+   "tagsHaveDM": true
   },
   "fx": [
    [
@@ -4043,27 +3179,6 @@
     ""
    ],
    [
-    "getTTags",
-    [
-     "0",
-     "3"
-    ]
-   ],
-   [
-    "$",
-    ".requireDM",
-    "prop",
-    "disabled",
-    false
-   ],
-   [
-    "$",
-    ".requireDM",
-    "toggleClass",
-    "disabled",
-    false
-   ],
-   [
     "refreshChronogram"
    ],
    [
@@ -4079,8 +3194,7 @@
   "logs": [],
   "errors": [],
   "argsAfter": [
-   "T1",
-   "div"
+   "T1"
   ]
  },
  "tagsFromServer null data": {
@@ -4116,12 +3230,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": true
   },
   "fx": [
    [
@@ -4140,8 +3249,7 @@
     ""
    ],
    [
-    "setMessage",
-    "red",
+    "report.error",
     "ERROR: Tag data stored in server is null."
    ]
   ],
@@ -4152,7 +3260,11 @@
   "errors": [],
   "argsAfter": [
    "T1",
-   "div"
+   {
+    "error": {
+     "$": "function"
+    }
+   }
   ]
  },
  "tagsFromServer failure empties Tags (DEBT-719)": {
@@ -4168,10 +3280,7 @@
     "type": "tags-multiframe",
     "source": "Converted from Tags v1"
    },
-   "tagsHaveDM": false,
-   "ttags": {
-    "stub": "ttags"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
@@ -4190,24 +3299,6 @@
     ""
    ],
    [
-    "getTTags",
-    []
-   ],
-   [
-    "$",
-    ".requireDM",
-    "prop",
-    "disabled",
-    true
-   ],
-   [
-    "$",
-    ".requireDM",
-    "toggleClass",
-    "disabled",
-    true
-   ],
-   [
     "refreshChronogram"
    ],
    [
@@ -4223,8 +3314,7 @@
   "logs": [],
   "errors": [],
   "argsAfter": [
-   "T1",
-   "div"
+   "T1"
   ]
  },
  "loadTracksCSVFromServer ok": {
@@ -4316,12 +3406,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
@@ -4337,16 +3422,10 @@
     }
    ],
    [
-    "onFrameChanged"
-   ],
-   [
     "refreshChronogram"
    ],
    [
     "onFrameChanged"
-   ],
-   [
-    "refreshChronogram"
    ]
   ],
   "cbErrors": [],
@@ -4385,23 +3464,12 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
     "csv",
     "/t.csv"
-   ],
-   [
-    "$",
-    "#from-server-dialog",
-    "is",
-    ":visible"
    ],
    [
     "$",
@@ -4449,12 +3517,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
@@ -4470,16 +3533,10 @@
     }
    ],
    [
-    "onFrameChanged"
-   ],
-   [
     "refreshChronogram"
    ],
    [
     "onFrameChanged"
-   ],
-   [
-    "refreshChronogram"
    ]
   ],
   "cbErrors": [],
@@ -4609,12 +3666,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
@@ -4630,16 +3682,10 @@
     }
    ],
    [
-    "onFrameChanged"
-   ],
-   [
     "refreshChronogram"
    ],
    [
     "onFrameChanged"
-   ],
-   [
-    "refreshChronogram"
    ]
   ],
   "cbErrors": [],
@@ -4648,7 +3694,8 @@
   "logs": [],
   "errors": [],
   "argsAfter": [
-   "/tt.csv"
+   "/tt.csv",
+   "tracks_tagged"
   ]
  },
  "loadTagsCSVFromServer ok (Tracks then Tags)": {
@@ -4740,10 +3787,7 @@
     "type": "tags-multiframe",
     "source": "Converted from Tags v1"
    },
-   "tagsHaveDM": true,
-   "ttags": {
-    "stub": "ttags"
-   }
+   "tagsHaveDM": true
   },
   "fx": [
    [
@@ -4759,32 +3803,6 @@
     }
    ],
    [
-    "onFrameChanged"
-   ],
-   [
-    "refreshChronogram"
-   ],
-   [
-    "getTTags",
-    [
-     "0"
-    ]
-   ],
-   [
-    "$",
-    ".requireDM",
-    "prop",
-    "disabled",
-    false
-   ],
-   [
-    "$",
-    ".requireDM",
-    "toggleClass",
-    "disabled",
-    false
-   ],
-   [
     "refreshChronogram"
    ],
    [
@@ -4792,12 +3810,6 @@
    ],
    [
     "onFrameChanged"
-   ],
-   [
-    "onFrameChanged"
-   ],
-   [
-    "refreshChronogram"
    ]
   ],
   "cbErrors": [],
@@ -4806,7 +3818,8 @@
   "logs": [],
   "errors": [],
   "argsAfter": [
-   "/g.csv"
+   "/g.csv",
+   "tags"
   ]
  },
  "loadTracksCSVFromDB": {
@@ -4852,12 +3865,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
@@ -4873,16 +3881,10 @@
     }
    ],
    [
-    "onFrameChanged"
-   ],
-   [
     "refreshChronogram"
    ],
    [
     "onFrameChanged"
-   ],
-   [
-    "refreshChronogram"
    ]
   ],
   "cbErrors": [],
@@ -4944,12 +3946,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
@@ -4970,16 +3967,10 @@
     }
    ],
    [
-    "onFrameChanged"
-   ],
-   [
     "refreshChronogram"
    ],
    [
     "onFrameChanged"
-   ],
-   [
-    "refreshChronogram"
    ]
   ],
   "cbErrors": [],
@@ -5003,12 +3994,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
@@ -5038,12 +4024,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
@@ -5111,12 +4092,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [
@@ -5141,16 +4117,10 @@
     }
    ],
    [
-    "onFrameChanged"
-   ],
-   [
     "refreshChronogram"
    ],
    [
     "onFrameChanged"
-   ],
-   [
-    "refreshChronogram"
    ]
   ],
   "cbErrors": [],
@@ -5174,12 +4144,7 @@
    "TagsInfo": {
     "$": "undefined"
    },
-   "tagsHaveDM": {
-    "$": "undefined"
-   },
-   "ttags": {
-    "$": "undefined"
-   }
+   "tagsHaveDM": false
   },
   "fx": [
    [

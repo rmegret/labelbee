@@ -77,8 +77,8 @@ builds a transient observation for the overlay (whether it reaches `storeObs` is
 - **Group:** [CAP-701](view_capabilities.md#cap-701-annotation-model-selection-and-undo "Annotation model, selection and undo")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/Model.js](../../../labelbee/static/labelbee/js/Model.js): `Observation`, `getObsHandle`
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `addRect`
+  - [labelbee/static/labelbee/js/annotation/Model.js](../../../labelbee/static/labelbee/js/annotation/Model.js): `Observation`, `getObsHandle`
+  - `OverlayControl.js`: `addRect`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `undo`
 - **Links:** [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [DEC-003](view_decisions.md#dec-003-labels-are-generic "Labels are generic"), [DEBT-701](view_debt.md#debt-701-observation-carries-bool_acts-next-to-labels "Observation carries bool_acts next to labels")
 
@@ -96,7 +96,7 @@ empty `{}` frame object; it is kept (and saved, [BEH-709](#beh-709-initial-state
 - **Group:** [CAP-701](view_capabilities.md#cap-701-annotation-model-selection-and-undo "Annotation model, selection and undo")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/Model.js](../../../labelbee/static/labelbee/js/Model.js): `Tracks`, `obsDoesExist`, `getObsHandle`
+  - [labelbee/static/labelbee/js/annotation/Model.js](../../../labelbee/static/labelbee/js/annotation/Model.js): `Tracks`, `obsDoesExist`, `getObsHandle`
 - **Links:** [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [INV-001](view_invariants.md#inv-001-no-annotation-loss "No annotation loss")
 
 ## BEH-703: Valid IDs of a frame or interval
@@ -108,7 +108,7 @@ inclusive, as an array of unique IDs in first-seen order (no `-1` special value 
 
 - **Group:** [CAP-701](view_capabilities.md#cap-701-annotation-model-selection-and-undo "Annotation model, selection and undo")
 - **Code:**
-  - [labelbee/static/labelbee/js/Model.js](../../../labelbee/static/labelbee/js/Model.js): `getValidIDsForFrame`, `getValidIDsForFrames`
+  - [labelbee/static/labelbee/js/annotation/Model.js](../../../labelbee/static/labelbee/js/annotation/Model.js): `getValidIDsForFrame`, `getValidIDsForFrames`
 - **Links:** [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)")
 
 ## BEH-704: storeObs copies a fixed field list into the stored observation
@@ -128,9 +128,9 @@ undo stack, so `span` and `tag` are not in that snapshot) and the overlay (`addR
 - **Group:** [CAP-701](view_capabilities.md#cap-701-annotation-model-selection-and-undo "Annotation model, selection and undo")
 - **Origin:** accident
 - **Code:**
-  - [labelbee/static/labelbee/js/Model.js](../../../labelbee/static/labelbee/js/Model.js): `storeObs`, `copyObs`, `cloneObs`, `deepcopy`
+  - [labelbee/static/labelbee/js/annotation/Model.js](../../../labelbee/static/labelbee/js/annotation/Model.js): `storeObs`, `copyObs`, `cloneObs`, `deepcopy`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `deleteEvent`
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `addRectFromObs`, `addRect`
+  - `OverlayControl.js`: `addRectFromObs`, `addRect`
 - **Links:** [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [DEBT-702](view_debt.md#debt-702-copyobs-copies-a-hand-maintained-field-list "copyObs copies a hand-maintained field list"), [INV-001](view_invariants.md#inv-001-no-annotation-loss "No annotation loss"), [OQ-701](../../QUESTIONS.md#oq-701 "Which observation fields must survive an edit")
 
 ## BEH-705: changeObservationID(frame, old_id, new_id, force)
@@ -146,7 +146,7 @@ touched. Logs to the console on each abort.
 - **Group:** [CAP-701](view_capabilities.md#cap-701-annotation-model-selection-and-undo "Annotation model, selection and undo")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/Model.js](../../../labelbee/static/labelbee/js/Model.js): `changeObservationID`
+  - [labelbee/static/labelbee/js/annotation/Model.js](../../../labelbee/static/labelbee/js/annotation/Model.js): `changeObservationID`
 - **Links:** [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)")
 
 ## BEH-706: Frames with an ID, with two IDs, and interval ID swap
@@ -162,7 +162,7 @@ observation of `new_id` alone is not moved). Uses `changeObservationID` with `fo
 - **Group:** [CAP-701](view_capabilities.md#cap-701-annotation-model-selection-and-undo "Annotation model, selection and undo")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/Model.js](../../../labelbee/static/labelbee/js/Model.js): `getFramesWithID`, `getFramesWithSwapID`, `obs_swapID`
+  - [labelbee/static/labelbee/js/annotation/Model.js](../../../labelbee/static/labelbee/js/annotation/Model.js): `getFramesWithID`, `getFramesWithSwapID`, `obs_swapID`
 - **Links:** [BEH-705](#beh-705-changeobservationidframe-old_id-new_id-force "changeObservationID(frame, old_id, new_id, force)"), [CAP-602](view_capabilities.md#cap-602-pollination-visits "Pollination visits")
 
 ## BEH-707: Tags container and the (frame,id) tag cache
@@ -179,7 +179,7 @@ undefined); the only caller (`computeMotionDirection`) calls `cacheTags` first.
 - **Group:** [CAP-701](view_capabilities.md#cap-701-annotation-model-selection-and-undo "Annotation model, selection and undo")
 - **Origin:** accident
 - **Code:**
-  - [labelbee/static/labelbee/js/Model.js](../../../labelbee/static/labelbee/js/Model.js): `Tags`, `cacheTags`, `getTags`
+  - [labelbee/static/labelbee/js/annotation/Model.js](../../../labelbee/static/labelbee/js/annotation/Model.js): `Tags`, `cacheTags`, `getTags`
 - **Links:** [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection"), [DEBT-703](view_debt.md#debt-703-cachetags-tests-the-wrong-variable "cacheTags tests the wrong variable")
 
 ## BEH-708: Runtime-only fields of an observation, and what leaks into saves
@@ -199,9 +199,9 @@ is not saved: that is not true of the code.
 - **Group:** [CAP-701](view_capabilities.md#cap-701-annotation-model-selection-and-undo "Annotation model, selection and undo")
 - **Origin:** accident
 - **Code:**
-  - [labelbee/static/labelbee/js/Model.js](../../../labelbee/static/labelbee/js/Model.js): `copyObs`
-  - [labelbee/static/labelbee/js/annotation/AnnotationCodec.js](../../../labelbee/static/labelbee/js/annotation/AnnotationCodec.js): `convertTracksToV2`
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `augmentTrackWithTag`
+  - [labelbee/static/labelbee/js/annotation/Model.js](../../../labelbee/static/labelbee/js/annotation/Model.js): `copyObs`
+  - `annotation/AnnotationCodec.js`: `convertTracksToV2`
+  - `ChronoControl.js`: `augmentTrackWithTag`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `modifyCurrentObsSpan`
 - **Links:** [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [DEBT-704](view_debt.md#debt-704-runtime-fields-tag-span-are-written-into-saved-files "Runtime fields (tag, span) are written into saved files"), [OQ-702](../../QUESTIONS.md#oq-702 "Should `tag` and `span` be in saved files")
 
@@ -220,8 +220,8 @@ There is no autosave.
 - **Group:** [CAP-701](view_capabilities.md#cap-701-annotation-model-selection-and-undo "Annotation model, selection and undo")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `initAnnotationIO`, `setTracks`
-  - [labelbee/static/labelbee/js/Model.js](../../../labelbee/static/labelbee/js/Model.js): `Tracks`, `Tags`
+  - `AnnotationIO.js`: `initAnnotationIO`, `setTracks`
+  - [labelbee/static/labelbee/js/annotation/Model.js](../../../labelbee/static/labelbee/js/annotation/Model.js): `Tracks`, `Tags`
   - [labelbee/static/labelbee/js/labelBee.js](../../../labelbee/static/labelbee/js/labelBee.js): `window.onbeforeunload handler and setTracks([], true) in init`
 - **Links:** [INV-001](view_invariants.md#inv-001-no-annotation-loss "No annotation loss"), [DEBT-705](view_debt.md#debt-705-no-dirty-flag-beforeunload-always-prompts "No dirty flag; beforeunload always prompts"), [OQ-710](../../QUESTIONS.md#oq-710 "Silent replacement of unsaved work on load and erase")
 
@@ -257,8 +257,8 @@ width, height, cx, cy` are always written (a missing one gives `NaN`, serialized
 - **Group:** [CAP-702](view_capabilities.md#cap-702-local-file-load-and-save "Local file load and save")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `saveObjToJsonFile`
-  - [labelbee/static/labelbee/js/annotation/AnnotationCodec.js](../../../labelbee/static/labelbee/js/annotation/AnnotationCodec.js): `convertTracksToV2`
+  - `AnnotationIO.js`: `saveObjToJsonFile`
+  - `annotation/AnnotationCodec.js`: `convertTracksToV2`
 - **Links:** [ENT-004](view_entities.md#ent-004-annotation-file--record "Annotation file / record"), [INV-001](view_invariants.md#inv-001-no-annotation-loss "No annotation loss"), [INV-003](view_invariants.md#inv-003-old-annotation-files-stay-loadable "Old annotation files stay loadable"), [OQ-003](../../QUESTIONS.md#oq-003 "What the saved annotations are used for"), [OQ-712](../../QUESTIONS.md#oq-712 "Should the whole videoinfo be embedded in every saved events file"), [OQ-715](../../QUESTIONS.md#oq-715 "What does 'all Observation fields are preserved' cover"), [BEH-711](#beh-711-saving-v2-works-on-copies-of-tracksinfo-and-videoinfo-fixed-was-mutated-tracksinfo-failed-after-a-csv-import "Saving v2 works on copies of TracksInfo and videoinfo (fixed; was: mutated TracksInfo, failed after a CSV import)"), [BEH-708](#beh-708-runtime-only-fields-of-an-observation-and-what-leaks-into-saves "Runtime-only fields of an observation, and what leaks into saves"), [BEH-712](#beh-712-events-json-v1-format-the-save-mutates-tracks-defect-c1-is-fixed "Events JSON v1 format (the save-mutates-Tracks defect C1 is fixed)")
 
 ## BEH-711: Saving v2 works on copies of TracksInfo and videoinfo (fixed; was: mutated TracksInfo, failed after a CSV import)
@@ -277,8 +277,8 @@ server save aborted after every CSV import, after `formatnote` had been set. An 
 - **Group:** [CAP-702](view_capabilities.md#cap-702-local-file-load-and-save "Local file load and save")
 - **Origin:** accident
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `eventsToServer`, `saveEventsToFile`
-  - [labelbee/static/labelbee/js/annotation/AnnotationCodec.js](../../../labelbee/static/labelbee/js/annotation/AnnotationCodec.js): `convertTracksToV2`
+  - `AnnotationIO.js`: `eventsToServer`, `saveEventsToFile`
+  - `annotation/AnnotationCodec.js`: `convertTracksToV2`
 - **Links:** [DEBT-706](view_debt.md#debt-706-v2-save-mutates-tracksinfo-and-crashes-when-history-is-a-string "v2 save mutates TracksInfo and crashes when history is a string"), [INV-001](view_invariants.md#inv-001-no-annotation-loss "No annotation loss"), [BEH-710](#beh-710-events-json-v2-format-data-contract-save-side "Events JSON v2 format (data contract, save side)")
 
 ## BEH-712: Events JSON v1 format (the save-mutates-Tracks defect C1 is fixed)
@@ -295,8 +295,8 @@ are kept in v1 (the deletes are commented out), and `time, frame, angle, notes, 
 - **Group:** [CAP-702](view_capabilities.md#cap-702-local-file-load-and-save "Local file load and save")
 - **Origin:** accident
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `saveEventsToFile`
-  - [labelbee/static/labelbee/js/annotation/AnnotationCodec.js](../../../labelbee/static/labelbee/js/annotation/AnnotationCodec.js): `convertTracksToV1`
+  - `AnnotationIO.js`: `saveEventsToFile`
+  - `annotation/AnnotationCodec.js`: `convertTracksToV1`
 - **Links:** [DEBT-707](view_debt.md#debt-707-c1-converttrackstov1-mutates-live-tracks "C1, convertTracksToV1 mutates live Tracks"), [INV-001](view_invariants.md#inv-001-no-annotation-loss "No annotation loss"), [INV-003](view_invariants.md#inv-003-old-annotation-files-stay-loadable "Old annotation files stay loadable"), [ENT-004](view_entities.md#ent-004-annotation-file--record "Annotation file / record")
 
 ## BEH-713: Save Events to a local file
@@ -313,7 +313,7 @@ revoked. There is no confirmation and no change of any dirty state.
 - **Group:** [CAP-702](view_capabilities.md#cap-702-local-file-load-and-save "Local file load and save")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `saveEventsToFile`, `saveObjToJsonFile`, `saveBlobToFile`, `getTimestampNow`, `getTimestampedVideoname`
+  - `AnnotationIO.js`: `saveEventsToFile`, `saveObjToJsonFile`, `saveBlobToFile`, `getTimestampNow`, `getTimestampedVideoname`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#save`
 - **Links:** [BEH-710](#beh-710-events-json-v2-format-data-contract-save-side "Events JSON v2 format (data contract, save side)"), [BEH-711](#beh-711-saving-v2-works-on-copies-of-tracksinfo-and-videoinfo-fixed-was-mutated-tracksinfo-failed-after-a-csv-import "Saving v2 works on copies of TracksInfo and videoinfo (fixed; was: mutated TracksInfo, failed after a CSV import)"), [DEBT-708](view_debt.md#debt-708-saveeventstofile-with-an-unknown-format-downloads-null "saveEventsToFile with an unknown format downloads 'null'"), [CAP-702](view_capabilities.md#cap-702-local-file-load-and-save "Local file load and save")
 
@@ -333,7 +333,7 @@ has no caller except a commented-out line in `labelBee.js`, [DEBT-731](view_debt
 - **Group:** [CAP-702](view_capabilities.md#cap-702-local-file-load-and-save "Local file load and save")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `loadEventsFromFile`, `eventsFromText`, `onReaderLoad`, `readFileAsText`, `showLoadError`, `reportLoadError`
+  - `AnnotationIO.js`: `loadEventsFromFile`, `eventsFromText`, `onReaderLoad`, `readFileAsText`, `showLoadError`, `reportLoadError`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#load`
 - **Links:** [INV-001](view_invariants.md#inv-001-no-annotation-loss "No annotation loss"), [INV-003](view_invariants.md#inv-003-old-annotation-files-stay-loadable "Old annotation files stay loadable"), [BEH-720](#beh-720-settracks-replace-the-model-and-refresh "setTracks: replace the model and refresh"), [DEBT-709](view_debt.md#debt-709-silent-failures-when-loading-local-files "Silent failures when loading local files"), [DEBT-731](view_debt.md#debt-731-dead-loaders-and-debug-helpers "Dead loaders and debug helpers"), [OQ-710](../../QUESTIONS.md#oq-710 "Silent replacement of unsaved work on load and erase")
 
@@ -348,7 +348,7 @@ OK calls `setTags({},"")` which sets `Tags = {}` and refreshes. Neither is undoa
 - **Group:** [CAP-702](view_capabilities.md#cap-702-local-file-load-and-save "Local file load and save")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `eraseEvents`, `eraseTags`
+  - `AnnotationIO.js`: `eraseEvents`, `eraseTags`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#erase`, `#eraseTags`
 - **Links:** [INV-001](view_invariants.md#inv-001-no-annotation-loss "No annotation loss"), [OQ-009](../../QUESTIONS.md#oq-009 "Clean-up semantics"), [OQ-710](../../QUESTIONS.md#oq-710 "Silent replacement of unsaved work on load and erase")
 
@@ -363,7 +363,7 @@ The notes are saved in `info.notes` ([BEH-710](#beh-710-events-json-v2-format-da
 - **Group:** [CAP-702](view_capabilities.md#cap-702-local-file-load-and-save "Local file load and save")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `onChanged_events_notes`, `updateEventsNotes`
+  - `AnnotationIO.js`: `onChanged_events_notes`, `updateEventsNotes`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#events-notes`
 - **Links:** [BEH-710](#beh-710-events-json-v2-format-data-contract-save-side "Events JSON v2 format (data contract, save side)")
 
@@ -389,7 +389,7 @@ absent, `null` or `[]`, nothing is iterated and the result is `{info, data: {}}`
 - **Group:** [CAP-707](view_capabilities.md#cap-707-load-time-sanitising "Load-time sanitising")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/annotation/AnnotationCodec.js](../../../labelbee/static/labelbee/js/annotation/AnnotationCodec.js): `sanitizeEvents`
+  - `annotation/AnnotationCodec.js`: `sanitizeEvents`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `hasLabel`
 - **Links:** [ENT-004](view_entities.md#ent-004-annotation-file--record "Annotation file / record"), [INV-003](view_invariants.md#inv-003-old-annotation-files-stay-loadable "Old annotation files stay loadable"), [DEC-003](view_decisions.md#dec-003-labels-are-generic "Labels are generic"), [BEH-719](#beh-719-load-time-duplicate-handling-and-error-containment "Load-time duplicate handling and error containment"), [BEH-746](#beh-746-a-v2-file-without-data-loads-as-an-empty-model "A v2 file without `data` loads as an empty model"), [OQ-703](../../QUESTIONS.md#oq-703 "Are v1 events files and ID-less events still produced anywhere"), [OQ-713](../../QUESTIONS.md#oq-713 "Frame key versus ID divergence in v2 load")
 
@@ -411,7 +411,7 @@ Note `setTracks([])` (init, erase) takes this branch.
 - **Group:** [CAP-707](view_capabilities.md#cap-707-load-time-sanitising "Load-time sanitising")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/annotation/AnnotationCodec.js](../../../labelbee/static/labelbee/js/annotation/AnnotationCodec.js): `sanitizeEvents`
+  - `annotation/AnnotationCodec.js`: `sanitizeEvents`
 - **Links:** [ENT-004](view_entities.md#ent-004-annotation-file--record "Annotation file / record"), [INV-003](view_invariants.md#inv-003-old-annotation-files-stay-loadable "Old annotation files stay loadable"), [DEBT-710](view_debt.md#debt-710-dead-array-branch-unreachable-non-object-branch-misleading-v1-source-string "Dead 'array' branch, unreachable non-object branch, misleading v1 source string"), [DEBT-711](view_debt.md#debt-711-v1-validation-and-normalization-are-weak "v1 validation and normalization are weak"), [OQ-703](../../QUESTIONS.md#oq-703 "Are v1 events files and ID-less events still produced anywhere")
 
 ## BEH-719: Load-time duplicate handling and error containment
@@ -426,8 +426,8 @@ while reading (wrong structure) is caught: `console.error`, `sanitizeEvents` ret
 - **Group:** [CAP-707](view_capabilities.md#cap-707-load-time-sanitising "Load-time sanitising")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `setTracks`
-  - [labelbee/static/labelbee/js/annotation/AnnotationCodec.js](../../../labelbee/static/labelbee/js/annotation/AnnotationCodec.js): `sanitizeEvents`
+  - `AnnotationIO.js`: `setTracks`
+  - `annotation/AnnotationCodec.js`: `sanitizeEvents`
 - **Links:** [INV-003](view_invariants.md#inv-003-old-annotation-files-stay-loadable "Old annotation files stay loadable"), [DEBT-709](view_debt.md#debt-709-silent-failures-when-loading-local-files "Silent failures when loading local files"), [BEH-717](#beh-717-events-json-v2-format-load-side-via-sanitizeevents "Events JSON v2 format (load side) via sanitizeEvents"), [OQ-711](../../QUESTIONS.md#oq-711 "Duplicate v2 entries: which one is kept and how it is reported")
 
 ## BEH-720: setTracks: replace the model and refresh
@@ -442,7 +442,7 @@ not clear the selection, the undo stack, nor `fromServerDialog.basedOn`.
 - **Group:** [CAP-702](view_capabilities.md#cap-702-local-file-load-and-save "Local file load and save")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `setTracks`, `setEventsProp`
+  - `AnnotationIO.js`: `setTracks`, `setEventsProp`
   - [labelbee/static/labelbee/js/annotation/AnnotationStore.js](../../../labelbee/static/labelbee/js/annotation/AnnotationStore.js): `replaceTracks`
 - **Links:** [CAP-701](view_capabilities.md#cap-701-annotation-model-selection-and-undo "Annotation model, selection and undo"), [INV-001](view_invariants.md#inv-001-no-annotation-loss "No annotation loss"), [BEH-715](#beh-715-erase-events-and-erase-tags-buttons "Erase Events and Erase Tags buttons"), [BEH-746](#beh-746-a-v2-file-without-data-loads-as-an-empty-model "A v2 file without `data` loads as an empty model"), [DEBT-712](view_debt.md#debt-712-implicit-globals-and-double-refresh-in-the-io-code "Implicit globals and double refresh in the IO code"), [OQ-710](../../QUESTIONS.md#oq-710 "Silent replacement of unsaved work on load and erase")
 
@@ -463,8 +463,8 @@ native files; the tags CSV import produces string ids ([BEH-737](#beh-737-import
 - **Group:** [CAP-702](view_capabilities.md#cap-702-local-file-load-and-save "Local file load and save")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `setTags`, `saveTagsToFile`
-  - [labelbee/static/labelbee/js/annotation/AnnotationCodec.js](../../../labelbee/static/labelbee/js/annotation/AnnotationCodec.js): `tagsAddFrames`
+  - `AnnotationIO.js`: `setTags`, `saveTagsToFile`
+  - `annotation/AnnotationCodec.js`: `tagsAddFrames`
 - **Links:** [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection"), [ENT-004](view_entities.md#ent-004-annotation-file--record "Annotation file / record"), [INV-003](view_invariants.md#inv-003-old-annotation-files-stay-loadable "Old annotation files stay loadable"), [DEBT-713](view_debt.md#debt-713-settags-v1-validation-inspects-the-previous-tags-global "setTags v1 validation inspects the previous Tags global"), [BEH-724](#beh-724-settags-replace-tags-and-refresh "setTags: replace tags and refresh")
 
 ## BEH-722: Load Tags from a local file
@@ -479,7 +479,7 @@ before replacing the existing `Tags`.
 - **Group:** [CAP-702](view_capabilities.md#cap-702-local-file-load-and-save "Local file load and save")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `loadTagsFromFile`, `tagsFromText`, `onTagsReaderLoad`
+  - `AnnotationIO.js`: `loadTagsFromFile`, `tagsFromText`, `onTagsReaderLoad`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#loadtags`
 - **Links:** [BEH-724](#beh-724-settags-replace-tags-and-refresh "setTags: replace tags and refresh"), [BEH-721](#beh-721-tags-json-v1-and-v2-formats "Tags JSON v1 and v2 formats")
 
@@ -493,7 +493,7 @@ server by the client (there is no tag-save request).
 - **Group:** [CAP-702](view_capabilities.md#cap-702-local-file-load-and-save "Local file load and save")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `saveTagsToFile`, `getTimestampedVideoname`
+  - `AnnotationIO.js`: `saveTagsToFile`, `getTimestampedVideoname`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#savetags`
 - **Links:** [BEH-721](#beh-721-tags-json-v1-and-v2-formats "Tags JSON v1 and v2 formats"), [DEBT-714](view_debt.md#debt-714-savetagstofile-v2-writes-an-undeclared-global-obj "saveTagsToFile v2 writes an undeclared global obj")
 
@@ -521,10 +521,10 @@ tag of the first key (only that one decides; an empty first frame leaves it fals
 - **Group:** [CAP-702](view_capabilities.md#cap-702-local-file-load-and-save "Local file load and save")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `setTags`
-  - [labelbee/static/labelbee/js/annotation/AnnotationCodec.js](../../../labelbee/static/labelbee/js/annotation/AnnotationCodec.js): `decodeTags`, `tagsAddFrames`
+  - `AnnotationIO.js`: `setTags`
+  - `annotation/AnnotationCodec.js`: `decodeTags`, `tagsAddFrames`
   - [labelbee/static/labelbee/js/annotation/AnnotationStore.js](../../../labelbee/static/labelbee/js/annotation/AnnotationStore.js): `replaceTags`, `updateTagsHaveDM`
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `getTTags`
+  - `ChronoControl.js`: `getTTags`
 - **Links:** [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection"), [CAP-502](view_capabilities.md#cap-502-tag-id-assignment-and-fix "Tag ID assignment and fix"), [BEH-721](#beh-721-tags-json-v1-and-v2-formats "Tags JSON v1 and v2 formats"), [DEBT-715](view_debt.md#debt-715-settags-dm-detection-and-discarded-file-info "setTags DM detection and discarded file info"), [DEBT-733](view_debt.md#debt-733-settags-replaces-tags-before-unguarded-steps "setTags replaces Tags before unguarded steps"), [DEBT-736](view_debt.md#debt-736-settags-builds-ttags-from-stale-chronogram-data "setTags builds ttags from stale chronogram data")
 
 ## BEH-725: Server annotation list dialog "recent" mode
@@ -546,7 +546,7 @@ loading menu to load a file." Request error: red message with title, status, err
 - **Group:** [CAP-703](view_capabilities.md#cap-703-server-load-and-save "Server load and save")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `FromServerDialog`, `openRecentLoadingDialog`
+  - `AnnotationIO.js`: `FromServerDialog`, `openRecentLoadingDialog`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#tagsFromServer`, `#from-server-dialog`
 - **Links:** [OQ-010](../../QUESTIONS.md#oq-010 "Server versus local storage"), [DEC-002](view_decisions.md#dec-002-single-writer-snapshot-model-no-concurrent-editing "Single-writer snapshot model, no concurrent editing"), [DEBT-716](view_debt.md#debt-716-recent-file-dialog-assumptions "Recent-file dialog assumptions"), [CAP-100](view_capabilities.md#cap-100-manage-data-and-users "Manage data and users"), [OQ-705](../../QUESTIONS.md#oq-705 "Order of the file list in the 'recent' dialog")
 
@@ -567,7 +567,7 @@ column, so it matches the row only if DataTables renders each cell exactly once 
 - **Group:** [CAP-703](view_capabilities.md#cap-703-server-load-and-save "Server load and save")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `showAdvancedLoadingDialog`
+  - `AnnotationIO.js`: `showAdvancedLoadingDialog`
 - **Links:** [DEBT-717](view_debt.md#debt-717-advanced-file-dialog-bugs "Advanced-file dialog bugs"), [OQ-705](../../QUESTIONS.md#oq-705 "Order of the file list in the 'recent' dialog"), [CAP-100](view_capabilities.md#cap-100-manage-data-and-users "Manage data and users")
 
 ## BEH-727: Loading an event (Tracks) file from the server
@@ -587,7 +587,7 @@ Unsaved current Tracks are replaced without confirmation (only the dialog warnin
 - **Group:** [CAP-703](view_capabilities.md#cap-703-server-load-and-save "Server load and save")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `loadEvents`
+  - `AnnotationIO.js`: `loadEvents`
 - **Links:** [OQ-010](../../QUESTIONS.md#oq-010 "Server versus local storage"), [DEBT-718](view_debt.md#debt-718-invisible-error-messages-in-fromserverdialogloadevents "Invisible error messages in FromServerDialog.loadEvents"), [BEH-730](#beh-730-lineage-created_from_id-comes-from-the-last-server-load "Lineage: created_from_id comes from the last server load"), [INV-001](view_invariants.md#inv-001-no-annotation-loss "No annotation loss"), [CAP-100](view_capabilities.md#cap-100-manage-data-and-users "Manage data and users")
 
 ## BEH-728: Loading a tag file from the server
@@ -608,7 +608,7 @@ the obsolete `VideoControl.onVideoLoaded`.
 - **Group:** [CAP-703](view_capabilities.md#cap-703-server-load-and-save "Server load and save")
 - **Origin:** accident
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `tagsFromServer`, `loadEvents`
+  - `AnnotationIO.js`: `tagsFromServer`, `loadEvents`
 - **Links:** [DEBT-719](view_debt.md#debt-719-server-tag-loading-unrouted-url-undefined-return-empties-tags-on-failure "Server tag loading: unrouted URL, undefined return, empties Tags on failure"), [OQ-706](../../QUESTIONS.md#oq-706 "Is server loading of tags supposed to work"), [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection")
 
 ## BEH-729: Save Events to the server (snapshot)
@@ -628,7 +628,7 @@ Tags and `TracksInfo.notes` travel inside the JSON.
 - **Group:** [CAP-703](view_capabilities.md#cap-703-server-load-and-save "Server load and save")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `eventsToServer`, `showAjaxError`, `mainAlert`
+  - `AnnotationIO.js`: `eventsToServer`, `showAjaxError`, `mainAlert`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#eventsToServerV2`
 - **Links:** [DEC-002](view_decisions.md#dec-002-single-writer-snapshot-model-no-concurrent-editing "Single-writer snapshot model, no concurrent editing"), [ENT-004](view_entities.md#ent-004-annotation-file--record "Annotation file / record"), [INV-001](view_invariants.md#inv-001-no-annotation-loss "No annotation loss"), [OQ-010](../../QUESTIONS.md#oq-010 "Server versus local storage"), [DEBT-706](view_debt.md#debt-706-v2-save-mutates-tracksinfo-and-crashes-when-history-is-a-string "v2 save mutates TracksInfo and crashes when history is a string"), [DEBT-720](view_debt.md#debt-720-eventstoserver-ignored-argument-undefined-fields-css-only-gating "eventsToServer: ignored argument, undefined fields, CSS-only gating"), [CAP-100](view_capabilities.md#cap-100-manage-data-and-users "Manage data and users")
 
@@ -643,7 +643,7 @@ commented out.
 - **Group:** [CAP-703](view_capabilities.md#cap-703-server-load-and-save "Server load and save")
 - **Origin:** accident
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `loadEvents`, `eventsToServer`, `setEventsProp`
+  - `AnnotationIO.js`: `loadEvents`, `eventsToServer`, `setEventsProp`
 - **Links:** [DEC-002](view_decisions.md#dec-002-single-writer-snapshot-model-no-concurrent-editing "Single-writer snapshot model, no concurrent editing"), [DEBT-721](view_debt.md#debt-721-stale-lineage-basedon "Stale lineage basedOn"), [OQ-707](../../QUESTIONS.md#oq-707 "Lineage semantics of created_from_id")
 
 ## BEH-731: Loading events from a URL fragment (#video_data=<id>)
@@ -663,7 +663,7 @@ deprecated `tracksListFromServer`.
 - **Group:** [CAP-703](view_capabilities.md#cap-703-server-load-and-save "Server load and save")
 - **Origin:** accident
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `loadEventsFromServerByID`, `ajaxGetJSON`, `showLoadError`, `reportLoadError`
+  - `AnnotationIO.js`: `loadEventsFromServerByID`, `ajaxGetJSON`, `showLoadError`, `reportLoadError`
   - [labelbee/static/labelbee/js/labelBee.js](../../../labelbee/static/labelbee/js/labelBee.js): `onhashchange handler`
 - **Links:** [DEBT-722](view_debt.md#debt-722-loadeventsfromserverbyid-uses-undefined-variables-and-does-not-await "loadEventsFromServerByID uses undefined variables and does not await"), [CAP-202](view_capabilities.md#cap-202-play-and-seek "Play and seek")
 
@@ -678,7 +678,7 @@ formats 12-digit timestamps `YYMMDDhhmmss` as `20YY-MM-DD hh:mm:ss`.
 - **Group:** [CAP-703](view_capabilities.md#cap-703-server-load-and-save "Server load and save")
 - **Origin:** debt
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `tracksListFromServer`, `eventsFromServer`, `formattimestamp`
+  - `AnnotationIO.js`: `tracksListFromServer`, `eventsFromServer`, `formattimestamp`
 - **Links:** [DEBT-723](view_debt.md#debt-723-deprecated-server-list-loaders "Deprecated server list loaders")
 
 ## BEH-733: Login state gates the server buttons
@@ -697,8 +697,8 @@ not logged in"; `user_data` is only assigned by the `whoami` success callback.
 - **Group:** [CAP-703](view_capabilities.md#cap-703-server-load-and-save "Server load and save")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `whoami`, `ajaxlogin`, `ajaxlogout`, `LoginDialog`, `try_login`, `try_logout`
-  - [labelbee/static/labelbee/js/VideoList.js](../../../labelbee/static/labelbee/js/VideoList.js): `user_data.is_authenticated readers in the video list loader`
+  - `AnnotationIO.js`: `whoami`, `ajaxlogin`, `ajaxlogout`, `LoginDialog`, `try_login`, `try_logout`
+  - [labelbee/static/labelbee/js/video/VideoList.js](../../../labelbee/static/labelbee/js/video/VideoList.js): `user_data.is_authenticated readers in the video list loader`
 - **Links:** [CAP-100](view_capabilities.md#cap-100-manage-data-and-users "Manage data and users"), [DEBT-724](view_debt.md#debt-724-auth-code-lives-in-annotationiojs "Auth code lives in AnnotationIO.js")
 
 ## BEH-734: Label list preset loader
@@ -716,7 +716,7 @@ loaded. Closing." and closes the dialog. This is configuration, not annotation d
 - **Group:** [CAP-703](view_capabilities.md#cap-703-server-load-and-save "Server load and save")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `LabelListFromServerDialog`, `labelListFromServer`
+  - `AnnotationIO.js`: `LabelListFromServerDialog`, `labelListFromServer`
 - **Links:** [DEC-003](view_decisions.md#dec-003-labels-are-generic "Labels are generic"), [CAP-601](view_capabilities.md#cap-601-behavior-labels-and-notes "Behavior labels and notes"), [BEH-747](#beh-747-label-preset-request-failure-leaves-the-dialog-on-its-loading-message "Label preset request failure leaves the dialog on its loading message"), [DEBT-735](view_debt.md#debt-735-labellistfromserver-reports-success-when-nothing-was-loaded-no-error-path-in-the-dialog "labelListFromServer reports success when nothing was loaded, no error path in the dialog")
 
 ## BEH-735: Import of a tracks CSV (tracks_csv_to_json)
@@ -737,8 +737,8 @@ since slice 3 step 5; before: silent, only an unhandled rejection) and `tracks_c
 - **Group:** [CAP-704](view_capabilities.md#cap-704-external-tool-import "External-tool import")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `clickLoadTracksCSVFromServer`, `loadTracksCSVFromServer`, `EventsCSVManualFilePicker`
-  - [labelbee/static/labelbee/js/annotation/AnnotationCodec.js](../../../labelbee/static/labelbee/js/annotation/AnnotationCodec.js): `tracks_csv_to_json`
+  - `AnnotationIO.js`: `clickLoadTracksCSVFromServer`, `loadTracksCSVFromServer`, `EventsCSVManualFilePicker`
+  - `annotation/AnnotationCodec.js`: `tracks_csv_to_json`
   - [labelbee/static/labelbee/js/labelBee.js](../../../labelbee/static/labelbee/js/labelBee.js): `FilePickerFromServerDialog`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `Server storage panel (from URI, from /data)`
 - **Links:** [DEC-001](view_decisions.md#dec-001-tag-detection-and-bee-tracking-happen-outside-labelbee "Tag detection and bee tracking happen outside LabelBee"), [OQ-002](../../QUESTIONS.md#oq-002 "Tag pipeline boundary"), [OQ-708](../../QUESTIONS.md#oq-708 "Fixed 300x600 box and +90 angle in CSV imports"), [DEBT-725](view_debt.md#debt-725-csv-loaders-no-error-handling-hard-coded-paths-unsequenced-video-and-csv "CSV loaders: no error handling, hard-coded paths, unsequenced video and CSV"), [DEBT-706](view_debt.md#debt-706-v2-save-mutates-tracksinfo-and-crashes-when-history-is-a-string "v2 save mutates TracksInfo and crashes when history is a string"), [BEH-748](#beh-748-server-file-picker-used-by-the-tracks-csv-import "Server file picker used by the tracks CSV import")
@@ -757,8 +757,8 @@ select with `tagMode == 'Tracks'`). The video load and the CSV load are not sequ
 - **Group:** [CAP-704](view_capabilities.md#cap-704-external-tool-import "External-tool import")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `clickLoadTracksTaggedCSVFromServer`, `loadTrackTaggedCSVFromServer`
-  - [labelbee/static/labelbee/js/annotation/AnnotationCodec.js](../../../labelbee/static/labelbee/js/annotation/AnnotationCodec.js): `tracks_tagged_csv_to_json`
+  - `AnnotationIO.js`: `clickLoadTracksTaggedCSVFromServer`, `loadTrackTaggedCSVFromServer`
+  - `annotation/AnnotationCodec.js`: `tracks_tagged_csv_to_json`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `Server storage panel (gurabo4 link)`
 - **Links:** [DEC-001](view_decisions.md#dec-001-tag-detection-and-bee-tracking-happen-outside-labelbee "Tag detection and bee tracking happen outside LabelBee"), [INV-003](view_invariants.md#inv-003-old-annotation-files-stay-loadable "Old annotation files stay loadable"), [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection"), [OQ-708](../../QUESTIONS.md#oq-708 "Fixed 300x600 box and +90 angle in CSV imports"), [CAP-402](view_capabilities.md#cap-402-tag-display-on-the-frame "Tag display on the frame"), [BEH-708](#beh-708-runtime-only-fields-of-an-observation-and-what-leaks-into-saves "Runtime-only fields of an observation, and what leaks into saves")
 
@@ -773,8 +773,8 @@ hamming:+hamming, goodness:+goodness, dm:+dm, p:[[+p0x,+p0y],...,[+p3x,+p3y]]}`;
 - **Group:** [CAP-704](view_capabilities.md#cap-704-external-tool-import "External-tool import")
 - **Origin:** debt
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `loadTagsCSVFromServer`
-  - [labelbee/static/labelbee/js/annotation/AnnotationCodec.js](../../../labelbee/static/labelbee/js/annotation/AnnotationCodec.js): `tags_csv_to_json`, `tags_csv_to_tagjson`
+  - `AnnotationIO.js`: `loadTagsCSVFromServer`
+  - `annotation/AnnotationCodec.js`: `tags_csv_to_json`, `tags_csv_to_tagjson`
 - **Links:** [DEC-001](view_decisions.md#dec-001-tag-detection-and-bee-tracking-happen-outside-labelbee "Tag detection and bee tracking happen outside LabelBee"), [DEBT-726](view_debt.md#debt-726-near-identical-csv-converters-tags-csv-loader-unreachable "Near-identical CSV converters; tags CSV loader unreachable"), [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection")
 
 ## BEH-738: Export Events (CSV)
@@ -789,8 +789,8 @@ and nothing is downloaded. (`conc` helper inside is dead code.)
 - **Group:** [CAP-705](view_capabilities.md#cap-705-export "Export")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `saveEventsToCSV`, `saveCSVToFile`
-  - [labelbee/static/labelbee/js/annotation/AnnotationCodec.js](../../../labelbee/static/labelbee/js/annotation/AnnotationCodec.js): `tracksToCSV`
+  - `AnnotationIO.js`: `saveEventsToCSV`, `saveCSVToFile`
+  - `annotation/AnnotationCodec.js`: `tracksToCSV`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#saveCSV`
 - **Links:** [DEC-003](view_decisions.md#dec-003-labels-are-generic "Labels are generic"), [DEBT-727](view_debt.md#debt-727-exports-ignore-labels-and-notes-and-crash-on-missing-bool_acts "Exports ignore labels and notes and crash on missing bool_acts"), [OQ-003](../../QUESTIONS.md#oq-003 "What the saved annotations are used for")
 
@@ -807,8 +807,8 @@ Same failure case as [BEH-738](#beh-738-export-events-csv "Export Events (CSV)")
 - **Group:** [CAP-705](view_capabilities.md#cap-705-export "Export")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `saveEventsToBBoxes`
-  - [labelbee/static/labelbee/js/annotation/AnnotationCodec.js](../../../labelbee/static/labelbee/js/annotation/AnnotationCodec.js): `tracksToBBoxes2`, `tracksToBBoxes`
+  - `AnnotationIO.js`: `saveEventsToBBoxes`
+  - `annotation/AnnotationCodec.js`: `tracksToBBoxes2`, `tracksToBBoxes`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#saveBBoxes`
 - **Links:** [DEBT-727](view_debt.md#debt-727-exports-ignore-labels-and-notes-and-crash-on-missing-bool_acts "Exports ignore labels and notes and crash on missing bool_acts"), [DEBT-728](view_debt.md#debt-728-trackstobboxes-unused-and-log-message-stale "tracksToBBoxes unused and log message stale"), [OQ-003](../../QUESTIONS.md#oq-003 "What the saved annotations are used for")
 
@@ -825,8 +825,8 @@ result: no rows), `flatjson_to_json` groups by `frame` into `{frame: {id: item}}
 - **Group:** [CAP-706](view_capabilities.md#cap-706-experimental-db-sources "Experimental DB sources")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `loadTracksCSVFromDB`
-  - [labelbee/static/labelbee/js/annotation/AnnotationCodec.js](../../../labelbee/static/labelbee/js/annotation/AnnotationCodec.js): `db_to_json`, `flatjson_to_json`, `resultToObjects`
+  - `AnnotationIO.js`: `loadTracksCSVFromDB`
+  - `annotation/AnnotationCodec.js`: `db_to_json`, `flatjson_to_json`, `resultToObjects`
 - **Links:** [OQ-004](../../QUESTIONS.md#oq-004 "Which workflows are routine"), [OQ-709](../../QUESTIONS.md#oq-709 "How are the experimental DB sources activated"), [DEBT-729](view_debt.md#debt-729-experimental-db-path-is-unreachable-and-half-built "Experimental DB path is unreachable and half-built")
 
 ## BEH-741: SQLiteDB.js: SQL console and database sources
@@ -873,7 +873,7 @@ fixed names `Tracks.csv`, `BBoxes.csv`. Saving is the only persistence of local 
 - **Group:** [CAP-702](view_capabilities.md#cap-702-local-file-load-and-save "Local file load and save")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `saveBlobToFile`, `saveObjToJsonFile`, `saveCSVToFile`, `getTimestampNow`
+  - `AnnotationIO.js`: `saveBlobToFile`, `saveObjToJsonFile`, `saveCSVToFile`, `getTimestampNow`
 - **Links:** [BEH-713](#beh-713-save-events-to-a-local-file "Save Events to a local file"), [BEH-723](#beh-723-save-tags-to-a-local-file "Save Tags to a local file"), [BEH-738](#beh-738-export-events-csv "Export Events (CSV)"), [BEH-739](#beh-739-export-events-bbox "Export Events (BBox)")
 
 ## BEH-744: Ajax error reporting helpers
@@ -886,7 +886,7 @@ unescaped.
 - **Group:** [CAP-703](view_capabilities.md#cap-703-server-load-and-save "Server load and save")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `typesetAjaxError`, `showAjaxError`, `mainAlert`
+  - `AnnotationIO.js`: `typesetAjaxError`, `showAjaxError`, `mainAlert`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#mainAlertDialog`
 - **Links:** [BEH-729](#beh-729-save-events-to-the-server-snapshot "Save Events to the server (snapshot)")
 
@@ -902,7 +902,7 @@ that are integer-like (`"12"`) iterate in ascending numeric order before non-int
 - **Group:** [CAP-707](view_capabilities.md#cap-707-load-time-sanitising "Load-time sanitising")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/annotation/AnnotationCodec.js](../../../labelbee/static/labelbee/js/annotation/AnnotationCodec.js): `convertTracksToV2`, `sanitizeEvents`
+  - `annotation/AnnotationCodec.js`: `convertTracksToV2`, `sanitizeEvents`
 - **Links:** [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection"), [ENT-004](view_entities.md#ent-004-annotation-file--record "Annotation file / record"), [INV-001](view_invariants.md#inv-001-no-annotation-loss "No annotation loss"), [INV-003](view_invariants.md#inv-003-old-annotation-files-stay-loadable "Old annotation files stay loadable"), [OQ-003](../../QUESTIONS.md#oq-003 "What the saved annotations are used for"), [OQ-703](../../QUESTIONS.md#oq-703 "Are v1 events files and ID-less events still produced anywhere"), [BEH-746](#beh-746-a-v2-file-without-data-loads-as-an-empty-model "A v2 file without `data` loads as an empty model")
 
 ## BEH-746: A v2 file without `data` loads as an empty model
@@ -915,8 +915,8 @@ are silently discarded.
 - **Group:** [CAP-707](view_capabilities.md#cap-707-load-time-sanitising "Load-time sanitising")
 - **Origin:** accident
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `setTracks`
-  - [labelbee/static/labelbee/js/annotation/AnnotationCodec.js](../../../labelbee/static/labelbee/js/annotation/AnnotationCodec.js): `sanitizeEvents`
+  - `AnnotationIO.js`: `setTracks`
+  - `annotation/AnnotationCodec.js`: `sanitizeEvents`
 - **Links:** [BEH-717](#beh-717-events-json-v2-format-load-side-via-sanitizeevents "Events JSON v2 format (load side) via sanitizeEvents"), [BEH-720](#beh-720-settracks-replace-the-model-and-refresh "setTracks: replace the model and refresh"), [INV-001](view_invariants.md#inv-001-no-annotation-loss "No annotation loss"), [DEBT-734](view_debt.md#debt-734-v2-file-without-data-replaces-the-model-with-an-empty-one-silently "v2 file without data replaces the model with an empty one silently"), [OQ-714](../../QUESTIONS.md#oq-714 "Is a v2 file without data an empty model or an invalid file")
 
 ## BEH-747: Label preset request failure leaves the dialog on its loading message
@@ -930,7 +930,7 @@ error HTML in the dialog message instead.
 - **Group:** [CAP-703](view_capabilities.md#cap-703-server-load-and-save "Server load and save")
 - **Origin:** accident
 - **Code:**
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `labelListFromServer`, `LabelListFromServerDialog`, `showAjaxError`, `typesetAjaxError`
+  - `AnnotationIO.js`: `labelListFromServer`, `LabelListFromServerDialog`, `showAjaxError`, `typesetAjaxError`
 - **Links:** [BEH-734](#beh-734-label-list-preset-loader "Label list preset loader"), [BEH-744](#beh-744-ajax-error-reporting-helpers "Ajax error reporting helpers"), [DEBT-735](view_debt.md#debt-735-labellistfromserver-reports-success-when-nothing-was-loaded-no-error-path-in-the-dialog "labelListFromServer reports success when nothing was loaded, no error path in the dialog")
 
 ## BEH-748: Server file picker used by the tracks CSV import
@@ -953,5 +953,5 @@ copies its `data-uri` into `.dir-uri-text` and calls `previewFile(null)` (the di
 - **Origin:** intentional
 - **Code:**
   - [labelbee/static/labelbee/js/labelBee.js](../../../labelbee/static/labelbee/js/labelBee.js): `FilePickerFromServerDialog`
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `EventsCSVManualFilePicker`
+  - `AnnotationIO.js`: `EventsCSVManualFilePicker`
 - **Links:** [BEH-735](#beh-735-import-of-a-tracks-csv-tracks_csv_to_json "Import of a tracks CSV (tracks_csv_to_json)"), [DEBT-732](view_debt.md#debt-732-filepickerfromserverdialog-error-handler-never-reports "FilePickerFromServerDialog error handler never reports"), [CAP-100](view_capabilities.md#cap-100-manage-data-and-users "Manage data and users")

@@ -214,8 +214,11 @@ _Proposed_: The intended behavior is as the code describes it (shift by half spa
 
 **<a id='oq-303'>OQ-303</a>: Tag-interval labels after a redraw**
 `updateChrono` recomputes `tagIntervals` without labels or virtual intervals (BEH-328, DEBT-311), so `UnlabeledTag` mode lists every tag interval and "Hide FA/WrongID" is ignored for tag navigation. Is the intended behavior that the chronogram tag list always carries the labeling from the data pass (so unlabeled-tag navigation works), and is this regression known?
+[ran] Confirmed in the page: after a chronogram refresh no tag interval has labels, after the data pass alone it has ([12](analysis/12-refresh-graph.md) Rfr2). Fixing it is removing one call from `updateChrono`.
 _Significance_: `UnlabeledTag` is a review workflow (finding tags without an event); a test must encode intent, not the current accident.
 _Proposed_: The labeled, hide-invalid-filtered list (as built by the data pass) is the intended one.
+**Closed** (maintainer, 2026-11-27), nothing fixed. Both modes use the tags stored on the events (`chronoState.tagMode` is `'Tracks'`), not the separate Tags. "Tag" is shown; "UnlabeledTag" stays hidden ([DEBT-843](intent/debt.md)).
+[inferred, unranked] A fixed "UnlabeledTag" might find nothing in `'Tracks'` mode, since each tag comes from an event that would mark it labeled.
 
 **<a id='oq-304'>OQ-304</a>: Wheel with or without Shift**
 Quick Help says Shift+Mousewheel zooms; the code defaults to no Shift needed (checkbox `#mousewheelMode` off) and the checkbox label says the opposite of its default (BEH-306). Is "wheel always zooms/pans over the chronogram" the intended default, and should the option remain?
@@ -301,6 +304,7 @@ _Proposed_: Treat as accident: new boxes start with empty notes.
 Pressing Enter in `#I` for a pending box whose typed ID already exists in the frame makes `submit_bee` refuse (red "Conflict of ID"), but the handler then prints the green "ID changed + submitted" and sets `defaultSelectedBee`; the box keeps the attempted ID, unsaved (BEH-434, DEBT-405). What should happen: refuse and keep the red message, revert the ID, or swap like the committed-box case?
 _Significance_: A characterization test must freeze either the current misleading success message or the intended refusal; it also decides the return-value contract of `submit_bee`.
 _Proposed_: Treat as a defect: show the conflict message only and keep the box pending with its previous ID, once the maintainer confirms.
+_Answered_ (maintainer, 2026-11-29): state and display agree after a failed change; the box keeps its previous ID, no success message.
 
 **<a id='oq-409'>OQ-409</a>: What Shift+click prediction should copy**
 When a box is created from a predicted observation (BEH-422, cases a and c) it copies position, size and the flags `bool_acts[0..1]` (fanning, pollen) but not the angle (it defaults to 0), the `labels` string or the notes (DEBT-406). Is the angle meant to be copied, and should labels be copied consistently with the two flags?
@@ -479,6 +483,7 @@ _Proposed_: Treat as broken; tags stay local/CSV until a tag record API is speci
 `created_from_id` is the id of the last event file loaded from the server through the dialog, never reset, and not updated after a save (BEH-730, DEBT-721); loading by URL fragment does not set it (BEH-731). Is it meant to be "the record this work was derived from", reset when work starts from a local file or a CSV import, and should it advance to the saved record after a save?
 _Significance_: Defines the version-lineage tree stored by group 1 (DEC-002) and what a save test asserts.
 _Proposed_: Reset on local/CSV load and erase; set to the new record id after a successful save and after a URL-fragment load.
+_Answer_ (maintainer, 2026-11-24, step 14g): every load replaces the lineage with its own source (`server-db`, `server-file`, `local-file`), the erase and init clear it; `created_from_id` is sent for `server-db` only. Advancing after a save is not decided.
 
 **<a id='oq-708'>OQ-708</a>: Fixed 300x600 box and +90 angle in CSV imports**
 All external-tool imports hard-code a 300x600 px box centered on `(cx,cy)` and `angle + 90` (BEH-735, BEH-736, DEC-001). Are these conventions of the current producer (cyindibee `cb`) valid for all videos, or should size and angle offset come from the file or the video info?
@@ -735,3 +740,147 @@ _Answer_: Ok as proposed (maintainer, 2026-11-16).
 _Significance_: if the model owns it, the selection logic lives in one place; if not, each writer and frame change decides ad hoc, as today.
 _Proposed_: it stays a global in slice 6; it joins the model later.
 _Answer_: No, the opposite (maintainer, 2026-11-18). `SelectionModel` (instance `selection`) owns it: `selection.getId()` replaces `defaultSelectedBee`, `selection.getKey()` replaces `selectedKey()`, and `selection.changeFrame(frame)` decides the new key (same id if the frame has it, else none, id kept). `refresh.selection()` only reads the model. Specified in [ADR 0009 section 0b](design/0009-slice-refresh-logic.md). Steps 6b and 6c merged.
+
+**<a id='q38'>Q38</a>: Inline `onclick=` handlers once the scripts are modules**
+`labelbee/blueprints/labelbee/templates/labelbee_page.html` has ~180 inline handlers calling global functions; a module function is not global.
+_Significance_: it decides whether each conversion keeps a global alias for every handler (many temporary aliases) or changes the template at the same time (bigger step, one more file per commit).
+_Proposed (superseded)_: each step rewrites the handlers of its own functions to `labelbee.<module>.<fn>(...)` in the same commit, so no alias survives the step; `labelbeeBridge.js` is the only place defining the namespace. Where a handler is shared by several files, a temporary alias is allowed and listed. Used only once the maintainer confirms.
+_Answer_: Reduced (maintainer, 2026-11-20). Singleton controllers (`overlay`, `zoomOverlay`, ...) stay global and also `labelbee.X`, so handlers calling their methods are unchanged; modules use the imported binding. Other globals move to the owning module and are exposed as `labelbee.<name>` only while a classic reader or handler needs them; handlers calling such loose functions are rewritten to `labelbee.<name>(...)` in the step that moves the function. [ADR 0015](design/0015-slice-modularization.md) decision 3.
+
+**<a id='q39'>Q39</a>: Where do the tag filters of `OverlayControl.js` go?** _Answer (2026-11-22)_: with the chronogram, `chrono/ChronoData.js`, together with their parameters.
+`tagsSampleFilter`, `tagsIntervalFilter`, `tagsIDFilter`, the Hamming, DM, RGB and custom parts, `refreshTagsParameters`, `onTagsParametersChanged`, `chronoFilter` (`labelbee/static/labelbee/js/OverlayControl.js:2940-3072`). [read] They are called only by `labelbee/static/labelbee/js/chrono/ChronoData.js` (lines 459, 483, 520, 694); the overlay defines them and does not call them, and their inputs are the chronogram's panel of the template.
+_Significance_: the options of the filters travel with the filters, not with the overlay options.
+_Proposed_: move the whole group, as it is, to `ChronoData.js` (783 lines now, ~135 added; a `chrono/ChronoFilters.js` if that is judged too large).
+
+**<a id='q40'>Q40</a>: Order of 10b (`ZoomView.js`) after the overlay** _Answer (2026-11-22)_: after 11c.
+`ZoomView.js` reads the transform, the active rect, the mouse and fabric handlers of the overlay (~20 references, rows 461-551 and 555-838 of the table of step 11a).
+_Significance_: whether `ZoomView.js` is converted after 11c (imports of final modules) or before (it keeps reading the `overlay` global).
+_Proposed_: after 11c.
+
+**<a id='q41'>Q41</a>: Who owns the ROI and the exclude rects, shared by the overlay and the chronogram?** _Answer (2026-11-22)_: `ChronoData.js` owns the ROI, the exclude rects and the filters; the overlay is only the visual interface to see and tune them. `tagMode` follows (proposed).
+[read] `ROI`, `flag_useROI`, `excludeRects` (`labelbee/static/labelbee/js/OverlayControl.js:46-60`, `2692-2937`) are drawn and edited by the overlay (`plotROI`, `plotExcludeRects`, dialogs), but `chrono/ChronoData.js:176,352,770` reads them to compute `inROI` and to filter tags, and `tagsSampleFilterROI` and `tagsSampleFilterExcludeRects` (built by the overlay handlers) are part of `tagsSampleFilter`. `tagMode` (`OverlayControl.js:5`) is read by `ChronoData.js:374,410` and `chrono/ChronoRender.js:158`, and used by the overlay at line 2138.
+_Significance_: they are the one place where the overlay options and the chronogram filters share state: the analysis for Q39 only holds if they are placed on purpose.
+_Proposed_: the region (ROI, exclude rects and their two filter predicates) goes with the filters in `ChronoData.js` (it is data the chronogram uses); the overlay options keep only the dialogs and buttons that edit it, and `plotROI` / `plotExcludeRects` read it. `tagMode` goes to `ChronoData.js` too. Alternative: leave them in `overlay.opts` and let `ChronoData.js` read `overlay.opts.roi` at call time, as it does today with the globals.
+
+**<a id='q42'>Q42</a>: What is the track window, and who owns it?** _Answer (2026-11-22)_: a chronogram thing, in `chrono/`; the overlay only reads it. `tagMode` too ([Q41](#q41)). Scan of the names of `OverlayControl.js` used by `chrono/*.js` found nothing else: `hardRefresh` and `autoCentering` are overlay API that the chronogram calls, and stay.
+[read] `trackWindow` (`labelbee/static/labelbee/js/OverlayControl.js:32-37`, `2586-2686`) is `{range, direction, forward, backward}`: how many frames before and after the current frame the tracks and tag trails are drawn. It is not per-frame state: it changes only when the user edits `#trackWindow` or the direction select, or presses the window buttons (`scaleTrackWindow`, `setTrackWindow`), through `onTrackWindowChanged`, which also triggers `trackWindow:change` on `$(overlay)`. The current frame is added at use: `[f - backward, f + forward]`. Readers: the overlay (4 reads: `OverlayControl.js:3375,3509,3647,3667`) and the chronogram (`chrono/ChronoRender.js:347,358` draws it as a span, `chrono/ChronoControlInteraction.js:56`, `Chrono.js:241,244` triggers the event). The "Follow" button (`focusTrackWindow`, `lockFocusTrackWindow`) moves the chronogram axes, and its own comment says "Actually a Chronogram method".
+_Significance_: it is a user parameter like the ROI, used about as much by the chronogram as by the overlay; it fits `overlay.opts` by nature (static, user defined) but not by ownership.
+_Proposed_: the window, `onTrackWindowChanged`, `setTrackWindow`, `scaleTrackWindow`, `shiftTrackWindow`, and the Follow functions go to `chrono/` (`ChronoControlInteraction.js`); the overlay reads `chrono.trackWindow` at call time (it already reads `chrono`), and the `trackWindow:change` event is triggered and listened on the chronogram instead of `$(overlay)` (3 listeners). Alternative: keep it in `overlay.opts` and leave the event on the overlay.
+
+_Other loose state found in the constructor_ ([read], `OverlayControl.js:5-164`): `transformFactor`, `canvasTransform`, `canvasTransformReference` (read by no other file) are view state of the overlay, not options: they stay with the transform code of 11c, as fields of the overlay. `guiAngle.angleEnabled` and `tagMarker`/`tagMarkerOptions`: used only in `OverlayControl.js`; `guiAngle` follows the angle buttons to `form/`, `tagMarker` becomes an `opts` field. `overlay.interaction`, `lastActiveRect`, `videoSize`: moving state, stay on the overlay.
+
+
+**<a id='q43'>Q43</a>: How is `annotation/` split between the data layer and the GUI layer?**
+[read] [analysis/08](analysis/08-annotation-layers.md): 9 of the 21 files are pure data and need nothing; the mixes are in `Load.js` (Ann1-3), `ServerIO.js` (Ann4-8) and `EditActions.js` (Ann9), where each operation (erase, load, save) ends with a `confirm`, an alert, a dialog message or a view refresh; `EventTree.js` is GUI by nature (Ann12).
+_Significance_: it fixes the shape that the feedback interface (step 15, was 13f) plugs into; moving the files before this is decided would be moved twice.
+_Proposed_: the layering `annotation/` (stable structure) / `codecs/` (formats, sanitize, no alerts) / `io/` (transport) / `commands/` (intent, confirmation, feedback, single mutation bottleneck, future undo), with the file-by-file table of [ADR 0016](design/0016-annotation-layers.md). Order: `EventTree.js` to `form/`, then `codecs/` (pure), `io/`, then `commands/` one family at a time, each its own commit; the survey of the writers of `events` (for undo) is a separate analysis.
+_Answer_ (maintainer, 2026-11-24): the layering, with the revised order of [ADR 0016](design/0016-annotation-layers.md) (dead code first, AJAX error helpers to `core/Alerts.js`, current contracts kept, `{ok, message, issues}` left to step 15), as PLAN step 14.
+
+**<a id='q44'>Q44</a>: Where does the lineage of the next save (`fromServerDialog.basedOn`) live, and does the dead `#loadTracksFromServerDialog` hide go?**
+[read] `labelbee/static/labelbee/js/annotation/ServerIO.js:114` and `:257` store and read the id of the loaded server file as a property of the dialog object (the `created_from_id` of the next save); `:138` hides a modal that is not in the page ([Ann15, Ann16](analysis/08-annotation-layers.md#5-findings)).
+_Significance_: the dialog would be the only owner of a piece of annotation state; a data-layer `ServerIO` cannot depend on it.
+_Proposed_: the lineage becomes a field of `AnnotationStore` (`getBasedOn()`, `setBasedOn(id)`), set by `loadEventsFromServerByID` and the dialog, read by `eventsToServer`; the `modal("hide")` is deleted as dead code in its own commit (it has no effect today), both before the Q43 split.
+_Answer_ (maintainer, 2026-11-24): lineage of the events only, in the store (`getEventsSourceId()`), set by every replace of the events through `loadTracks(..., {sourceId})`; both writers of `basedOn` (the dialog and `loadEventsFromServerByID`) use it; no `SourceRef` module.
+_Answer_ (maintainer, 2026-11-24, revised): the lineage is a record `{source: server-db|server-file|local-file, id (db id, file path or URL, local file name), retrievedOn (timestamp)}` read with `getBasedOn()`, replacing `getEventsSourceId()`; see ADR 0016. Step 14g, after the moves, before the server commands; its reset semantics are [OQ-707](#oq-707), confirmed at 14g. The `modal("hide")` goes with the dead code of 14a.
+
+**<a id='q45'>Q45</a>: How do the tests and the console reach a module function once it is no longer a global?**
+[ran] [analysis/09](analysis/09-globals.md): 33 of the 233 globals are read by no module and no handler, only by the browser tests or the console (12 codec functions, chronogram internals, `loadTags`, `eventsFromServer`, `mainAlert`, `Observation`, `refreshLog`, `undoStack`...). The ADR 0015 rule of 2026-11-23 says console helpers come from an explicit `debug_xxx()`.
+_Significance_: removing the global of a module function breaks the tests that call it through `window`; this decides whether those 33 are reduced or kept, and what the tests change to.
+_Proposed_: one `window.debug_globals()` in `labelbeeBridge.js` installs the 33 names on demand; the browser tests call it in their page setup (golden tests are untouched, they import the modules); nothing else changes for them.
+_Answer_ (maintainer, 2026-11-25): what stays on `window` is singletons, modules and a few necessary debug globals, never an individual module function or internal variable. Codec functions and chronogram internals are not debug helpers: they are reached through their module, as are the other test hooks (`loadTags`, `eventsFromServer`, `mainAlert`, `Observation`, `obsDoesExist`, `undoStack`...); `refreshLog` stays global. Tests use the modules directly where possible (golden: `import`; browser: `import()` of the module URL, which returns the live instance, the page loads modules without query string). For quick console checks, `window.debug_modules()` exposes all the modules, off by default and next to `installDebugGlobals` (`?debug_globals`), so that no test relies on it. Replaces the proposed `debug_globals()` of 33 names.
+
+**<a id='q46'>Q46</a>: Is "refresh is high, calls to it are signals" built as two parts?**
+[ran] [ADR 0018](design/0018-dependency-cleanup.md#simulation): `labelbee/static/labelbee/js/annotation/RefreshBridge.js` holds both what callers import and the steps that call the views. With the instance in `annotation/`, the two video signals still go upwards; in `core/` they do not.
+_Significance_: it decides whether the direction is fixed in the code or only declared as an exception.
+_Proposed_: the `refresh` instance in `core/`, its steps connected by a top-layer wiring file; signals stay synchronous; method names unchanged for now.
+
+**<a id='q47'>Q47</a>: Who decides where a command's messages appear?**
+[read] `labelbee/static/labelbee/js/core/Alerts.js` (`showLoadError`) picks the from-server dialog when it is visible, else the main alert.
+_Significance_: with a notification parameter the caller picks, so the place can differ for a load started elsewhere while the dialog is open. It also fixes the object that step 15 builds on.
+_Proposed_: an optional `report` object per command, default = page reporter; 18d keeps today's places (the default reporter keeps the visibility rule until step 15 changes what the user sees); `confirm` stays until step 15.
+
+**<a id='q48'>Q48</a>: How does video tell the rest of the page what happened?**
+[read] `video:loaded` and `frame:changed` are events that `chrono/` already listens to; drawing goes through direct calls and `refresh`.
+_Significance_: closing a dialog is not a redraw; putting such reactions in `refresh` would turn it into a general hub.
+_Proposed_: redraws through `refresh`; other reactions as video callbacks that the wiring connects, one for a loaded and one for a failed video (events instead, if [Q51](#q51) keeps them).
+
+**<a id='q49'>Q49</a>: Is the name-level dependency data committed?**
+[ran] The scan output (`facts.json`, ~700 KB, with line numbers) is a temporary file. The resolved name-level data exists only inside the committed `refactor/analysis/module-layers/index.html`, and only between folders; `edges.md` lists reverse file edges.
+_Significance_: a committed text file lets each cleanup step show its effect as a diff, and a test can hold the result.
+_Proposed_: do not commit `facts.json` (regenerable, changes with any edit); commit `deps.tsv`, one line per caller, stand-in, definition, kind and count, without line numbers, plus a guard test on reverse dependencies.
+
+**<a id='q50'>Q50</a>: Is the cleanup part of slice 8 or a new slice?**
+[read] [PLAN](PLAN.md): slice 8 has steps 15 and 17 open; its branch is not merged.
+_Significance_: topic C changes refresh paths, a bigger risk than the moves done so far in slice 8.
+_Proposed_: record (17) and merge slice 8 first; the cleanup is a new slice on a new branch, step 15 following its feedback plumbing (18d).
+
+**<a id='q51'>Q51</a>: Are the app events replaced by calls?**
+[ran] [11-events](analysis/11-events.md): 10 live events, 15 live listener sites. `.trigger` is synchronous, so calls can keep the order.
+_Significance_: calls make the order readable in one place. From publisher to listener they would add reverse dependencies (Evt19).
+_Proposed_: yes, as in [ADR 0018](design/0018-dependency-cleanup.md) topic I: across folders through one `refresh` signal with an ordered step, inside `chrono/` as plain calls.
+
+**<a id='q52'>Q52</a>: How does the chronogram axes component reach its owner?**
+[read] `ChronoAxes` and `ChronoDragControl` fire events and import none of their listeners (Evt11).
+_Significance_: importing the handlers would create cycles inside `chrono/`.
+_Proposed_: constructor callbacks, one per signal. Keeping these five as events is the other reasonable choice.
+
+**<a id='q53'>Q53</a>: May the dead event code be removed?**
+[ran] [read] Never fired: `previewframe:changed`, `videosize:changed` listeners (Evt16). Never called: `nextSeekFocusWindow`, `VideoControl.onVideoLoaded`, `VideoCache.onVideoLoaded` (Evt17).
+_Significance_: it shrinks the map before any rewiring. `onVideoLoaded` holds the only video-load call of `tagsFromServer` (Evt18): removing it keeps today's behavior, so if a video load should load tags, that is a separate fix.
+_Proposed_: remove all of it, in one commit of its own.
+
+**<a id='q54'>Q54</a>: Is the double hash router fixed?**
+[ran] After the app first removes `#frame`, the router runs twice per hash change ([DEBT-203](intent/debt.md), Evt20). Whether the second run does harm was not tested.
+_Significance_: the code clearly means one registration, and no router run for its own removal.
+_Proposed_: fix in its own commit with a browser test: drop the early `addEventListener` and the remove/add pair, and remove `#frame` with `history.replaceState`. This also stops the removal from adding a browser history entry, which is a visible change.
+
+**<a id='q55'>Q55</a>: Is the refresh graph the specification of `refresh`?**
+[ran] [12-refresh-graph](analysis/12-refresh-graph.md): a change dirties what the graph reaches from its sources; present code redraws some of it up to four times (Rfr7) and, [read], misses some (Rfr8).
+_Significance_: it decides the shape of ADR 0018 topic A and of the video path (topic C). With one synchronous, ordered list of the 32 derived and sink nodes, filtered by the dirty set of the changed sources, each node runs at most once without flags or deferral; a new widget is one line with its inputs.
+It requires removing the backward writes first (Rfr2, Rfr3) and giving form and zoom the selection value in place of the overlay rectangle (Rfr4).
+_Proposed_: yes as the target, reached in steps: first the repeats that need no new structure (Rfr7), then the list. The present `refresh.*` names stay as named sets of changed sources.
+
+
+**<a id='q56'>Q56</a>: Approve the easy cleanups?**
+[ADR 0019](design/0019-easy-cleanups.md): Ez1-Ez7 keep behavior (differences listed per step); Ez-B1 to Ez-B4 are fixes; three more topics need a choice.
+_Significance_: Ez1-Ez7 do not wait for Q46-Q55.
+_Proposed_: approve Ez1-Ez7 in that order, with Ez1 as a store subscriber; approve Ez-B1 and Ez-B2, reproduce Ez-B3 and Ez-B4 before deciding.
+**Answered** (maintainer, 2026-11-27): approved with changes. Ez1 through the refresh hub; Ez2 with the zoom view; Ez3-Ez7 approved, undo removed entirely; B2 and B4 approved; B1 and B3 buttons hidden instead of fixed (the "Tag" mode button was shown again later, [OQ-303](#oq-303)); missing angle drawn as 0 without writing it, 0 in exports; the two no-op checkboxes hidden; the ID fields table of [ADR 0019](design/0019-easy-cleanups.md).
+
+**<a id='q57'>Q57</a>: Is a plain click on the background a deselect?**
+[ran] In the default click mode, such a click drops the box highlight but keeps the selected ID and box ([DEBT-835](intent/debt.md)). With [Ez2](design/0019-easy-cleanups.md#ez2-state), the form and Delete follow the selection, so they would act on a box that is not highlighted.
+Choices: (a) the click deselects: form and ID fields empty, Delete disabled; (b) the click does nothing: the box stays selected and highlighted; (c) the selection is kept without highlight, and Delete still requires a highlighted box.
+A pan (Alt-drag) drops the highlight in the same way; with (a) or (b) the selected box is highlighted again after the pan.
+_Significance_: Ez2 waits for this answer. With (a), the next frame no longer highlights the same bee after a background click.
+_Proposed_: (a), the behavior of the saved patch.
+**Answered** (maintainer, 2026-11-27): (a). After an Alt-drag pan the selected box is highlighted again. Implemented as Ez2.
+
+**<a id='q58'>Q58</a>: Which notifications open the dialog?**
+[ADR 0021](design/0021-notification-center.md#destinations). The rule asked for is a dialog for each message. Two kinds would then interrupt often: ID change successes, which are never visible today, and frame preload progress, which can follow frame changes.
+_Significance_: it sets how often work is interrupted.
+_Proposed_: errors, warnings and save success open the dialog; other successes go to the history only; progress is dropped.
+**Answered** (maintainer, 2026-11-28): most do not open a dialog. Only loads, for now: red message on failure, green on success.
+
+**<a id='q59'>Q59</a>: What of the dialog messages is recorded?**
+[read] [13-messages](analysis/13-messages.md): dialogs show errors, results and waiting text in their own message area.
+_Significance_: waiting text would bury the useful entries.
+_Proposed_: errors, warnings and results are recorded; "please wait" and loading text are not.
+**Answered** (maintainer, 2026-11-28): waiting text is transient, not a notification.
+
+**<a id='q60'>Q60</a>: Do the browser's own alert boxes move into the center?**
+[read] Save success and the duplicate entries warning use the browser `alert()`. `confirm()` and `prompt()` ask for an answer.
+_Significance_: left alone, those two would be missing from the history.
+_Proposed_: both alerts go through the center and still open a dialog; `confirm()` and `prompt()` are unchanged.
+**Answered** (maintainer, 2026-11-28): yes. A message could have two destinations later; kept simple for now.
+
+**<a id='q61'>Q61</a>: Where do the refresh and notification signals live?** (revises [Q46](#q46))
+The controller that calls the views (and the notification window) goes at the top. But files in low folders must import something to send the signal: [read] 13 files import `refresh`. If that object lives at the top, each of those imports points upwards.
+_Significance_: with one object at the top the cycle stays and has to be declared an exception.
+_Proposed_: two parts: a small signal file that imports no view, in its own folder `signals/` at the bottom (not `core/`, kept for utilities), and the controller at the top, which the page connects to it. Used by `notify` in step 15, and by `refresh` in the later refresh step.
+**Open** (maintainer, 2026-11-28: question not clear). Not needed by step 15 ([ADR 0021](design/0021-notification-center.md#decided)); to take up with the refresh step.
+
+**<a id='q62'>Q62</a>: Approve steps 18a-18d, then step 15?**
+[ADR 0018, revised plan](design/0018-dependency-cleanup.md#revised). 18a answers [Q49](#q49) with yes; 18b is the dead code of [Q53](#q53) and three more items. [Q47](#q47) is settled by ADR 0021 (the caller passes the reporter).
+_Significance_: none of these wait for the refresh step.
+_Proposed_: 18a, 18b, 18c, 18d, then 15a-15f, on a new branch after step 17 and the merge of slice 8 ([Q50](#q50)).
+**Answered** (maintainer, 2026-11-28): only 18c; 18d too vague; no hard rule against new wrong-way dependencies. Step 15 approved, on this branch.

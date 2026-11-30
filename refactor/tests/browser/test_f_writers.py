@@ -50,13 +50,13 @@ def test_f1_extend_the_span_of_the_selected_observation(ui, sample_dir):
     load(ui, sample_dir / "events_v2.json")
     show_tabs(ui, "#showSelected")
     ui.click_box("1")
-    start = ui.js("flatTracksAll.find(t => t.obs.frame === 0 && String(t.obs.ID) === '1').span")
+    start = ui.mod("chrono/ChronoState.js", "M.chronoState.flatTracksAll.find(t => t.obs.frame === 0 && String(t.obs.ID) === '1').span")
     assert "span" not in ui.tracks()["0"]["1"]                       # nothing stored until the first edit
-    ui.page.click("button[onclick=\"modifyCurrentObsSpan('extendright')\"]")
+    ui.page.click("button[onclick=\"editor.modifySpan('extendright')\"]")
     assert ui.tracks()["0"]["1"]["span"] == {"f1": start["f1"], "f2": start["f2"] + 10}
-    ui.page.click("button[onclick=\"modifyCurrentObsSpan('extendleft')\"]")     # clamped at frame 0
+    ui.page.click("button[onclick=\"editor.modifySpan('extendleft')\"]")     # clamped at frame 0
     assert ui.tracks()["0"]["1"]["span"] == {"f1": 0, "f2": start["f2"] + 10}
-    ui.page.click("button[onclick=\"modifyCurrentObsSpan('restrictright')\"]")
+    ui.page.click("button[onclick=\"editor.modifySpan('restrictright')\"]")
     assert ui.tracks()["0"]["1"]["span"]["f2"] == start["f2"]
 
 
@@ -65,7 +65,7 @@ def test_f2_pick_frame_sets_the_span_start_and_end(ui, sample_dir):
     load(ui, sample_dir / "events_v2.json")
     show_tabs(ui, "#showSelected", "#showPickFrame")
     ui.click_box("1")
-    ui.page.click("button[onclick=\"modifyCurrentObsSpan('setspan')\"]")
+    ui.page.click("button[onclick=\"editor.modifySpan('setspan')\"]")
     ui.page.wait_for_selector("#pickframediv button:has-text('Set End')")
     assert ui.js("overlay.interaction.mode") == "pick-frame"
     ui.goto_frame(7)
@@ -78,20 +78,36 @@ def test_f2_pick_frame_sets_the_span_start_and_end(ui, sample_dir):
     assert ui.js("overlay.interaction.mode") == "main"
 
 
+def test_f2a_pick_frame_show_timeline_draws_the_frames_around_the_current_one(ui, sample_dir):
+    """The Show Timeline button of the pick-frame mode (overlay/TimelinePicker.js) lists the frames around the current one,
+    from the video cache; the modes registry gives the overlay the helper of each mode."""
+    load(ui, sample_dir / "events_v2.json")
+    assert ui.js("Object.keys(overlay.modes).sort().join()") == "edit-visit,pick-frame"
+    show_tabs(ui, "#showSelected", "#showPickFrame")
+    ui.click_box("1")
+    ui.page.click("button[onclick=\"editor.modifySpan('setspan')\"]")
+    ui.page.wait_for_selector("#pickframediv button:has-text('Show Timeline')")
+    ui.page.click("#pickframediv button:has-text('Show Timeline')")
+    ui.wait_js("document.querySelectorAll('#pick-frame-timeline div.timeline').length == 7")  # timelineMaxDelta 3
+    assert ui.js("overlay.interaction.opts.showTimeline") is True
+    ui.page.click("#pickframediv button:has-text('Show Timeline')")
+    assert ui.js("document.querySelectorAll('#pick-frame-timeline div.timeline').length") == 0
+
+
 def test_f2b_pick_frame_default_span_is_written_at_entry_not_by_a_refresh(ui, sample_dir):
     """DEBT-825: the default span {f1: f, f2: f} is written when the mode is entered; a later hardRefresh writes nothing."""
     load(ui, sample_dir / "events_v2.json")
     show_tabs(ui, "#showSelected", "#showPickFrame")
     ui.click_box("1")
     assert "span" not in ui.tracks()["0"]["1"]
-    ui.page.click("button[onclick=\"modifyCurrentObsSpan('setspan')\"]")
+    ui.page.click("button[onclick=\"editor.modifySpan('setspan')\"]")
     ui.page.wait_for_selector("#pickframediv button:has-text('Set End')")
     assert ui.tracks()["0"]["1"]["span"] == {"f1": 0, "f2": 0}
     ui.js("(() => { window.__n = 0; events.subscribe(() => { window.__n++ }); overlay.hardRefresh(); return 0 })()")
     assert ui.js("window.__n") == 0
 
 
-# ---- span: getCoveredTags, reached through "Apply All Tag Fixes..." (bakeAllTagFixes -> bakeTagFix)
+# ---- span: getCoveredTags, reached through bakeAllTagFixes -> bakeTagFix (its button is hidden, DEBT-843: called directly)
 def test_f3_apply_all_tag_fixes_stores_a_span_and_a_fix(ui):
     """Id 3 is on the chronogram: its span is copied from the chronogram interval (ZoomView.js:1846). Id 7 is excluded from
     the chronogram (Filter tab, ExcludeID): no interval, so the span falls back to the observation's own frame (:1851)."""
@@ -102,10 +118,8 @@ def test_f3_apply_all_tag_fixes_stores_a_span_and_a_fix(ui):
     ui.page.fill("#excludeID", "7")
     ui.page.press("#excludeID", "Tab")                                 # fires the change event
     ui.page.click("#excludeIDButton")
-    assert ui.js("flag_excludeID") is True
-    ui.open_panel("Zoom")
-    ui.open_subpanel("Alternate Tags")
-    ui.page.click("input[value^='Apply All Tag Fixes']")
+    assert ui.js("chrono.config.filter.flag_excludeID") is True
+    ui.js("() => zoomOverlay.bakeAllTagFixes()")
     tracks = ui.tracks()
     for f, i in (("0", "3"), ("5", "3"), ("10", "7")):                # bakeTagFix gives a falsealarm a fix, getCoveredTags a span
         assert tracks[f][i]["fix"] == {"newid": "falsealarm"}
@@ -123,17 +137,15 @@ def test_f12_apply_tag_fixes_writes_on_the_tag_shared_with_the_observation(ui):
     load(ui, path)
     tag = {"id": 1, "dm": 60, "c": [84, 104], "hamming": 0, "goodness": 45.5, "p": [[70, 90], [98, 90], [98, 118], [70, 118]]}
     ui.load_tags(ui.write("t.json", {"0": {"tags": [tag]}}))
-    ui.page.wait_for_function("Object.keys(AnnotationStore.getTags()).length > 0")
-    ui.js("augmentTrackWithTag()")                                      # the legacy one-shot (no longer part of the refresh, ADR 0009 Q34)
-    ui.page.wait_for_function("!!(events.get(0, 1) || {}).tag")
-    ui.open_panel("Zoom")
-    ui.open_subpanel("Alternate Tags")
-    ui.page.click("input[value^='Apply All Tag Fixes']")
+    ui.wait_js("Object.keys(AnnotationStore.getTags()).length > 0")
+    ui.mod("chrono/ChronoData.js", "M.augmentTrackWithTag()")                                      # the legacy one-shot (no longer part of the refresh, ADR 0009 Q34)
+    ui.wait_js("!!(events.get(0, 1) || {}).tag")
+    ui.js("() => zoomOverlay.bakeAllTagFixes()")
     stored = ui.tracks()["0"]["1"]["tag"]                               # the tag as the observation holds it
     assert stored["id"] == "falsealarm"                                # bakeTagFix changed the shared tag object
     assert stored["fix"]["newid"] == "falsealarm"
     assert ui.tags()["0"]["tags"][0]["id"] == "falsealarm"             # ... which is the same object as in the Tags structure
-    ui.page.click("input[value^='Undo All Tag Fixes']")                # undoTagFix writes on the same shared object
+    ui.js("() => zoomOverlay.undoAllTagFixes()")                      # undoTagFix writes on the same shared object
     assert str(ui.tracks()["0"]["1"]["tag"]["id"]) == "1"
     assert str(ui.tags()["0"]["tags"][0]["id"]) == "1"
 
@@ -173,17 +185,20 @@ def test_f6_clean_obsolete_events_leaves_the_emptied_frame(ui):
     # tag-track overlay throw at every redraw (OverlayControl.js:2972 plotTagsTracks). Declared, not fixed here.
     ui.allow(r"Cannot read properties of undefined \(reading 'c'\)")
     load(ui, path)
+    # the same throw also reaches the loader, which opens the main alert "ERROR loading events ..." over the page: close it
+    ui.wait_main_alert("Cannot read properties of undefined")
+    ui.close_main_alert()
     ui.open_panel("Options")
     ui.open_subpanel("Tag filtering")
-    ui.js("excludeRects.push({cx: 84, cy: 104, w: 100, h: 100})")
-    ui.page.click("#useExcludeRects")                                  # switches tagsSampleFilterExcludeRects to the rect test
-    assert ui.js("flag_useExcludeRects") is True
+    ui.js("chrono.config.region.excludeRects.push({cx: 84, cy: 104, w: 100, h: 100})")
+    ui.page.click("#useExcludeRects")                                  # switches chrono.filters.excludeRects to the rect test
+    assert ui.js("chrono.config.region.useExcludeRects") is True
     ui.page.click("#cleanObsoleteEventsButton")
     assert ui.dialogs[-1][0] == "confirm"                              # the confirmation was asked (and accepted)
     assert frames_of(ui) == {"0": ["1"], "10": ["5"]}                  # emptied frames are pruned (step 3b; they stayed as {} before)
 
 
-# ---- rename: the ID field (labelBee.js onKeyDown_IDEdit -> changeObservationID -> events.rename); not a writer the detector
+# ---- rename: the ID field (labelBee.js onKeyDown_IDEdit -> requestIdChange -> events.rename); not a writer the detector
 # missed (it showed through swapID), but an operation of Events that no other test called from the page (step 2 of the ADR)
 def test_f7_change_the_id_in_the_id_field(ui, sample_dir):
     load(ui, sample_dir / "events_v2.json")
@@ -191,13 +206,15 @@ def test_f7_change_the_id_in_the_id_field(ui, sample_dir):
     ui.open_subpanel("BeeID")
     ui.goto_frame(10)                                                  # ids 1 and 2
     ui.click_box("1")
-    ui.page.fill("#I", "2")                                            # taken: refused, nothing changes
+    ui.page.fill("#I", "2")                                            # taken: the default policy (safe) refuses (ADR 0022)
     ui.page.press("#I", "Enter")
+    ui.page.click(".choice-dialog button[data-choice=ok]")
+    ui.page.wait_for_selector(".choice-dialog", state="detached")
     assert sorted(ui.tracks()["10"]) == ["1", "2"]
     ui.click_box("1")
     ui.page.fill("#I", "9")
     ui.page.press("#I", "Enter")
-    ui.page.wait_for_function("!!events.toObject()[10][9]")
+    ui.wait_js("!!events.toObject()[10][9]")
     assert sorted(ui.tracks()["10"]) == ["2", "9"]
     assert str(ui.tracks()["10"]["9"]["ID"]) == "9"
     assert sorted(ui.tracks()["5"]) == ["1"]                           # only the current frame is renamed
@@ -210,14 +227,14 @@ def test_f8_delete_prunes_the_emptied_frame_and_the_saved_file_has_no_empty_fram
     ui.open_panel("Annotations")
     ui.click_box("1")
     ui.page.click("#deleteButton")                                      # frame 0 holds only id 1
-    ui.page.wait_for_function("!(events.toObject()[0] || {})[1]")
+    ui.wait_js("!(events.toObject()[0] || {})[1]")
     assert frames_of(ui) == {"5": ["1", "2"]}                          # before step 3b: {"0": [], "5": [...]}
     saved = ui.save_events_v2()
     assert sorted(saved["data"]) == ["5"]                              # before step 3b the file carried "0": []
     ui.goto_frame(5)
     ui.click_box("1")
     ui.page.click("#deleteButton")
-    ui.page.wait_for_function("!(events.toObject()[5] || {})[1]")
+    ui.wait_js("!(events.toObject()[5] || {})[1]")
     assert frames_of(ui) == {"5": ["2"]}                               # a frame that still holds an observation stays
 
 
@@ -231,16 +248,16 @@ def test_f9_pick_flower_sets_the_visit_of_the_observation(ui):
     load(ui, path)
     show_tabs(ui, "#showSelected", "#showPickFrame", "#showPickFlower")
     # finding F8 (browser README): the page's VideoCache never answers here, so the frame crop is stubbed with a 1x1 image
-    ui.js("videoCache.getFrameCropDataURL = async () => 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='")
+    ui.js("videoControl.videoCache.getFrameCropDataURL = async () => 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='")
     ui.click_box("1")
-    ui.page.click("button[onclick=\"modifyCurrentObsSpan('setspan')\"]")
+    ui.page.click("button[onclick=\"editor.modifySpan('setspan')\"]")
     ui.page.wait_for_selector("#pickframediv button:has-text('Pick Flower')")
     ui.page.click("#pickframediv button:has-text('Pick Flower')")
     ui.page.wait_for_selector("#pickflowerdiv canvas")
     assert "visit" not in ui.tracks()["0"]["1"]                    # opening the tool writes nothing (it used to store `visit: {}`)
     box = ui.page.locator("#pickflowerdiv canvas").bounding_box()
     ui.page.mouse.click(box["x"] + box["width"] * 0.6, box["y"] + box["height"] * 0.5)     # the nearest flower is picked
-    ui.page.wait_for_function("(events.toObject()[0][1].visit || {}).flowerid !== undefined")
+    ui.wait_js("(events.toObject()[0][1].visit || {}).flowerid !== undefined")
     assert ui.tracks()["0"]["1"]["visit"] == {"flowerid": "F1"}
     ui.page.click("#pickflowerdiv button:has-text('No visit')")                        # removeVisit
     assert "flowerid" not in ui.tracks()["0"]["1"]["visit"]
@@ -259,13 +276,13 @@ def test_f10_visit_widget_creates_a_visit_and_sets_its_span(ui):
     ui.page.click("#visitblockdiv .pick-pollinator")
     p = ui.box_center("P1")
     ui.page.mouse.click(p["x"], p["y"])
-    ui.page.wait_for_function("document.querySelector('#visitblockdiv #pollinator_id').textContent === 'P1'")
+    ui.wait_js("document.querySelector('#visitblockdiv #pollinator_id').textContent === 'P1'")
     ui.page.click("#visitblockdiv .pick-flower")
     p = ui.box_center("F1")
     ui.page.mouse.click(p["x"], p["y"])
-    ui.page.wait_for_function("document.querySelector('#visitblockdiv #flower_id').textContent === 'F1'")
+    ui.wait_js("document.querySelector('#visitblockdiv #flower_id').textContent === 'F1'")
     ui.page.click("#visitblockdiv .new-visit")
-    ui.page.wait_for_function("!!(events.toObject()[0] || {})['V-P1-F1']")
+    ui.wait_js("!!(events.toObject()[0] || {})['V-P1-F1']")
     assert ui.tracks()["0"]["V-P1-F1"]["span"] == {"f1": 0, "f2": 0}   # kept by the commit since step 7a (it used to be dropped)
     assert ui.tracks()["0"]["V-P1-F1"]["visit"] == {"pollinator": "P1", "flower": "F1"}
     ui.goto_frame(3)

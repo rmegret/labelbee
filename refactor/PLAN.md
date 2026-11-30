@@ -27,7 +27,7 @@ Minimal, only what the first slices need.
 - [x] Confirm [ADR 0001](design/0001-strangler-migration.md) (accepted 2026-11-18)
 - [x] [`tests/CHECKLIST.md`](tests/CHECKLIST.md): manual browser checklist (smoke, store, loading, saving), automated by [`tests/browser/`](tests/browser/README.md) (55 tests, `pytest refactor/tests/browser`, [ADR 0006](design/0006-browser-tests.md))
 - [ ] Backend tests: deferred (maintainer 2026-11-13). The old `tests/` stay as they are, broken ([finding F5](tests/browser/README.md)); they will be replaced by tests under `refactor/tests/` when the refactor stabilizes (login, `/api/v1/videos`, annotations round-trip, `/labelbee/gui` renders). Idea for then: a conftest that points `labelbee.settings.local_settings` at SQLite and a temp `LABELBEE_LOGDIR` before `create_app()`, no production change
-- [ ] Frontend runner for pure-logic golden tests (Node, no browser), added with the first slice that needs it
+- [x] Frontend runner for pure-logic golden tests: `node --test refactor/tests/golden/`
 
 ## Phase 3: Slices
 One slice in flight. Each follows the six steps of ADR 0001, ends with the old code deleted,
@@ -98,9 +98,9 @@ and is its own commit series and review. The next slice is chosen after the prev
     - (6h) `getCurrentID` replaced by `selection.getId()` [x] (rename only, baseline unchanged)
     - (6i) `axes.selectId`, `selectedID` become `highlightId`, `highlightedID` [x] (rename only, baseline unchanged)
   - (7) record [x] (diagram redone, DEBT-829 to DEBT-837, SEAM-701, modules, ADR section 8)
-  - (8) follow-ups [ ] (DEBT-830, 832, 836 to 839; run C13 with `RUN_C13=1`, skipped by default; shorten the entries of steps 0 to 3 above)
+  - (8) follow-ups [ ] (DEBT-830, 832, 836, 837, 839; shorten the entries of steps 0 to 3 above)
   
-- [ ] **Slice 7: GUI layout** (maintainer, 2026-11-17: improve the appearance of the page; interactive, no ADR; branch `slice7-gui-layout`, parallel to slice 6; touches the HTML layout, CSS and GUI-only JS, not the core code). GUI-only JS goes under `labelbee/static/labelbee/js/layout/`, apart from the core features.
+- [x] **Slice 7: GUI layout** (maintainer, 2026-11-17: improve the appearance of the page; interactive, no ADR; branch `slice7-gui-layout`, parallel to slice 6; touches the HTML layout, CSS and GUI-only JS, not the core code). GUI-only JS goes under `labelbee/static/labelbee/js/layout/`, apart from the core features.
   - Step 1: splitter between the video+chronogram pane (`#pane-main`) and the sidebar (`#pane-side`), replacing the two-cell `main-table` by a flex `#main-split` (`labelbee_page.html`, `custom.css`; `layout/SplitLayout.js`). Sidebar default 360px, min 220px; the main pane keeps 400px and scrolls beyond (content min-width 400px); drag, double-click for the default, arrow keys on the focused splitter, collapse button; width and collapsed state kept in `localStorage`; fires `resize` so the canvases and chronogram refit. A `<div>` of the left cell that the old `</td>` closed implicitly is now closed explicitly.
   - Step 2: independent scrolling. `.container.main` fills the space below the navbar (`top: 53px`, `bottom: 0`, `overflow: hidden`, `custom.css`), `#main-split` is 100% of it, so the page itself never scrolls and `#pane-main` and `#pane-side` each scroll on their own. The fullscreen rule of `.container.main` loses its `overflow: scroll` (empty scrollbars).
   - Step 3: navbar and phone width. The navbar is a top bar: burger + logo + name (`#menu-trigger`, always shown) open `#main-menu` (user and log in/out, i.e. the existing `#whoami` filled by `whoami()`, and Quit; `layout/NavMenu.js`); at the right, a fullscreen icon and the sidebar show/hide icon (`#sidebar-toggle`, moved off the splitter). Main pane content minimum 400 -> 300px; below ~530px of width the sidebar is an overlay, closed by default, dismissed by a tap on the main pane (`layout/SplitLayout.js`, class `narrow`); at 360px the main pane is 340px wide with no horizontal scroll. The old `navbar-collapse` and the hidden `#fullscreen` input are gone.
@@ -110,6 +110,91 @@ and is its own commit series and review. The next slice is chosen after the prev
   - Step 7: Video panel settings dialog. A gear button after the Video header opens a non-modal dialog (`js/layout/VideoSettings.js`, markup `#dialog-video-settings`) with one section per concern: Cache (Use Cache, cache status, Preload, Cancel, Reset), Video Display (Fixed Aspect), Toolbar (checkboxes to hide the Backward play button and the Speed field; frame steps of the Previous/Next second and minute buttons, default 20 and 200). The moved buttons keep their ids/classes, so the core code is unchanged. The step buttons now call `videoControl.rewind/forward(videoToolbar.stepSecond|stepMinute)` (global `videoToolbar`, defined in `VideoSettings.js`); the toolbar settings are kept in `localStorage`. Also recorded: `#alerttextblock` ("Messages") is written by `printMessage()` (`labelBee.js`) and directly by the swap-ID dialog (`SelectionControl.js`) and the Timeline frame crops (`OverlayControl.js`); `refactor/tests/browser/test_a_smoke.py` clicks the SWAP/CONFIRM buttons inside it.
   - Step 8: the "Features" panel (`#features`, show/hide menu tabs) becomes a subpanel at the top of "Options" (`#parameters`), same ids and handlers; `show_tabs` in `refactor/tests/browser/test_f_writers.py` opens Options first.
   - Step 9: row breaks of the panels as an attribute instead of `<id>BR` divs. The six BR divs of the main `.sortable` (`timelineBR`, `focusIntervalTabBR`, `selectedTabBR`, `eventsTabBR`, `filterTabBR`, `chronoTabBR`) are replaced by `data-newrow="true|false"` on their panel (initial value = old BR visible/hidden). CSS: `.sortable > .block {float:left}`, `[data-newrow="true"] {clear:left}`, so the break travels with the panel and a panel dropped just above the chronogram can no longer push it to the right. New `js/layout/PanelRows.js` sets the flag on the jQuery UI placeholder while dragging (after the hovered panel: lower half = new row, upper half = beside; before it: takes its row start) and the dropped panel keeps it; `forcePlaceholderSize` added to the sortable in `labelBee.js` so the placeholder shows the landing spot. The Features checkboxes only show/hide the panel now; `ChronoLayout.js` no longer groups panels with a BR (comment-node marker instead of `#chronoTabBR`). Not stored (fresh layout on reload). Left as is: `pickframetabBR`, `pickflowertabBR` (outside any `.sortable`). Side effect: a panel shown through Features used to get a line break (its BR was shown too), now it keeps its initial flag.
+
+- [x] **Slice 8: modularization of the remaining classic scripts** (maintainer, 2026-11-20; branch `slice8-modularization`; [ADR 0015](design/0015-slice-modularization.md) accepted, [Q38](QUESTIONS.md#q38) answered 2026-11-20). Native ES modules, `OverlayControl.js` one module over `overlay/*.js`, one `labelbeeBridge.js` (a `window.labelbee` namespace is left to the final globals cleanup).
+  - (0) ADR and question [x] (plan only, no code)
+  - (1) globals inventory generator [x] (438 globals, 335 file-private; 105 implicit globals; 12 cross-file state writes)
+  - (2) `labelbeeBridge.js` skeleton, bridges folded in [x] one module tag; five trivial bridges folded, five wiring bridges imported
+  - (3) pure helpers [x] `Model.js` to `annotation/Model.js`; `url_for`, `htmlCheckmark`, `pathJoin` to `core/Utils.js`
+  - (4) store writes of the selection [x] `deleteEvent`, `storeUnit`, `submitDraft` to `annotation/EditActions.js`; `getIdsInFocus` to `Model.js`
+  - (5) video data [x] `VideoCache`, `HoverControl`, `videoinfo` state to `video/`; the `VideoManager` data half waits for step 9
+  - (5b) `videoinfo` global removed [x] classic scripts call `getVideoInfo()`/`setVideoInfoObject()` through the bridge
+  - (6a) saves and exports [x] `annotation/FileExport.js` over `annotation/Export.js`
+  - (6b) loaders, server IO [x] `annotation/Load.js`, `annotation/ServerIO.js`; goldens extract from them
+  - (6c) loaders split by role [x] Load, FileImport, ServerIO, `core/Alerts.js`
+  - (6d) `loadTags`/`loadTracks` cleanup [x] `decodeTags` rejects malformed, no rollback, `refresh.chrono()` then `refresh.frame()`
+  - (7a) `ChronoAxes` as a module [x] `chrono/ChronoAxes.js`, four implicit globals declared
+  - (7b) legacy activities deleted [x] `ChronoControlActivitiesLegacy.js` and `legacyActivities` toggle gone
+  - (7c) chrono state, options and view handles regrouped [x] `chronoState`, `chrono.config.*`, `chrono.axes`
+  - (7d) `ChronoControlInteraction.js` as a module [x] `chrono/ChronoControlInteraction.js`, 14 names exported
+  - (8a) leaked locals declared [x] five implicit globals of `ChronoControl.js` made local
+  - (8b) ChronoControl.js as a module [x] chrono/ChronoControl.js, 38 names exported, instrumentation inside
+  - (8b2) `installGlobals` helper in the bridge [x] chrono names installed by explicit lists
+  - (8c) static imports [x] three `import()` of the chrono modules replaced
+  - (8d) chrono regrouped in five modules:
+    - (8d1) utils, data, `Chrono.js` [x] two modules cut out, ChronoControl.js renamed
+    - (8d2) render [x] `chrono/ChronoRender.js`, 9 instrumented rebindings moved with it
+    - (8d3) controls [x] `chrono/ChronoControls.js`; `Chrono.js` keeps `Chronogram`, `initChrono`
+  - (9a) `VideoList.js` as module [x] `video/VideoList.js`, five implicit globals declared
+  - (9b) `VisitControl.js` as module [x] now `form/VisitControl.js`, `default_id` declared
+  - (9c) `SelectionControl.js` split [x] `form/Form.js` (GUI) and `SelectionControl.js`; refresh entry points instrumented
+  - (10a) `VideoControl.js` as module [x] `video/VideoControl.js`, imports its video modules, `videoCache` debug-only
+  - (11a) `OverlayControl.js` analysis [x] table in ADR: delegation to registered helpers, `overlay/` folder; Q39-Q42 answered
+  - (11b1) `tagMode` and `getTag` [x] to `ChronoData.js` and `SelectionControl.js`; ID prediction, `newObservation` stay
+  - (11b2) `overlay/TimelinePicker.js` [x] pick-frame mode, Pick Flower and `overlay.modes` registry
+  - (11b3a) angle buttons [x] to `form/Form.js`; "Disable Angle" toggle stays for the options
+  - (11b3b) tag filters [x] to `chrono/ChronoData.js` (`chronoFilter`, `refreshTagsParameters`)
+  - (11b3b2) track window [x] to `ChronoControlInteraction.js`, state `chrono.config.trackWindow`
+  - (11b3c) ROI and exclude rects [x], state in `chrono.config`, filters in `ChronoData.js`, handlers in `ChronoControlInteraction.js`
+  - (11b3d) `overlay/OverlayOptions.js` [x], `overlay.opts` class owns display options, angle switch, show flags, tag marker
+  - (11c1) overlay as a module [x], `overlay/Overlay.js`, 11 functions exported, the rest module-local
+  - (11c2) ID prediction class `IdPredictor` in `Overlay.js` [x], `overlay.idPredictor`, 7 call sites
+  - (11c3) rectangles to `overlay/BeeRect.js` [x], 10 functions, `fabric.BeeRect`
+  - (11c4) drawing to `overlay/Drawing.js` [x], ~865 lines, 7 exports
+  - (11c5) mouse and fabric events to `overlay/Mouse.js` [x], ~720 lines, `overlay.canvasTransform`
+  - (11t) parallel browser tests [x], pytest-xdist `-n 8`, full suite 224 s to 30 s; `test_f6` fixed
+  - (11c6) canvas size and transform to `overlay/Transform.js` [x], `canvasMethods` mixin, state on `overlay`
+  - (10b) `ZoomView.js` as module [x] now `zoom/ZoomView.js`, implicit globals declared, `refreshZoom` instrumented
+  - (12) `labelBee.js` as module [x] entry, `init` and 5 functions installed by the bridge, dead globals cut
+  - (12b) `layout/` scripts as modules [x] seven `initX` called by the bridge, tags leave the page
+  - (12c) `AnnotationIO.js` as module [x] dialogs and login, 9 functions installed by the bridge
+  - (13a) erase, server-load commands, events notes [x] to `Load.js`, `ServerIO.js`, new `form/EventsNotes.js`
+  - (13b) login [x] `session/Login.js` owns user state and buttons; no login global left
+  - (13c) dialogs [x] four dialogs in new `dialogs/`, one file each; `FilePickerFromServerDialog` off `window`
+  - (13d) `initAnnotationIO` removed [x] `AnnotationIO.js` deleted; dead code cut in its own commit
+  - (13e) `annotation/` review [x] analysis/08 and ADR 0016 (layers annotation, codecs, io, commands)
+  - (14) annotation layers reorg per [ADR 0016](design/0016-annotation-layers.md) (revised 2026-11-24), one commit each:
+    - (14a) dead code of `ServerIO.js` cut [x] `loadEventsFromFile0` and two dead blocks gone
+    - (14b) `EventTree.js` to `form/` [x] moved unchanged, one import path fixed
+    - (14c) AJAX error helpers to `core/Alerts.js` [x] `typesetAjaxError`, `showAjaxError` moved unchanged; bridge installs them from `Alerts`
+    - (14d) `io/ServerIO.js` (requests), `io/LocalFile.js` (read, download) [x] `io/LocalFile.js`, `io/ServerIO.js` split off; POST now a Promise
+    - (14e) `codecs/`: `AnnotationCodec`, `Export`, `CsvSchemas` [x] three codec files moved to `codecs/`, importers and harness repointed
+    - (14f) `Load.js` split: `codecs/Decode.js`, `commands/Load.js` [x] `Load.js` split into `codecs/Decode.js` (pure) and `commands/Load.js` (apply)
+    - (14g) events lineage in the store, replaces `basedOn` [x] store keeps `getBasedOn()` `{source, id, retrievedOn}`; non-server loads and erase reset it
+    - (14h) server commands, dialogs import them [x] save, load by id, tags, CSV/URL are commands/; the dialog uses them
+    - (14i) `commands/LoadFromFile.js`, `commands/SaveToFile.js` [x] `FileImport`/`FileExport` renamed to `commands/LoadFromFile.js`, `SaveToFile.js`
+    - (14j) `EditActions.js` to `commands/` [x] `EditActions.js` moved to `commands/`
+  - (15) user feedback interface [x] notification center and history; message box removed ([ADR 0021](design/0021-notification-center.md))
+  - (16a) globals listed and classified [x] 233 names, 127 necessary, 106 spurious (analysis/09)
+  - (16b) no-reader globals not installed [x] 16 names off the bridge, `change_id_force` made local
+  - (16c) readers import instead of reading globals [x] window 233 to 175 names; 9 spurious left, 4 need the Refresh design
+  - (16d) tests by import, `debug_modules()` [x] window 175 to 116 names
+  - (16e) state gets an owner module [x] five names off window ([ADR 0017](design/0017-globals-reduction.md))
+  - (16f) modules own the refresh functions [x] `chrono` methods, `labelForm.update`, `refresh.chronoHeight`
+  - (16g) other non-handler globals off window [x] only debug ones left, 103 globals
+  - (16h) handler functions in short namespaces [x] 42 globals; map in 0017-handler-name-map.md
+  - (16i) page singletons reached by import [x] live bindings from `core/PageObjects.js`
+  - (16j) inline page scripts into modules [x] no inline scripts left; `window` 42 → 34 names
+  - (16k) table, new-global guard test, docs [x] 34 names listed; guard test added
+  - (17) record [x] layer figures, globals table, layer notes and reference docs updated
+  - (18) dependency cleanup [x] 18c only: server video list moved to dialogs/ ([ADR 0018](design/0018-dependency-cleanup.md))
+  - (19) easy cleanups, views follow state [x] ([ADR 0019](design/0019-easy-cleanups.md))
+  - (20) dev webapp data folders [x] links followed only into allowed folders ([ADR 0020](design/0020-dev-webapp-data-roots.md))
+  - (21) tag seek, two-column shortcuts, chronogram Center [x] DEBT-846, DEBT-847, `test_a20`-`a22`
+  - (22) ID editing, requested changes [x] taken-ID policy and wrongID dialog ([ADR 0022](design/0022-id-conflict-policy-wrongid-dialog.md))
+  - (23) phones and narrow layout [x] Done key, long press creates a box, sidebar covers handles
+  - (24) quick fixes [x] blank or taken ID refused (DEBT-844), listing errors shown, C13 runs
+  - (25) review fixes [x] default safe; failed edits stay consistent; tap position; smallest ID
 
 Backlog, unordered, not commitments (module names from `intent/modules.md`):
 
@@ -151,3 +236,11 @@ budget. They can be revisited when a slice needs them.
 - [ADR 0012](design/0012-video-cache-status.md): `VideoCacheStatus`, video cache content shown on the chronogram (proposed)
 - [ADR 0013](design/0013-video-cache-priority-queue.md): `VideoCache` dynamic queue (priority requests), cancel signal, failed decodes (proposed)
 - [ADR 0014](design/0014-video-keyframes-preview.md): `VideoKeyframes` from the packets sidecar, "Preview Keyframes Only", hover performance report (proposed)
+- [ADR 0015](design/0015-slice-modularization.md): slice 8, modularization of the remaining classic scripts, `labelbeeBridge.js` (accepted)
+- [ADR 0016](design/0016-annotation-layers.md): layers of the annotation code, `annotation/`, `codecs/`, `io/`, `commands/` (accepted 2026-11-24, step 14)
+- [ADR 0017](design/0017-globals-reduction.md): fewer `window` names, slice 8 step 16 (done)
+- [ADR 0018](design/0018-dependency-cleanup.md): dependency cleanup by topic (proposed, not approved, [Q46](QUESTIONS.md#q46)-[Q54](QUESTIONS.md#q54))
+- [ADR 0019](design/0019-easy-cleanups.md): easy cleanups, views follow state (accepted 2026-11-27)
+- [ADR 0020](design/0020-dev-webapp-data-roots.md): dev webapp, allowed data folders (accepted 2026-11-27)
+- [ADR 0021](design/0021-notification-center.md): notification center (accepted 2026-11-28)
+- [ADR 0022](design/0022-id-conflict-policy-wrongid-dialog.md): taken-ID policy, wrongID dialog (implemented; some defaults await review)

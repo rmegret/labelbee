@@ -12,23 +12,25 @@ Single home for refactor working assets. Committed unless noted.
 Start at `analysis/README.md` (stages 1-7: architecture -> backend -> frontend
 structure -> data model -> classes/interactions -> smells -> questions & proposals).
 
-## Map of the repo root (to be completed by the analysis)
+## Map of the repo root
 - `labelbee/app.py`, `blueprints/`, `models.py`, `database/`, `settings/`: backend
-- `labelbee/static/labelbee/js/`: frontend modules (`labelBee.js` entry,
-  `AnnotationIO.js`, `Model.js`, `VideoControl.js`, `OverlayControl.js`,
-  `ZoomView.js`, `Chrono*.js`, `SelectionControl.js`, `DuckDB.js`, `SQLiteDB.js`)
-- `tests/`: pytest backend tests
+- `labelbee/static/labelbee/js/`: frontend, native ES modules. Entry `labelbeeBridge.js` (wires the page and installs the
+  `window` names), `labelBee.js`, `SelectionControl.js`; folders `core/`, `io/`, `session/`, `video/`, `annotation/`,
+  `codecs/`, `commands/`, `chrono/`, `overlay/`, `zoom/`, `form/`, `dialogs/`, `layout/`. A new module is also listed in
+  `debugModules.js`. `DuckDB.js`, `SQLiteDB.js` belong to other pages. Layers: [analysis/10](analysis/10-module-layers.md)
+- `tests/`: old pytest backend tests (broken, deferred, see PLAN); `tests/webapp/`: dev webapp without database or login
 - `docs/`: Sphinx docs
 
 ## Commands
 - Run / setup: see `README.md`, `README_deployment.md`, `gunicorn_start.sh`
+- Frontend tests (environment: [tests/devenv](tests/devenv/README.md), details: [tests/README.md](tests/README.md)):
+  `node --test refactor/tests/golden/` and `pytest refactor/tests/browser -n 6`
 - Backend tests: `pytest tests/` (`tox.ini` is stale; do not rely on it)
-- Frontend tests: TBD (see `refactor/tests/`)
-- Debugging in the browser console: the page has no `Tracks`, `TracksInfo`, `Tags`, `TagsInfo` or `tagsHaveDM` global any more (slice 4); `window.events` is the stored
-  events (`events.get(f, id)`, `events.getFrame(f)`, `events.frames()`, `events.forEach(fn)`). For the old habit, open the page with `?debug_globals`
-  (or run `installDebugGlobals()` in the console): the five then exist as read-only views for the console and watch expressions, and
-  throw an error when page code reads them (`labelbee/static/labelbee/js/annotation/DebugGlobals.js`). The page itself uses `events` and
-  `AnnotationStore.getTags()`, `getTagsInfo()`, `getTagsHaveDM()`.
+- Debugging in the browser console: `debug_modules()` returns every module of the page by file name
+  (`debug_modules().AnnotationStore.events`: `get(f, id)`, `getFrame(f)`, `frames()`, `forEach(fn)`). For the old names
+  `Tracks`, `TracksInfo`, `Tags`, `TagsInfo`, `tagsHaveDM`, open the page with `?debug_globals` (or run
+  `installDebugGlobals()`): read-only views (plus `videoCache`) that throw when page code reads them
+  (`labelbee/static/labelbee/js/annotation/DebugGlobals.js`). The `window` names: [analysis/09](analysis/09-globals.md).
 
 ## Conventions
 TBD after analysis.

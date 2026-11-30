@@ -3150,6 +3150,32 @@
     "errors": [],
     "sql": []
   },
+  "bbox a missing angle is exported as 0": {
+    "returned": "#frame,left,top,right,bottom,pollen,arrive,leave,fanning,angleAroundCenter\n0,10.12345,20.6789,40.67895,60.6789,0,0,0,0,0\n",
+    "argsAfter": [
+      {
+        "0": {
+          "1": {
+            "ID": 1,
+            "time": 0,
+            "frame": 0,
+            "x": 10.12345,
+            "y": 20.6789,
+            "cx": 0,
+            "cy": 0,
+            "width": 30.5555,
+            "height": 40,
+            "notes": "",
+            "labels": ""
+          }
+        }
+      }
+    ],
+    "alerts": [],
+    "logs": [],
+    "errors": [],
+    "sql": []
+  },
   "bbox2 basic": {
     "returned": "#frame,id,tagx,tagy,angle,left,top,right,bottom,pollen,arrive,leave,fanning\n0,1,25.4012,40.6789,1.5,10.12345,20.6789,40.67895,60.6789,1,0,0,0\n0,2,25.4012,40.6789,1.5,10.12345,20.6789,40.67895,60.6789,0,0,0,0\n3,1,26.5,41.5,1.5,11,21,42,62,0,0,0,0\n",
     "argsAfter": [
@@ -3446,8 +3472,8 @@
     "errors": [],
     "sql": []
   },
-  "bbox2 missing angle gives NaN": {
-    "returned": "#frame,id,tagx,tagy,angle,left,top,right,bottom,pollen,arrive,leave,fanning\n0,1,25.4012,40.6789,NaN,10.12345,20.6789,40.67895,60.6789,0,0,0,0\n",
+  "bbox2 a missing angle is exported as 0": {
+    "returned": "#frame,id,tagx,tagy,angle,left,top,right,bottom,pollen,arrive,leave,fanning\n0,1,25.4012,40.6789,0,10.12345,20.6789,40.67895,60.6789,0,0,0,0\n",
     "argsAfter": [
       {
         "0": {

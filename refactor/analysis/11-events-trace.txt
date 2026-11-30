@@ -1,0 +1,156 @@
+## Listeners held by jQuery (object | type | run order | handler)
+
+chrono | trackWindow:change | 1 | refreshWrapper: function refreshWrapper(...args) { return timedRefresh(phase, name, () => fn.apply(this, a
+chrono.axes | axes:changed | 1 | onAxesChanged: function onAxesChanged(event) { if (logging.axesEvents) console.log("onAxesChanged: event=
+chrono.axes | axes:changed.cacheStatus | 2 | () => this.refresh()
+chrono.axes | axes:clicked | 1 | onAxesClick: function onAxesClick(event) { var frame = event.frame; var id = event.id; if (logging.axes
+chrono.axes | axes:dblclick | 1 | onAxesDblClick: function onAxesDblClick(event) { var frame = event.frame; var id = event.id; if (logging.a
+chrono.axes | previewframe:trackend | 1 | function () { previewBar.active = previewBar.shown = false; chrono.axes.setTimeMarkState(n
+chrono.axes | previewframe:trackend | 2 | refreshWrapper: function refreshWrapper(...args) { return timedRefresh(phase, name, () => fn.apply(this, a
+chrono.axes | previewframe:trackmove | 1 | function (evt) { previewBar.active = true; if (!previewBar.shown) { chrono.axes.setTimeMar
+overlay | object:modified | 1 | bound : function () { [native code] }
+overlay | object:moving | 1 | bound : function () { [native code] }
+videoControl | frame:changed | 1 | refreshWrapper: function refreshWrapper(...args) { return timedRefresh(phase, name, () => fn.apply(this, a
+videoControl | frame:changed | 2 | function () { $(chrono).trigger("trackWindow:change"); }
+videoControl | frame:changed | 3 | refreshWrapper: function refreshWrapper(...args) { return timedRefresh(phase, name, () => fn.apply(this, a
+videoControl | previewframe:changed | 1 | refreshWrapper: function refreshWrapper(...args) { return timedRefresh(phase, name, () => fn.apply(this, a
+videoControl | previewframe:changed | 2 | function () { $(chrono).trigger("trackWindow:change"); }
+videoControl | previewframe:changed | 3 | refreshWrapper: function refreshWrapper(...args) { return timedRefresh(phase, name, () => fn.apply(this, a
+videoControl | video:loaded.keyframes | 1 | loadKeyframes: function loadKeyframes() { var url = videoControl.video.src; if (!url) return; chrono.keyf
+videoControl | videosize:changed | 1 | (e, w, h) => { overlay.canvasSetVideoSize(w, h); }
+
+## video loaded (the probe calls onVideoLoaded2)
+
+overlay.hardRefresh()
+fire videoControl video:loaded
+  listener 1 of videoControl video:loaded: loadKeyframes: function loadKeyframes() { var url = videoCon
+videoControl.hardRefresh()
+  videoControl.refresh()
+    overlay.hardRefresh()
+
+## seekFrame(3)
+
+videoControl.seekFrame()
+videoControl.onFrameChanged()
+  videoControl.hardRefresh()
+    videoControl.refresh()
+      overlay.hardRefresh()
+  fire videoControl frame:changed
+    listener 1 of videoControl frame:changed: refreshWrapper: function refreshWrapper(...args) { return ti
+    listener 2 of videoControl frame:changed: function () { $(chrono).trigger("trackWindow:change"); }
+      fire chrono trackWindow:change
+        listener 1 of chrono trackWindow:change: refreshWrapper: function refreshWrapper(...args) { return ti
+    listener 3 of videoControl frame:changed: refreshWrapper: function refreshWrapper(...args) { return ti
+
+## preview: pointer on frame 5 of the chronogram
+
+fire chrono.axes previewframe:trackmove
+  listener 1 of chrono.axes previewframe:trackmove: function (evt) { previewBar.active = true; if (!previewBar.s
+    videoControl.seekFrame()
+videoControl.onFrameChanged()
+  videoControl.hardRefresh()
+    videoControl.refresh()
+      overlay.hardRefresh()
+  fire videoControl frame:changed
+    listener 1 of videoControl frame:changed: refreshWrapper: function refreshWrapper(...args) { return ti
+    listener 2 of videoControl frame:changed: function () { $(chrono).trigger("trackWindow:change"); }
+      fire chrono trackWindow:change
+        listener 1 of chrono trackWindow:change: refreshWrapper: function refreshWrapper(...args) { return ti
+    listener 3 of videoControl frame:changed: refreshWrapper: function refreshWrapper(...args) { return ti
+
+## preview: end
+
+fire chrono.axes previewframe:trackend
+  listener 1 of chrono.axes previewframe:trackend: function () { previewBar.active = previewBar.shown = false; 
+    videoControl.seekFrame()
+  listener 2 of chrono.axes previewframe:trackend: refreshWrapper: function refreshWrapper(...args) { return ti
+videoControl.onFrameChanged()
+  videoControl.hardRefresh()
+    videoControl.refresh()
+      overlay.hardRefresh()
+  fire videoControl frame:changed
+    listener 1 of videoControl frame:changed: refreshWrapper: function refreshWrapper(...args) { return ti
+    listener 2 of videoControl frame:changed: function () { $(chrono).trigger("trackWindow:change"); }
+      fire chrono trackWindow:change
+        listener 1 of chrono trackWindow:change: refreshWrapper: function refreshWrapper(...args) { return ti
+    listener 3 of videoControl frame:changed: refreshWrapper: function refreshWrapper(...args) { return ti
+
+## Follow button on
+
+fire chrono.axes axes:changed
+  listener 1 of chrono.axes axes:changed: onAxesChanged: function onAxesChanged(event) { if (logging.a
+  listener 2 of chrono.axes axes:changed: () => this.refresh()
+
+## seekFrame(8) with Follow on
+
+videoControl.seekFrame()
+videoControl.onFrameChanged()
+  videoControl.hardRefresh()
+    videoControl.refresh()
+      overlay.hardRefresh()
+  fire videoControl frame:changed
+    listener 1 of videoControl frame:changed: refreshWrapper: function refreshWrapper(...args) { return ti
+    listener 2 of videoControl frame:changed: function () { $(chrono).trigger("trackWindow:change"); }
+      fire chrono trackWindow:change
+        listener 1 of chrono trackWindow:change: refreshWrapper: function refreshWrapper(...args) { return ti
+        fire chrono.axes axes:changed
+          listener 1 of chrono.axes axes:changed: onAxesChanged: function onAxesChanged(event) { if (logging.a
+          listener 2 of chrono.axes axes:changed: () => this.refresh()
+    listener 3 of videoControl frame:changed: refreshWrapper: function refreshWrapper(...args) { return ti
+
+## Follow button off
+
+
+## chronogram zoom
+
+fire chrono.axes axes:changed
+  listener 1 of chrono.axes axes:changed: onAxesChanged: function onAxesChanged(event) { if (logging.a
+  listener 2 of chrono.axes axes:changed: () => this.refresh()
+
+## click in the chronogram plot
+
+fire chrono.axes axes:clicked
+  listener 1 of chrono.axes axes:clicked: onAxesClick: function onAxesClick(event) { var frame = event
+    videoControl.seekFrame()
+videoControl.onFrameChanged()
+  videoControl.hardRefresh()
+    videoControl.refresh()
+      overlay.hardRefresh()
+  fire videoControl frame:changed
+    listener 1 of videoControl frame:changed: refreshWrapper: function refreshWrapper(...args) { return ti
+    listener 2 of videoControl frame:changed: function () { $(chrono).trigger("trackWindow:change"); }
+      fire chrono trackWindow:change
+        listener 1 of chrono trackWindow:change: refreshWrapper: function refreshWrapper(...args) { return ti
+    listener 3 of videoControl frame:changed: refreshWrapper: function refreshWrapper(...args) { return ti
+
+## events file loaded
+
+refresh.chrono()
+  fire chrono.axes axes:changed
+    listener 1 of chrono.axes axes:changed: onAxesChanged: function onAxesChanged(event) { if (logging.a
+    listener 2 of chrono.axes axes:changed: () => this.refresh()
+refresh.frame()
+  videoControl.onFrameChanged()
+    videoControl.hardRefresh()
+      videoControl.refresh()
+        overlay.hardRefresh()
+    fire videoControl frame:changed
+      listener 1 of videoControl frame:changed: refreshWrapper: function refreshWrapper(...args) { return ti
+      listener 2 of videoControl frame:changed: function () { $(chrono).trigger("trackWindow:change"); }
+        fire chrono trackWindow:change
+          listener 1 of chrono trackWindow:change: refreshWrapper: function refreshWrapper(...args) { return ti
+      listener 3 of videoControl frame:changed: refreshWrapper: function refreshWrapper(...args) { return ti
+fire chrono.axes axes:changed
+  listener 1 of chrono.axes axes:changed: onAxesChanged: function onAxesChanged(event) { if (logging.a
+  listener 2 of chrono.axes axes:changed: () => this.refresh()
+
+## rectangle moving, then modified (the probe fires the fabric events)
+
+-- object:moving
+fire overlay object:moving
+  listener 1 of overlay object:moving: bound : function () { [native code] }
+-- object:modified
+refresh.overlayUpdate()
+refresh.form()
+fire overlay object:modified
+  listener 1 of overlay object:modified: bound : function () { [native code] }

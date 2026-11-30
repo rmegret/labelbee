@@ -154,9 +154,20 @@ canvas {
     bottom: 0;
     width: calc(100% - 40px);
     max-width: 420px;
-    z-index: 20;
+    z-index: 95; /* above the jQuery UI resize handles and #video-fit-button (90) of the main pane */
     background: #fff;
     box-shadow: -3px 0 8px rgba(0, 0, 0, .35);
+}
+
+/* Drop-down showing a setting (js/form/ChoiceMenu.js) */
+.choice-menu {
+    display: inline-block;
+    vertical-align: middle;
+}
+.choice-menu > button {
+    padding: 1px 5px;       /* two lines in the height of a .btn-sm, the button beside it */
+    font-size: 11px;
+    line-height: 1.15;
 }
 
 /* Top bar: [burger logo name] ........ [fullscreen] [sidebar] (js/layout/NavMenu.js) */
@@ -203,6 +214,28 @@ canvas {
     font-size: 17px;
     line-height: 36px;
     cursor: pointer;
+}
+/* Notifications (js/dialogs/NotificationCenter.js). The dialog stays above the other modals of the page */
+#mainAlertDialog {
+    z-index: 1060;
+}
+#mainAlertDialog .modal-body {
+    max-height: 70vh;
+    overflow: auto;
+}
+#mainAlertDialog .notification.plain, #notificationsDialog .notification-text {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+#notificationsDialog .modal-dialog {
+    width: 96vw;
+}
+#notificationsDialog table {
+    width: 100%;
+}
+#notificationsDialog .modal-body {
+    height: calc(100vh - 190px);
+    overflow: auto;
 }
 .topbar-icon:hover, .topbar-icon:focus {
     color: #fff;
@@ -284,9 +317,14 @@ a.main-menu-item:hover, a.main-menu-item:focus {
 #left-side {
     padding: 5px;
 }
-#left-side:focus {
+#left-side:focus, #pane-chrono:focus {
     outline: none;
-    box-shadow: 0 0 2px 1px #ffe070;
+}
+/* Keyboard shortcuts act while the focus is in the video or chronogram pane, outside a text field (labelBee.js onKeyDown):
+   outline the area that holds both */
+#pane-main:has(> #left-side:focus-within, > #pane-chrono:focus-within):not(:has(input[type="text"]:focus, input:not([type]):focus, textarea:focus, select:focus)) {
+    outline: 2px solid #e6a800;
+    outline-offset: -2px;
 }
 #right-side {
     padding: 5px;
@@ -383,6 +421,13 @@ div.float-right {
 /*     border: 1px solid black; */
     border: none;
 }
+/* A long press on the video creates a box (overlay/LongPress.js): no text selection or callout of the browser's own */
+.canvaswrapper > div.canvas-container {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
 /* Expand-to-fit button of the video, top-right (in the 16px right padding of #canvasresize) */
 #canvasresize {
     position: relative;
@@ -1047,11 +1092,6 @@ fieldset[disabled] .btn-window.focus {
 .tick.selectedid text {
   fill: #008000;
   font-weight: bold;
-}
-
-#alerttext {
-  min-width: 200px;
-  display: inline;
 }
 
 #tagImageDiv {

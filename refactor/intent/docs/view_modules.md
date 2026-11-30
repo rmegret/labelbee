@@ -4,6 +4,12 @@
 Conventions: [README.md](../README.md). Per-group raw material: global variables/functions that cross files, and
 the natural modules into which each area groups. Boundary contracts are the `SEAM` items in [seams.md](../seams.md).
 
+**State after slice 8** (2026-11-29): the browser state tables below describe the classic scripts before the
+modularization (file names and globals included), apart from rows that a slice updated. For the present code read
+[analysis/09-globals.md](../../analysis/09-globals.md) (the `window` names; what `labelbeeBridge.js` installs) and
+[analysis/10-module-layers.md](../../analysis/10-module-layers.md) (modules, layers, cycles). The proposed modules remain
+a draft of intent.
+
 ## Group 1: Manage data and users
 
 ### (a) Global state table

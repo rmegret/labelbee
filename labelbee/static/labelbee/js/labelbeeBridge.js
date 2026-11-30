@@ -1,0 +1,119 @@
+/*
+ * The one entry module of the page (refactor slice 8, ADR 0015): the only place that imports the ES modules the classic
+ * scripts need, and the only `<script type="module">` of the page besides the layout scripts. Deferred, so it runs after
+ * the classic scripts and before window.onload (nothing reads these names while the page parses).
+ *
+ * The singletons (`overlay`, `videoControl`, `events`, ...) stay plain globals. Inside a module the name is an import, never
+ * the global, so the globals can be dropped later without touching module code. A `labelbee.X` namespace is not built
+ * during the slice (maintainer, 2026-11-20): it is decided at the final cleanup of the globals (ADR 0015 decision 3).
+ *
+ * Evaluation order = import order below = the order of the ten module tags this file replaced:
+ * Notifier (folded into this file), RefreshInstrumentBridge, AnnotationStoreBridge, RefreshBridge, SelectionModelBridge,
+ * Labels, WrongId (folded), CsvSchemas, EventTree (folded). The four imported bridges hold wiring
+ * logic, are imported by the golden tests (`AnnotationStoreBridge.js`), or are named by the stack filter of
+ * `core/Notifier.js` (`RefreshInstrumentBridge.js`); each is folded here when its last classic reader moves.
+ */
+import { logging, refreshLog } from './core/Notifier.js';
+import './core/RefreshInstrumentBridge.js'; // wraps the classic refresh functions (`refreshInstrumented`, exported)
+import './annotation/AnnotationStoreBridge.js'; // the page's store, window.installDebugGlobals
+import { AnnotationStore } from './annotation/AnnotationStore.js';
+import { registerDebugGlobal } from './annotation/DebugGlobals.js';
+import './annotation/RefreshBridge.js'; // window.refresh (needs the store)
+import './annotation/SelectionModelBridge.js'; // the page's selection (needs the store)
+import './annotation/WrongId.js';
+import './codecs/CsvSchemas.js';
+import './form/EventTree.js';
+import {
+  Observation,
+} from './annotation/Model.js';
+import './core/Utils.js';
+import './commands/EditActions.js';
+import * as SaveToFile from './commands/SaveToFile.js';
+import * as Load from './commands/Load.js';
+import * as LoadFromServer from './commands/LoadFromServer.js';
+import * as SaveToServer from './commands/SaveToServer.js';
+import './video/VideoControl.js';
+import './form/VisitControl.js';
+import './overlay/TimelinePicker.js';
+import './overlay/OverlayOptions.js';
+import './overlay/Overlay.js';
+import { initTouchResize } from './layout/TouchResize.js';
+import { initNavMenu } from './layout/NavMenu.js';
+import { initSplitLayout } from './layout/SplitLayout.js';
+import { initChronoLayout } from './layout/ChronoLayout.js';
+import { initFitControls } from './layout/FitControls.js';
+import { initVideoSettings } from './layout/VideoSettings.js';
+import { toggleHidden } from './layout/ShowHide.js';
+import { initPanelRows } from './layout/PanelRows.js';
+import {
+  initFromUrl, toggleFullScreen, onKeyDown_IDEdit,
+} from './labelBee.js';
+import './overlay/Drawing.js';
+import { labelForm } from './form/Form.js';
+import { observePageObjects, setPageObject, videoControl } from './core/PageObjects.js';
+import { deleteSelected, modifyCurrentObsSpan } from './SelectionControl.js';
+import { openSwapIdDialog } from './dialogs/SwapIdDialog.js';
+import './chrono/ChronoControlInteraction.js';
+import './chrono/Chrono.js';
+import './chrono/ChronoControls.js';
+import './chrono/ChronoData.js';
+import { DEBUG_MODULES } from './debugModules.js'; // last: keeps the evaluation order above
+import { initCsrf } from './io/Csrf.js';
+
+// Before anything of the page can send a request (io/Csrf.js)
+initCsrf();
+
+// ---- legacy globals still read by classic scripts ------------------------------------------------------------------
+window.logging = logging; // debug-level flags (`logging.io = true` from the console), same object the modules use
+window.refreshLog = refreshLog; // read from the console and the tests; filled by core/RefreshInstrumentBridge.js
+
+// New observations of the page's store use the imported class (annotation/Model.js); this replaces the factory of
+// AnnotationStoreBridge.js, which looks `Observation` up on the target the golden tests give it.
+AnnotationStore.events.setObservationFactory((id) => new Observation(id));
+
+// What stays on window (ADR 0017): the singletons and namespaces the inline handlers and scripts of the page name, and a
+// few debug names. Tests import the modules.
+// Inline handlers of labelbee_page.html, the file menus and buttons: save, erase, exchange with the server
+window.fileIO = {
+  saveEventsToFile: SaveToFile.saveEventsToFile, saveEventsToCSV: SaveToFile.saveEventsToCSV,
+  saveEventsToBBoxes: SaveToFile.saveEventsToBBoxes, saveTagsToFile: SaveToFile.saveTagsToFile,
+  eraseEvents: Load.eraseEvents, eraseTags: Load.eraseTags,
+  saveEventsToServer: SaveToServer.eventsToServer,
+  loadTracksFromURI: LoadFromServer.clickLoadTracksCSVFromServer,
+  loadTaggedTracksFromURI: LoadFromServer.clickLoadTracksTaggedCSVFromServer,
+};
+
+// The page layout (layout/): patches and widgets that only touch the DOM, started once (they were classic scripts whose own
+// `$(function)` did the same). `initTouchResize` patches jQuery UI before any `.resizable()` (made by `init()` on window.onload).
+initTouchResize();
+initPanelRows();
+$(function () {
+  initNavMenu();
+  initSplitLayout();
+  initChronoLayout();
+  initFitControls();
+  initVideoSettings();
+});
+
+// The entry (labelBee.js), started when the page is loaded (this module runs before, once the document is parsed)
+window.onload = () => initFromUrl();
+// Inline handlers of the page (`toggleHidden`: layout/ShowHide.js)
+window.page = { toggleFullScreen, toggleHidden };
+
+
+// Inline handlers of labelbee_page.html, the "Selected" tab and the ID fields: what edits the annotations of the current frame
+window.editor = {
+  deleteSelected, swapID: openSwapIdDialog, modifySpan: modifyCurrentObsSpan,
+  onIDKey: onKeyDown_IDEdit,
+};
+
+// The objects built later (core/PageObjects.js): on window for the inline handlers; modules import them
+observePageObjects((name, value) => { window[name] = value; });
+setPageObject('labelForm', labelForm);
+
+// Console only, off until called: `debug_modules()` returns every module of the page, by file name. It installs nothing;
+// page code and tests must not use it (they import the module).
+window.debug_modules = () => DEBUG_MODULES;
+
+// Console only (`installDebugGlobals()` or `?debug_globals`): the cache of the video, `videoControl.videoCache`
+registerDebugGlobal("videoCache", () => videoControl.videoCache, "videoControl.videoCache");

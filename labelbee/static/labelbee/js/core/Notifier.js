@@ -1,7 +1,7 @@
 /*
- * Notifier: where alerts and logs of extracted modules go, and the debug-level flags that
- * switch them (refactor ADR 0003). Modules import the bare functions; the page replaces
- * the handlers once with setNotifier() and reaches `logging` through core/NotifierBridge.js.
+ * Notifier: where notifications, alerts and logs of extracted modules go, and the debug-level flags that
+ * switch them (refactor ADR 0003, 0021). Modules import the bare functions; the page replaces
+ * the handlers with setNotifier() and reaches `logging` through labelbeeBridge.js.
  */
 
 /** Debugging levels (moved from labelBee.js) */
@@ -30,7 +30,11 @@ export const logging = {
   tagMissCenter: true // log a tag without center (partial tag, e.g. loaded from an events CSV) instead of failing
 };
 
+// Notifications sent before the page connects its center (dialogs/NotificationCenter.js)
+const pendingNotifications = [];
+
 const handlers = {
+  notify: (notification) => pendingNotifications.push(notification),
   alert: (msg) => {
     if (typeof globalThis.alert === "function") globalThis.alert(msg);
     else console.warn(msg);
@@ -44,9 +48,17 @@ export const log = (...args) => handlers.log(...args);
 export const logError = (...args) => handlers.logError(...args);
 export const logIO = () => logging.io; // read at call time: the flag can change at runtime
 
-/* Replace any subset of alert, log, logError */
+/* An outcome to tell the user. `level`: "error", "warning", "success" or "info". `text` is plain text, unless `options.html`.
+ * `options.source` says what it comes from: "load" (the result of a load) and "alert" (needs the user's attention) are shown
+ * in a dialog, the others are only kept in the history. `options.shownInline`: the caller already shows it, history only. */
+export function notify(level, text, options = {}) {
+  handlers.notify({ ...options, level, text: String(text), time: new Date() });
+}
+
+/* Replace any subset of notify, alert, log, logError */
 export function setNotifier(newHandlers) {
   Object.assign(handlers, newHandlers);
+  if (newHandlers.notify) pendingNotifications.splice(0).forEach(handlers.notify);
 }
 
 /*

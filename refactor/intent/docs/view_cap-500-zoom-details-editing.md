@@ -62,7 +62,7 @@ All items are `status: draft`, `confidence: inferred` (read from code, nothing r
 - **Group:** [CAP-500](view_capabilities.md#cap-500-zoom-view-and-details-editing "Zoom view and details editing")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `initZoomView`, `ZoomOverlay`, `ZoomOverlay.refreshZoomSize`, `ZoomOverlay.loadTagHammingMatrix`, `ZoomOverlay.loadTagCodesFromServer`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `initZoomView`, `ZoomOverlay`, `ZoomOverlay.refreshZoomSize`, `ZoomOverlay.loadTagHammingMatrix`, `ZoomOverlay.loadTagCodesFromServer`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#videozoom`, `#checkboxShowZoom`, `#checkboxZoomShowOverlay`, `#checkboxZoomShowBB`, `#checkboxZoomShowTagView`, `#checkboxZoomToggleGrid`, `#zoomresize`
 - **Links:** [BEH-502](#beh-502-update-checkbox-gates-all-zoom-refreshes "Update checkbox gates all zoom refreshes"), [BEH-503](#beh-503-zoom-follows-the-selection-and-the-overlay "Zoom follows the selection and the overlay"), [BEH-507](#beh-507-zoom-canvas-resizing "Zoom canvas resizing"), [BEH-534](#beh-534-alternate-tags-panel "Alternate tags panel"), [DEBT-501](view_debt.md#debt-501-tag-view-checkbox-default-contradicts-html-initial-button-states-target-wrong-ids "Tag-view checkbox default contradicts HTML; initial button states target wrong ids"), [SEAM-503](view_seams.md#seam-503-tag-code-tables-and-tag-images-static-data "Tag code tables and tag images (static data)")
 
@@ -73,7 +73,7 @@ The checkbox `#checkboxShowZoom` ("Update") sets `flagShowZoom`. While false, `Z
 - **Group:** [CAP-500](view_capabilities.md#cap-500-zoom-view-and-details-editing "Zoom view and details editing")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.clickShowZoom`, `ZoomOverlay.selectionChanged`, `ZoomOverlay.refreshZoom`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.clickShowZoom`, `ZoomOverlay.selectionChanged`, `ZoomOverlay.refreshZoom`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#checkboxShowZoom`
 - **Links:** [BEH-503](#beh-503-zoom-follows-the-selection-and-the-overlay "Zoom follows the selection and the overlay"), [CAP-200](view_capabilities.md#cap-200-load-and-play-video "Load and play video")
 
@@ -84,7 +84,7 @@ The checkbox `#checkboxShowZoom` ("Update") sets `flagShowZoom`. While false, `Z
 - **Group:** [CAP-500](view_capabilities.md#cap-500-zoom-view-and-details-editing "Zoom view and details editing")
 - **Origin:** accident
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.selectionChanged`, `ZoomOverlay.syncFromTracks`, `ZoomOverlay.loadTagImage`, `ZoomOverlay.refreshInfo`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.selectionChanged`, `ZoomOverlay.syncFromTracks`, `ZoomOverlay.loadTagImage`, `ZoomOverlay.refreshInfo`
   - [labelbee/static/labelbee/js/labelBee.js](../../../labelbee/static/labelbee/js/labelBee.js): `selectionControl / overlay event binding after initZoomView`
 - **Links:** [BEH-502](#beh-502-update-checkbox-gates-all-zoom-refreshes "Update checkbox gates all zoom refreshes"), [BEH-504](#beh-504-zoom-centre-and-orientation "Zoom centre and orientation"), [BEH-521](#beh-521-placing-a-part-by-clicking-on-the-zoom "Placing a part by clicking on the zoom"), [DEBT-502](view_debt.md#debt-502-selection-change-refreshes-the-zoom-twice-and-re-syncs-on-every-drag-event "Selection change refreshes the zoom twice and re-syncs on every drag event"), [SEAM-501](view_seams.md#seam-501-zoom-view-and-selectionoverlaykey-handling "Zoom view and selection/overlay/key handling")
 
@@ -95,9 +95,9 @@ On each `refreshZoom` the zoom window is centred on the canvas centre `(width/2,
 - **Group:** [CAP-500](view_capabilities.md#cap-500-zoom-view-and-details-editing "Zoom view and details editing")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.refreshZoom`, `ZoomOverlay.setFrameGeometry`, `ZoomOverlay.setCanvasGeometry`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.refreshZoom`, `ZoomOverlay.setFrameGeometry`, `ZoomOverlay.setCanvasGeometry`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `getCurrentTag`, `getSelectedRect`
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `tagAngle`, `rotatedRectGeometry`, `getTag`
+  - `OverlayControl.js`: `tagAngle`, `rotatedRectGeometry`, `getTag`
 - **Links:** [CAP-402](view_capabilities.md#cap-402-tag-display-on-the-frame "Tag display on the frame"), [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes"), [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection"), [BEH-505](#beh-505-coordinate-mapping-between-zoom-canvas-and-video-frame "Coordinate mapping between zoom canvas and video frame")
 
 ## BEH-505: Coordinate mapping between zoom canvas and video frame
@@ -107,7 +107,7 @@ On each `refreshZoom` the zoom window is centred on the canvas centre `(width/2,
 - **Group:** [CAP-500](view_capabilities.md#cap-500-zoom-view-and-details-editing "Zoom view and details editing")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.frame2canvas`, `ZoomOverlay.canvas2frame`, `ZoomOverlay.setGeometry`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.frame2canvas`, `ZoomOverlay.canvas2frame`, `ZoomOverlay.setGeometry`
 - **Links:** [BEH-504](#beh-504-zoom-centre-and-orientation "Zoom centre and orientation"), [BEH-522](#beh-522-marker-redraw-follows-geometry "Marker redraw follows geometry"), [INV-001](view_invariants.md#inv-001-no-annotation-loss "No annotation loss")
 
 ## BEH-506: Zoom scale controls
@@ -117,7 +117,7 @@ Buttons "Z+" (`zoomApplyScale(2)`), "Z=" (`zoomSetScale(1)`) and "Z-" (`zoomAppl
 - **Group:** [CAP-500](view_capabilities.md#cap-500-zoom-view-and-details-editing "Zoom view and details editing")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.zoomApplyScale`, `ZoomOverlay.zoomSetScale`, `ZoomOverlay.onKeyDown`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.zoomApplyScale`, `ZoomOverlay.zoomSetScale`, `ZoomOverlay.onKeyDown`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#videozoom`
 - **Links:** [BEH-515](#beh-515-key-bindings-inside-the-zoom-view "Key bindings inside the zoom view"), [DEC-004](view_decisions.md#dec-004-the-code-is-the-reference-for-behavior "The code is the reference for behavior")
 
@@ -128,7 +128,7 @@ The zoom canvas starts at 200 x 200. Dragging the jQuery-UI resize handle of `#z
 - **Group:** [CAP-500](view_capabilities.md#cap-500-zoom-view-and-details-editing "Zoom view and details editing")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.refreshZoomSize`, `ZoomOverlay.setCanvasSize`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.refreshZoomSize`, `ZoomOverlay.setCanvasSize`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#zoomresize`, `#zoomDiv`
 - **Links:** [BEH-501](#beh-501-zoom-view-initialisation-and-defaults "Zoom view initialisation and defaults")
 
@@ -139,7 +139,7 @@ When `#checkboxZoomShowOverlay` ("Overlay") is checked (default), `refreshZoom` 
 - **Group:** [CAP-402](view_capabilities.md#cap-402-tag-display-on-the-frame "Tag display on the frame")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.refreshZoom`, `ZoomOverlay.clickShowOverlay`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.refreshZoom`, `ZoomOverlay.clickShowOverlay`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#checkboxZoomShowOverlay`
 - **Links:** [CAP-402](view_capabilities.md#cap-402-tag-display-on-the-frame "Tag display on the frame"), [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection"), [BEH-545](#beh-545-tag-arrow-and-corner-squares-on-the-zoom "Tag arrow and corner squares on the zoom"), [BEH-544](#beh-544-current-tag-without-corners "Current tag without corners"), [DEBT-503](view_debt.md#debt-503-dead-branch-in-overlay-drawing-and-unbalanced-canvas-state "Dead branch in overlay drawing and unbalanced canvas state")
 
@@ -150,7 +150,7 @@ When `#checkboxZoomShowBB` ("Box") is checked (default) and a rect is selected o
 - **Group:** [CAP-500](view_capabilities.md#cap-500-zoom-view-and-details-editing "Zoom view and details editing")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.refreshZoom`, `ZoomOverlay.clickToggleShowBB`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.refreshZoom`, `ZoomOverlay.clickToggleShowBB`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#checkboxZoomShowBB`
 - **Links:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes"), [BEH-504](#beh-504-zoom-centre-and-orientation "Zoom centre and orientation")
 
@@ -161,7 +161,7 @@ When `#checkboxZoomShowBB` ("Box") is checked (default) and a rect is selected o
 - **Group:** [CAP-402](view_capabilities.md#cap-402-tag-display-on-the-frame "Tag display on the frame")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.refreshInfo`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.refreshInfo`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#zoomInfo`
 - **Links:** [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection"), [BEH-532](#beh-532-tag-fix-data-model "Tag fix data model")
 
@@ -172,7 +172,7 @@ The button "Export Image" (`exportZoomImage`) downloads an HTML file generated i
 - **Group:** [CAP-500](view_capabilities.md#cap-500-zoom-view-and-details-editing "Zoom view and details editing")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.exportZoomImage`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.exportZoomImage`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#videozoom`
 - **Links:** [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [DEBT-504](view_debt.md#debt-504-exportzoomimage-has-no-guard-for-no-selection-and-mixes-responsibilities "exportZoomImage has no guard for no selection and mixes responsibilities")
 
@@ -183,7 +183,7 @@ The checkbox `#checkboxZoomShowTagView` ("Tag") sets `flagShowTagView` and shows
 - **Group:** [CAP-402](view_capabilities.md#cap-402-tag-display-on-the-frame "Tag display on the frame")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.clickToggleShowTagView`, `ZoomOverlay.loadTagImage`, `ZoomOverlay.refreshTagImage`, `ZoomOverlay.updateTagView`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.clickToggleShowTagView`, `ZoomOverlay.loadTagImage`, `ZoomOverlay.refreshTagImage`, `ZoomOverlay.updateTagView`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#zoomTagView`, `#checkboxZoomShowTagView`, `#tagImage`
 - **Links:** [CAP-402](view_capabilities.md#cap-402-tag-display-on-the-frame "Tag display on the frame"), [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection"), [BEH-513](#beh-513-tag-code-re-extraction-from-the-image "Tag code re-extraction from the image"), [BEH-540](#beh-540-tag-view-canvases-reference-warped-and-source-crop "Tag view canvases: reference, warped and source crop"), [BEH-541](#beh-541-tag-view-grid "Tag view grid"), [DEBT-505](view_debt.md#debt-505-pixel-level-tag-processing-in-the-ui-object-with-undeclared-globals "Pixel-level tag processing in the UI object, with undeclared globals")
 
@@ -194,7 +194,7 @@ After warping, `updateTagView` stores in `currentTagBin` the 5 x 5 bit string re
 - **Group:** [CAP-502](view_capabilities.md#cap-502-tag-id-assignment-and-fix "Tag ID assignment and fix")
 - **Origin:** accident
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.updateTagView`, `extractTagBin`, `findAllHamming`, `hamming`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.updateTagView`, `extractTagBin`, `findAllHamming`, `hamming`
 - **Links:** [BEH-534](#beh-534-alternate-tags-panel "Alternate tags panel"), [DEC-001](view_decisions.md#dec-001-tag-detection-and-bee-tracking-happen-outside-labelbee "Tag detection and bee tracking happen outside LabelBee"), [DEBT-506](view_debt.md#debt-506-alternate-list-is-computed-from-the-previous-refreshs-tag-bits "Alternate list is computed from the previous refresh's tag bits")
 
 ## BEH-514: Tag reference image URL
@@ -204,7 +204,7 @@ After warping, `updateTagView` stores in `currentTagBin` the 5 x 5 bit string re
 - **Group:** [CAP-502](view_capabilities.md#cap-502-tag-id-assignment-and-fix "Tag ID assignment and fix")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.tagImgURL`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.tagImgURL`
 - **Links:** [DEC-001](view_decisions.md#dec-001-tag-detection-and-bee-tracking-happen-outside-labelbee "Tag detection and bee tracking happen outside LabelBee"), [BEH-512](#beh-512-tag-view-panel-visibility "Tag view panel visibility")
 
 ## BEH-515: Key bindings inside the zoom view
@@ -214,7 +214,7 @@ After warping, `updateTagView` stores in `currentTagBin` the 5 x 5 bit string re
 - **Group:** [CAP-500](view_capabilities.md#cap-500-zoom-view-and-details-editing "Zoom view and details editing")
 - **Origin:** accident
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.onKeyDown`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.onKeyDown`
   - [labelbee/static/labelbee/js/labelBee.js](../../../labelbee/static/labelbee/js/labelBee.js): `onKeyDown`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#videozoom`
 - **Links:** [DEC-005](view_decisions.md#dec-005-keyboard-shortcuts-belong-in-one-place "Keyboard shortcuts belong in one place"), [DEC-004](view_decisions.md#dec-004-the-code-is-the-reference-for-behavior "The code is the reference for behavior"), [OQ-501](../../QUESTIONS.md#oq-501 "Keys inside the zoom view and the global key map"), [SEAM-501](view_seams.md#seam-501-zoom-view-and-selectionoverlaykey-handling "Zoom view and selection/overlay/key handling")
@@ -226,8 +226,8 @@ The skeleton of a bee is the optional array `obs.parts` of the observation of th
 - **Group:** [CAP-501](view_capabilities.md#cap-501-skeleton-labelling "Skeleton labelling")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.syncToTracks`, `ZoomOverlay.syncFromTracks`
-  - [labelbee/static/labelbee/js/Model.js](../../../labelbee/static/labelbee/js/Model.js): `hasParts`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.syncToTracks`, `ZoomOverlay.syncFromTracks`
+  - [labelbee/static/labelbee/js/annotation/Model.js](../../../labelbee/static/labelbee/js/annotation/Model.js): `hasParts`
 - **Links:** [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [CAP-403](view_capabilities.md#cap-403-skeleton-overlay "Skeleton overlay"), [CAP-704](view_capabilities.md#cap-704-external-tool-import "External-tool import"), [OQ-007](../../QUESTIONS.md#oq-007 "Skeleton labeling"), [OQ-502](../../QUESTIONS.md#oq-502 "Keypoint vocabulary and skeleton shape")
 
 ## BEH-517: Default keypoint vocabulary and colours
@@ -237,8 +237,8 @@ The skeleton of a bee is the optional array `obs.parts` of the observation of th
 - **Group:** [CAP-501](view_capabilities.md#cap-501-skeleton-labelling "Skeleton labelling")
 - **Origin:** debt
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay`
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `fabric.BeeRect._colormapping`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay`
+  - `OverlayControl.js`: `fabric.BeeRect._colormapping`
 - **Links:** [DEC-003](view_decisions.md#dec-003-labels-are-generic "Labels are generic"), [OQ-007](../../QUESTIONS.md#oq-007 "Skeleton labeling"), [OQ-502](../../QUESTIONS.md#oq-502 "Keypoint vocabulary and skeleton shape"), [DEBT-508](view_debt.md#debt-508-keypoint-vocabulary-is-a-hard-coded-global-map "Keypoint vocabulary is a hard-coded global map")
 
 ## BEH-518: Label quick-access buttons
@@ -248,7 +248,7 @@ The skeleton of a bee is the optional array `obs.parts` of the observation of th
 - **Group:** [CAP-501](view_capabilities.md#cap-501-skeleton-labelling "Skeleton labelling")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.refreshButtonListParts`, `ZoomOverlay.onClickButtonPart`, `ZoomOverlay.labelSelected`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.refreshButtonListParts`, `ZoomOverlay.onClickButtonPart`, `ZoomOverlay.labelSelected`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `Parts labeling panel`
 - **Links:** [BEH-517](#beh-517-default-keypoint-vocabulary-and-colours "Default keypoint vocabulary and colours"), [BEH-520](#beh-520-selecting-a-label-arms-insertion-or-selects-the-existing-marker "Selecting a label arms insertion or selects the existing marker"), [BEH-542](#beh-542-clicking-the-colour-dot-of-a-label-button-deselects "Clicking the colour dot of a label button deselects")
 
@@ -259,7 +259,7 @@ The text field `#partLabel` shows the current label (set by `labelSelected`). On
 - **Group:** [CAP-501](view_capabilities.md#cap-501-skeleton-labelling "Skeleton labelling")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.onPartLabelTextChanged`, `ZoomOverlay.selectLabel`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.onPartLabelTextChanged`, `ZoomOverlay.selectLabel`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#partLabel`
 - **Links:** [BEH-520](#beh-520-selecting-a-label-arms-insertion-or-selects-the-existing-marker "Selecting a label arms insertion or selects the existing marker"), [BEH-523](#beh-523-renaming-a-marker-and-duplicate-labels "Renaming a marker and duplicate labels"), [DEBT-509](view_debt.md#debt-509-renaming-a-marker-is-not-synced-to-the-observation "Renaming a marker is not synced to the observation")
 
@@ -270,7 +270,7 @@ The text field `#partLabel` shows the current label (set by `labelSelected`). On
 - **Group:** [CAP-501](view_capabilities.md#cap-501-skeleton-labelling "Skeleton labelling")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.selectLabel`, `ZoomOverlay.onObjectSelected`, `ZoomOverlay.onObjectDeselected`, `ZoomOverlay.findRectByLabel`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.selectLabel`, `ZoomOverlay.onObjectSelected`, `ZoomOverlay.onObjectDeselected`, `ZoomOverlay.findRectByLabel`
 - **Links:** [BEH-521](#beh-521-placing-a-part-by-clicking-on-the-zoom "Placing a part by clicking on the zoom"), [BEH-518](#beh-518-label-quick-access-buttons "Label quick-access buttons")
 
 ## BEH-521: Placing a part by clicking on the zoom
@@ -280,7 +280,7 @@ In insert mode, a click on the empty zoom canvas (fabric `mouse:down` without ta
 - **Group:** [CAP-501](view_capabilities.md#cap-501-skeleton-labelling "Skeleton labelling")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.onMouseDown`, `ZoomOverlay.newPoint`, `ZoomOverlay.newPointInFrame`, `ZoomOverlay.onObjectModified`, `ZoomOverlay.updatePointFromFabric`, `ZoomOverlay.updatePointToFabric`, `ZoomOverlay.FabricPartRect`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.onMouseDown`, `ZoomOverlay.newPoint`, `ZoomOverlay.newPointInFrame`, `ZoomOverlay.onObjectModified`, `ZoomOverlay.updatePointFromFabric`, `ZoomOverlay.updatePointToFabric`, `ZoomOverlay.FabricPartRect`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#zoomOverlay`
 - **Links:** [BEH-520](#beh-520-selecting-a-label-arms-insertion-or-selects-the-existing-marker "Selecting a label arms insertion or selects the existing marker"), [BEH-522](#beh-522-marker-redraw-follows-geometry "Marker redraw follows geometry"), [BEH-524](#beh-524-syncing-markers-to-the-observation "Syncing markers to the observation"), [DEBT-510](view_debt.md#debt-510-marker-offset-of-3-px-and-mixed-origin-conventions "Marker offset of 3 px and mixed origin conventions")
 
@@ -291,7 +291,7 @@ In insert mode, a click on the empty zoom canvas (fabric `mouse:down` without ta
 - **Group:** [CAP-501](view_capabilities.md#cap-501-skeleton-labelling "Skeleton labelling")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.redraw`, `ZoomOverlay.updatePointToFabric`, `ZoomOverlay.FabricPartRect`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.redraw`, `ZoomOverlay.updatePointToFabric`, `ZoomOverlay.FabricPartRect`
 - **Links:** [BEH-505](#beh-505-coordinate-mapping-between-zoom-canvas-and-video-frame "Coordinate mapping between zoom canvas and video frame"), [BEH-517](#beh-517-default-keypoint-vocabulary-and-colours "Default keypoint vocabulary and colours")
 
 ## BEH-523: Renaming a marker and duplicate labels
@@ -301,7 +301,7 @@ Renaming through `#partLabel` ([BEH-519](#beh-519-part-label-textbox "Part label
 - **Group:** [CAP-501](view_capabilities.md#cap-501-skeleton-labelling "Skeleton labelling")
 - **Origin:** accident
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.findRectByLabel`, `ZoomOverlay.onPartLabelTextChanged`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.findRectByLabel`, `ZoomOverlay.onPartLabelTextChanged`
 - **Links:** [BEH-519](#beh-519-part-label-textbox "Part label textbox"), [BEH-520](#beh-520-selecting-a-label-arms-insertion-or-selects-the-existing-marker "Selecting a label arms insertion or selects the existing marker")
 
 ## BEH-524: Syncing markers to the observation
@@ -311,7 +311,7 @@ Renaming through `#partLabel` ([BEH-519](#beh-519-part-label-textbox "Part label
 - **Group:** [CAP-501](view_capabilities.md#cap-501-skeleton-labelling "Skeleton labelling")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.syncToTracks`, `ZoomOverlay.syncFromTracks`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.syncToTracks`, `ZoomOverlay.syncFromTracks`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `automatic_sub`
 - **Links:** [BEH-516](#beh-516-parts-data-format-on-the-observation "Parts data format on the observation"), [INV-001](view_invariants.md#inv-001-no-annotation-loss "No annotation loss"), [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes"), [SEAM-501](view_seams.md#seam-501-zoom-view-and-selectionoverlaykey-handling "Zoom view and selection/overlay/key handling")
 
@@ -322,7 +322,7 @@ The button "Delete" (`onClickButtonDeletePart`) and the keys `Delete`, `Backspac
 - **Group:** [CAP-501](view_capabilities.md#cap-501-skeleton-labelling "Skeleton labelling")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.deleteCurrentPoint`, `ZoomOverlay.deletePoint`, `ZoomOverlay.onClickButtonDeletePart`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.deleteCurrentPoint`, `ZoomOverlay.deletePoint`, `ZoomOverlay.onClickButtonDeletePart`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `Parts labeling panel`
 - **Links:** [BEH-515](#beh-515-key-bindings-inside-the-zoom-view "Key bindings inside the zoom view"), [BEH-524](#beh-524-syncing-markers-to-the-observation "Syncing markers to the observation")
 
@@ -333,7 +333,7 @@ The toggle button "Auto" (`onToggleButtonAutoLabel`) flips `autoLabel`. When tur
 - **Group:** [CAP-501](view_capabilities.md#cap-501-skeleton-labelling "Skeleton labelling")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.onToggleButtonAutoLabel`, `ZoomOverlay.startAutoLabel`, `ZoomOverlay.selectNextLabel`, `ZoomOverlay.updatePoint`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.onToggleButtonAutoLabel`, `ZoomOverlay.startAutoLabel`, `ZoomOverlay.selectNextLabel`, `ZoomOverlay.updatePoint`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `Parts labeling panel`
 - **Links:** [BEH-520](#beh-520-selecting-a-label-arms-insertion-or-selects-the-existing-marker "Selecting a label arms insertion or selects the existing marker"), [BEH-521](#beh-521-placing-a-part-by-clicking-on-the-zoom "Placing a part by clicking on the zoom"), [BEH-517](#beh-517-default-keypoint-vocabulary-and-colours "Default keypoint vocabulary and colours"), [BEH-503](#beh-503-zoom-follows-the-selection-and-the-overlay "Zoom follows the selection and the overlay"), [DEBT-502](view_debt.md#debt-502-selection-change-refreshes-the-zoom-twice-and-re-syncs-on-every-drag-event "Selection change refreshes the zoom twice and re-syncs on every drag event"), [OQ-510](../../QUESTIONS.md#oq-510 "Dragging a bee box while Auto-label is on")
 
@@ -344,8 +344,8 @@ The toggle "Show on Video" (`#buttonShowParts`, `onToggleButtonShowOnVideo`) fli
 - **Group:** [CAP-501](view_capabilities.md#cap-501-skeleton-labelling "Skeleton labelling")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.onToggleButtonShowOnVideo`
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `fabric.BeeRect._drawParts`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.onToggleButtonShowOnVideo`
+  - `OverlayControl.js`: `fabric.BeeRect._drawParts`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#buttonShowParts`
 - **Links:** [CAP-403](view_capabilities.md#cap-403-skeleton-overlay "Skeleton overlay"), [CAP-303](view_capabilities.md#cap-303-event-display "Event display"), [DEBT-511](view_debt.md#debt-511-parts-display-toggle-spread-over-three-modules "Parts display toggle spread over three modules"), [SEAM-501](view_seams.md#seam-501-zoom-view-and-selectionoverlaykey-handling "Zoom view and selection/overlay/key handling")
 
@@ -356,7 +356,7 @@ In the Parts labeling panel, `+` (`onButtonClickAddRemovePartLabel(evt,'+')`) se
 - **Group:** [CAP-501](view_capabilities.md#cap-501-skeleton-labelling "Skeleton labelling")
 - **Origin:** debt
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.onButtonClickAddRemovePartLabel`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.onButtonClickAddRemovePartLabel`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `Parts labeling panel`
 - **Links:** [BEH-517](#beh-517-default-keypoint-vocabulary-and-colours "Default keypoint vocabulary and colours"), [DEBT-512](view_debt.md#debt-512-label-list-editing-leftovers "Label list editing leftovers"), [OQ-502](../../QUESTIONS.md#oq-502 "Keypoint vocabulary and skeleton shape")
 
@@ -367,7 +367,7 @@ The "Edit..." button (action `'C'`) writes the label list into `#labellist-json`
 - **Group:** [CAP-501](view_capabilities.md#cap-501-skeleton-labelling "Skeleton labelling")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.initLabelListDialog`, `ZoomOverlay.onButtonClickAddRemovePartLabel`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.initLabelListDialog`, `ZoomOverlay.onButtonClickAddRemovePartLabel`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#dialog-form-labelList`, `#labellist-json`
 - **Links:** [BEH-517](#beh-517-default-keypoint-vocabulary-and-colours "Default keypoint vocabulary and colours"), [OQ-502](../../QUESTIONS.md#oq-502 "Keypoint vocabulary and skeleton shape")
 
@@ -378,8 +378,8 @@ The "Preset..." button (`'LoadPreset'`) opens the Bootstrap modal `#dialog-keypo
 - **Group:** [CAP-501](view_capabilities.md#cap-501-skeleton-labelling "Skeleton labelling")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `KeypointLabelsFromServerDialog`, `ZoomOverlay.keypointLabelsFromServer`
-  - [labelbee/static/labelbee/js/AnnotationIO.js](../../../labelbee/static/labelbee/js/AnnotationIO.js): `showAjaxError`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `KeypointLabelsFromServerDialog`, `ZoomOverlay.keypointLabelsFromServer`
+  - `AnnotationIO.js`: `showAjaxError`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#dialog-keypointLabelsFromServer`
 - **Links:** [OQ-007](../../QUESTIONS.md#oq-007 "Skeleton labeling"), [OQ-503](../../QUESTIONS.md#oq-503 "Keypoint preset files on the server"), [DEBT-513](view_debt.md#debt-513-preset-dialog-reports-success-on-a-malformed-file-route-only-in-legacy "Preset dialog reports success on a malformed file; route only in legacy")
 
@@ -390,7 +390,7 @@ The buttons `⤿` (title "Rotate CCW", `rotateTag(-90)`) and `⤾` ("Rotate CW",
 - **Group:** [CAP-502](view_capabilities.md#cap-502-tag-id-assignment-and-fix "Tag ID assignment and fix")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.rotateTag`, `rotatep`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.rotateTag`, `rotatep`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#zoomTagView`
 - **Links:** [BEH-533](#beh-533-spreading-a-tag-fix-over-the-track "Spreading a tag fix over the track"), [BEH-536](#beh-536-choosing-an-alternate-tag-assign-tag-id "Choosing an alternate tag (assign tag ID)"), [BEH-537](#beh-537-tag-actions-auto-create-the-bee-box "Tag actions auto-create the bee box"), [CAP-601](view_capabilities.md#cap-601-behavior-labels-and-notes "Behavior labels and notes"), [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [DEBT-514](view_debt.md#debt-514-rotatetag-marks-the-bee-as-wrongid-even-for-a-pure-rotation-and-clears-obsnewid "rotateTag marks the bee as wrongid even for a pure rotation and clears obs.newid")
 
@@ -401,8 +401,8 @@ A tag correction lives in two places. On the observation (`obs`, the track box):
 - **Group:** [CAP-502](view_capabilities.md#cap-502-tag-id-assignment-and-fix "Tag ID assignment and fix")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.spreadTagFix`, `ZoomOverlay.bakeTagFix`
-  - [labelbee/static/labelbee/js/Model.js](../../../labelbee/static/labelbee/js/Model.js): `copyObs`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.spreadTagFix`, `ZoomOverlay.bakeTagFix`
+  - [labelbee/static/labelbee/js/annotation/Model.js](../../../labelbee/static/labelbee/js/annotation/Model.js): `copyObs`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `onLabelToggled`
 - **Links:** [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection"), [DEC-003](view_decisions.md#dec-003-labels-are-generic "Labels are generic"), [DEC-001](view_decisions.md#dec-001-tag-detection-and-bee-tracking-happen-outside-labelbee "Tag detection and bee tracking happen outside LabelBee"), [BEH-535](#beh-535-apply-all-tag-fixes-bake "Apply all tag fixes (bake)"), [OQ-504](../../QUESTIONS.md#oq-504 "Meaning and lifecycle of tag fixes")
 
@@ -413,9 +413,9 @@ A tag correction lives in two places. On the observation (`obs`, the track box):
 - **Group:** [CAP-502](view_capabilities.md#cap-502-tag-id-assignment-and-fix "Tag ID assignment and fix")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `getCoveredTags`, `ZoomOverlay.spreadTagFix`
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `augmentTrackWithTag`
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `getTag`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `getCoveredTags`, `ZoomOverlay.spreadTagFix`
+  - `ChronoControl.js`: `augmentTrackWithTag`
+  - `OverlayControl.js`: `getTag`
 - **Links:** [BEH-531](#beh-531-rotate-tag-buttons "Rotate tag buttons"), [BEH-536](#beh-536-choosing-an-alternate-tag-assign-tag-id "Choosing an alternate tag (assign tag ID)"), [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection"), [DEBT-515](view_debt.md#debt-515-tag-fix-helpers-have-undeclared-globals-and-heavy-side-effects "Tag fix helpers have undeclared globals and heavy side effects"), [OQ-505](../../QUESTIONS.md#oq-505 "Tags-only tag mode"), [SEAM-502](view_seams.md#seam-502-tag-fix-pipeline-and-annotation-data "Tag fix pipeline and annotation data")
 
 ## BEH-534: Alternate tags panel
@@ -425,9 +425,9 @@ The sub-panel `#videozoom_distractors` ("Alternate Tags") fills `#zoomDistractor
 - **Group:** [CAP-502](view_capabilities.md#cap-502-tag-id-assignment-and-fix "Tag ID assignment and fix")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.updateDistractors`, `ZoomOverlay.onToggleButtonShowAlternate`, `ZoomOverlay.loadTagCodesFromServer`, `findAllHamming`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.updateDistractors`, `ZoomOverlay.onToggleButtonShowAlternate`, `ZoomOverlay.loadTagCodesFromServer`, `findAllHamming`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `getIdsInFocus`
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `getWindow`
+  - `ChronoControl.js`: `getWindow`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#videozoom_distractors`, `#zoomDistractors`
 - **Links:** [DEC-001](view_decisions.md#dec-001-tag-detection-and-bee-tracking-happen-outside-labelbee "Tag detection and bee tracking happen outside LabelBee"), [CAP-402](view_capabilities.md#cap-402-tag-display-on-the-frame "Tag display on the frame"), [BEH-513](#beh-513-tag-code-re-extraction-from-the-image "Tag code re-extraction from the image"), [BEH-535](#beh-535-apply-all-tag-fixes-bake "Apply all tag fixes (bake)"), [DEBT-516](view_debt.md#debt-516-hamming-matrix-alternate-source-is-dead-code-inline-onclick-ids "Hamming-matrix alternate source is dead code; inline onclick ids")
 
@@ -438,7 +438,7 @@ The button "Apply All Tag Fixes..." (`bakeAllTagFixes`) runs `bakeTagFix(obs)` o
 - **Group:** [CAP-502](view_capabilities.md#cap-502-tag-id-assignment-and-fix "Tag ID assignment and fix")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.bakeAllTagFixes`, `ZoomOverlay.bakeTagFix`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.bakeAllTagFixes`, `ZoomOverlay.bakeTagFix`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#videozoom_distractors`
 - **Links:** [BEH-532](#beh-532-tag-fix-data-model "Tag fix data model"), [BEH-533](#beh-533-spreading-a-tag-fix-over-the-track "Spreading a tag fix over the track"), [BEH-538](#beh-538-undo-all-tag-fixes "Undo all tag fixes"), [CAP-704](view_capabilities.md#cap-704-external-tool-import "External-tool import"), [INV-001](view_invariants.md#inv-001-no-annotation-loss "No annotation loss"), [DEBT-517](view_debt.md#debt-517-baketagfix-defects "bakeTagFix defects"), [OQ-504](../../QUESTIONS.md#oq-504 "Meaning and lifecycle of tag fixes")
 
@@ -449,7 +449,7 @@ Clicking an alternate tag thumbnail calls `onClickAlternateTag(id)`. If no overl
 - **Group:** [CAP-502](view_capabilities.md#cap-502-tag-id-assignment-and-fix "Tag ID assignment and fix")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.onClickAlternateTag`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.onClickAlternateTag`
 - **Links:** [BEH-532](#beh-532-tag-fix-data-model "Tag fix data model"), [BEH-533](#beh-533-spreading-a-tag-fix-over-the-track "Spreading a tag fix over the track"), [BEH-534](#beh-534-alternate-tags-panel "Alternate tags panel"), [BEH-537](#beh-537-tag-actions-auto-create-the-bee-box "Tag actions auto-create the bee box"), [CAP-601](view_capabilities.md#cap-601-behavior-labels-and-notes "Behavior labels and notes"), [DEBT-518](view_debt.md#debt-518-onclickalternatetag-leftovers "onClickAlternateTag leftovers")
 
 ## BEH-537: Tag actions auto-create the bee box
@@ -459,9 +459,9 @@ When the user acts on a tag in the zoom (alternate click, rotate) or toggles a l
 - **Group:** [CAP-502](view_capabilities.md#cap-502-tag-id-assignment-and-fix "Tag ID assignment and fix")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `newRectForCurrentTag`, `newRectForTag`
+  - `OverlayControl.js`: `newRectForCurrentTag`, `newRectForTag`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `labelToggle`
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.onClickAlternateTag`, `ZoomOverlay.rotateTag`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.onClickAlternateTag`, `ZoomOverlay.rotateTag`
 - **Links:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes"), [BEH-531](#beh-531-rotate-tag-buttons "Rotate tag buttons"), [BEH-536](#beh-536-choosing-an-alternate-tag-assign-tag-id "Choosing an alternate tag (assign tag ID)")
 
 ## BEH-538: Undo all tag fixes
@@ -471,7 +471,7 @@ The button "Undo All Tag Fixes..." (`undoAllTagFixes`) walks all tags of `Tags` 
 - **Group:** [CAP-502](view_capabilities.md#cap-502-tag-id-assignment-and-fix "Tag ID assignment and fix")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.undoAllTagFixes`, `ZoomOverlay.undoTagFix`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.undoAllTagFixes`, `ZoomOverlay.undoTagFix`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#videozoom_distractors`
 - **Links:** [BEH-535](#beh-535-apply-all-tag-fixes-bake "Apply all tag fixes (bake)"), [DEBT-519](view_debt.md#debt-519-undo-of-tag-fixes-is-partial "Undo of tag fixes is partial")
 
@@ -482,7 +482,7 @@ Three methods of `ZoomOverlay` are bound to the "Clean up features" panel of the
 - **Group:** [CAP-502](view_capabilities.md#cap-502-tag-id-assignment-and-fix "Tag ID assignment and fix")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.deleteFalsealarmTags`, `ZoomOverlay.deleteFalsealarmEvents`, `ZoomOverlay.deleteWrongIdEvents`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.deleteFalsealarmTags`, `ZoomOverlay.deleteFalsealarmEvents`, `ZoomOverlay.deleteWrongIdEvents`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#labeling-delete`
 - **Links:** [CAP-803](view_capabilities.md#cap-803-annotation-clean-up "Annotation clean-up"), [OQ-009](../../QUESTIONS.md#oq-009 "Clean-up semantics"), [BEH-535](#beh-535-apply-all-tag-fixes-bake "Apply all tag fixes (bake)"), [SEAM-502](view_seams.md#seam-502-tag-fix-pipeline-and-annotation-data "Tag fix pipeline and annotation data"), [DEBT-520](view_debt.md#debt-520-deletefalsealarmtags-changes-the-container-type-of-tagsftags "deleteFalsealarmTags changes the container type of Tags[F].tags")
 ## BEH-540: Tag view canvases: reference, warped and source crop
@@ -492,7 +492,7 @@ Three methods of `ZoomOverlay` are bound to the "Clean up features" panel of the
 - **Group:** [CAP-402](view_capabilities.md#cap-402-tag-display-on-the-frame "Tag display on the frame")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.updateTagView`, `ZoomOverlay.refreshTagImage`, `drawPixelated`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.updateTagView`, `ZoomOverlay.refreshTagImage`, `drawPixelated`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#zoomTagCanvas`, `#zoomExtractedTagCanvas`, `#zoomExtractedTagCanvas2`
 - **Links:** [CAP-402](view_capabilities.md#cap-402-tag-display-on-the-frame "Tag display on the frame"), [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection"), [BEH-512](#beh-512-tag-view-panel-visibility "Tag view panel visibility"), [BEH-513](#beh-513-tag-code-re-extraction-from-the-image "Tag code re-extraction from the image"), [BEH-514](#beh-514-tag-reference-image-url "Tag reference image URL"), [DEBT-505](view_debt.md#debt-505-pixel-level-tag-processing-in-the-ui-object-with-undeclared-globals "Pixel-level tag processing in the UI object, with undeclared globals")
 
@@ -503,7 +503,7 @@ The checkbox `#checkboxZoomToggleGrid` ("Grid", default checked) sets `flagShowG
 - **Group:** [CAP-402](view_capabilities.md#cap-402-tag-display-on-the-frame "Tag display on the frame")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.clickToggleGrid`, `ZoomOverlay.updateTagView`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.clickToggleGrid`, `ZoomOverlay.updateTagView`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#checkboxZoomToggleGrid`
 - **Links:** [CAP-402](view_capabilities.md#cap-402-tag-display-on-the-frame "Tag display on the frame"), [BEH-540](#beh-540-tag-view-canvases-reference-warped-and-source-crop "Tag view canvases: reference, warped and source crop")
 
@@ -514,7 +514,7 @@ Each label button contains `<span style='color:..'>&#9673;</span> <label>`. `onC
 - **Group:** [CAP-501](view_capabilities.md#cap-501-skeleton-labelling "Skeleton labelling")
 - **Origin:** accident
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.refreshButtonListParts`, `ZoomOverlay.onClickButtonPart`, `ZoomOverlay.selectLabel`, `ZoomOverlay.labelSelected`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.refreshButtonListParts`, `ZoomOverlay.onClickButtonPart`, `ZoomOverlay.selectLabel`, `ZoomOverlay.labelSelected`
 - **Links:** [BEH-518](#beh-518-label-quick-access-buttons "Label quick-access buttons"), [BEH-520](#beh-520-selecting-a-label-arms-insertion-or-selects-the-existing-marker "Selecting a label arms insertion or selects the existing marker"), [DEBT-512](view_debt.md#debt-512-label-list-editing-leftovers "Label list editing leftovers"), [OQ-511](../../QUESTIONS.md#oq-511 "Clicking the colour dot of a label button")
 
 ## BEH-543: Removing the wrongid label keeps the tag fix
@@ -525,7 +525,7 @@ Switching the `wrongid` label off through the label toggle (`labelToggle`) runs 
 - **Origin:** intentional
 - **Code:**
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `labelToggle`, `onLabelToggled`
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.spreadTagFix`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.spreadTagFix`
 - **Links:** [BEH-532](#beh-532-tag-fix-data-model "Tag fix data model"), [BEH-533](#beh-533-spreading-a-tag-fix-over-the-track "Spreading a tag fix over the track"), [CAP-601](view_capabilities.md#cap-601-behavior-labels-and-notes "Behavior labels and notes"), [OQ-509](../../QUESTIONS.md#oq-509 "State after removing the wrongid label")
 
 ## BEH-544: Current tag without corners
@@ -535,8 +535,8 @@ If the current tag has no corners `p`: `tagAngle` returns `undefined`, so `refre
 - **Group:** [CAP-402](view_capabilities.md#cap-402-tag-display-on-the-frame "Tag display on the frame")
 - **Origin:** accident
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.refreshZoom`, `ZoomOverlay.updateTagView`
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `tagAngle`, `tagUp`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.refreshZoom`, `ZoomOverlay.updateTagView`
+  - `OverlayControl.js`: `tagAngle`, `tagUp`
 - **Links:** [BEH-504](#beh-504-zoom-centre-and-orientation "Zoom centre and orientation"), [BEH-508](#beh-508-overlay-checkbox-tag-outline-or-cross-hair-on-the-zoom "Overlay checkbox: tag outline or cross-hair on the zoom"), [BEH-540](#beh-540-tag-view-canvases-reference-warped-and-source-crop "Tag view canvases: reference, warped and source crop"), [DEBT-503](view_debt.md#debt-503-dead-branch-in-overlay-drawing-and-unbalanced-canvas-state "Dead branch in overlay drawing and unbalanced canvas state")
 
 ## BEH-545: Tag arrow and corner squares on the zoom
@@ -546,5 +546,5 @@ With "Overlay" checked and a current tag ([BEH-508](#beh-508-overlay-checkbox-ta
 - **Group:** [CAP-402](view_capabilities.md#cap-402-tag-display-on-the-frame "Tag display on the frame")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `ZoomOverlay.refreshZoom`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `ZoomOverlay.refreshZoom`
 - **Links:** [CAP-402](view_capabilities.md#cap-402-tag-display-on-the-frame "Tag display on the frame"), [BEH-508](#beh-508-overlay-checkbox-tag-outline-or-cross-hair-on-the-zoom "Overlay checkbox: tag outline or cross-hair on the zoom"), [BEH-531](#beh-531-rotate-tag-buttons "Rotate tag buttons")

@@ -5,7 +5,7 @@
  * derived data, overlay, form, zoom.
  *   update()   soft: a field of an observation changed           = chrono, overlayUpdate, form, zoom
  *   rebuild()  hard: an observation appeared, went or changed id = chrono, overlayRebuild (includes the form), zoom
- * and the primitives chrono, overlayRebuild, overlayUpdate, form, zoom, frame, selection (the panels and the zoom that show
+ * and the primitives notes (the notes of the events file, after a load), timeBase, regionControls, chrono, chronoHeight, overlayRebuild, overlayUpdate, form, zoom, frame, selection (the panels and the zoom that show
  * `selection`, ADR 0009 section 0b: it reads the model, it never writes it).
  * A call made while a refresh runs is an error and is dropped (no loop). `audit(events)` is a development check: it records
  * the store writes that no refresh call followed (`unrefreshed`), it never refreshes.
@@ -19,7 +19,7 @@ export class Refresh {
   #detach = null;
   unrefreshed = []; // the events heard by the audit with no refresh call before the end of the task
 
-  /** @param {{chrono, overlayRebuild, overlayUpdate, form, zoom, frame, selection}} steps functions of the page */
+  /** @param {{notes, chrono, chronoHeight, overlayRebuild, overlayUpdate, form, zoom, frame, selection}} steps functions of the page */
   constructor(steps) {
     this.#steps = steps;
   }
@@ -38,7 +38,11 @@ export class Refresh {
     }
   }
 
+  notes() { this.#run('notes', () => this.#steps.notes()); }
+  timeBase() { this.#run('timeBase', () => this.#steps.timeBase()); } // the start time or the real FPS changed
+  regionControls() { this.#run('regionControls', () => this.#steps.regionControls()); } // ROI and exclude rects buttons
   chrono() { this.#run('chrono', () => this.#steps.chrono()); }
+  chronoHeight() { this.#run('chronoHeight', () => this.#steps.chronoHeight()); } // the row height, after new tags
   overlayRebuild() { this.#run('overlayRebuild', () => this.#steps.overlayRebuild()); }
   overlayUpdate() { this.#run('overlayUpdate', () => this.#steps.overlayUpdate()); }
   form() { this.#run('form', () => this.#steps.form()); }

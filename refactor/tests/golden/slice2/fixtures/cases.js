@@ -105,6 +105,8 @@ const cases = [
   BB('bbox undefined Tracks', () => undefined),
   BB('bbox an observation without bool_acts exports (DEBT-727 gone)', noBoolActs),
 
+  BB('bbox a missing angle is exported as 0', () => { const o = obs(1); delete o.angle; return { 0: { 1: o } }; }),
+
   // ---- tracksToBBoxes2 ----
   BB2('bbox2 basic', tracks2),
   BB2('bbox2 every flag combination', flagTracks),
@@ -113,7 +115,7 @@ const cases = [
   BB2('bbox2 null frame skipped', () => ({ 0: null, 1: { 1: obs(1) } })),
   BB2('bbox2 Tracks as array with holes', sparseArray),
   BB2('bbox2 floating-point noise is not rounded', () => ({ 0: { 1: obs(1, { x: 0.1, y: 0.2, width: 0.2, height: 0.1 }) } })),
-  BB2('bbox2 missing angle gives NaN', () => { const o = obs(1); delete o.angle; return { 0: { 1: o } }; }),
+  BB2('bbox2 a missing angle is exported as 0', () => { const o = obs(1); delete o.angle; return { 0: { 1: o } }; }),
   BB2('bbox2 an observation without bool_acts exports (DEBT-727 gone)', noBoolActs),
   BB2('bbox2 null event throws', () => ({ 0: { 1: null } })),
 ];

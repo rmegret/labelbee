@@ -4,6 +4,7 @@
 // Writes (default) refactor/scratch/modularity-facts.json. Parsing only, no code of the page is run.
 // A "unit" is a top-level function, a variable, a class, or a method (prototype or class syntax). Every reference made
 // anywhere inside a unit (nested functions and callbacks included) is attributed to that unit.
+// Each reference also keeps its sites: [line, mode, member chain, path of nested functions inside the unit, unpacked keys].
 const fs = require("fs");
 const path = require("path");
 const acorn = require(path.join(process.argv[2], "node_modules", "acorn"));
@@ -73,6 +74,13 @@ function scanFile(file, isModule) {
     }
   }
 
+  // `const { a, b } = name`: the site of `name` keeps the unpacked keys
+  function unpacked(u, id, init) {
+    if (!u || !init || id.type !== "ObjectPattern" || init.type !== "Identifier" || !Object.hasOwn(u.refs, init.name)) return;
+    const sites = u.refs[init.name].sites, last = sites[sites.length - 1];
+    if (last && last[0] === init.loc.start.line) last[4] = id.properties.map((p) => (p.type === "RestElement" ? "..." + src.slice(p.argument.start, p.argument.end) : src.slice(p.key.start, p.key.end)));
+  }
+
   // ---- units -----------------------------------------------------------------------------------------------------
   const globalScope = new Scope(null, true);
   hoistVars(ast, globalScope, true);
@@ -82,11 +90,16 @@ function scanFile(file, isModule) {
   const units = [];
   function newUnit(u) { u.file = file; u.refs = {}; u.thisWrites = {}; u.thisReads = {}; u.writesState = false; u.returnsValue = false; u.news = []; u.signals = []; units.push(u); return u; }
 
-  // reference recording: ref(unit, name, mode, chain)
-  function ref(u, name, mode, chain) {
+  // name a nested function after what holds it or receives it
+  const label = (fn, text) => { if (fn && FN.has(fn.type) && !fn.label) fn.label = text; };
+  const calleeText = (c) => (c.type === "Identifier" ? c.name : c.type === "MemberExpression" && !c.computed ? "." + c.property.name : "a call");
+
+  // reference recording: ref(unit, name, mode, line, ctx, chain)
+  function ref(u, name, mode, line, ctx, chain) {
     if (!u) return;
-    const r = u.refs[name] || (u.refs[name] = { read: 0, write: 0, call: 0, mutate: 0, members: {} });
+    const r = u.refs[name] || (u.refs[name] = { read: 0, write: 0, call: 0, mutate: 0, members: {}, sites: [] });
     r[mode]++;
+    r.sites.push([line, mode === "mutate" ? "write" : mode, chain ? chain.join(".") : "", (ctx && ctx.inner) || []]);
     if (chain && chain.length) { const key = chain.join("."); const m = r.members[key] || (r.members[key] = { read: 0, write: 0, call: 0 }); m[mode === "mutate" ? "write" : mode]++; }
   }
   const chainOf = (n) => { // a.b.c -> {root: Identifier|This|null, names: ['b','c'] (computed steps stop the chain)}
@@ -111,7 +124,7 @@ function scanFile(file, isModule) {
         n.params.forEach((p) => patNames(p, []).forEach((x) => s.names.add(x)));
         if (n.body.type === "BlockStatement") { hoistVars(n.body, s, true); blockDecls(n.body.body, s); }
         n.params.forEach((p) => visitPattern(p, s, u, ctx));
-        const c2 = { ...ctx, fnDepth: ctx.fnDepth + 1 };
+        const c2 = { ...ctx, fnDepth: ctx.fnDepth + 1, inner: ctx.fnDepth >= 1 ? [...(ctx.inner || []), (n.id && n.id.name) || n.label || "anonymous function"] : ctx.inner };
         if (n.body.type === "BlockStatement") n.body.body.forEach((x) => visit(x, s, u, c2)); else visit(n.body, s, u, c2);
         return;
       }
@@ -131,8 +144,10 @@ function scanFile(file, isModule) {
       case "CatchClause": { const s = new Scope(scope, false); patNames(n.param, []).forEach((x) => s.names.add(x)); visit(n.body, s, u, ctx); return; }
       case "VariableDeclaration": n.declarations.forEach((d) => {
         if (u && d.init && d.init.type === "ThisExpression" && d.id.type === "Identifier") (u.aliases = u.aliases || {})[d.id.name] = 1; // var self = this
-        visit(d.init, scope, u, ctx); visitPattern(d.id, scope, u, ctx); }); return;
+        if (d.id.type === "Identifier") label(d.init, d.id.name);
+        visit(d.init, scope, u, ctx); unpacked(u, d.id, d.init); visitPattern(d.id, scope, u, ctx); }); return;
       case "AssignmentExpression": {
+        label(n.right, src.slice(n.left.start, n.left.end));
         if (n.left.type === "MemberExpression" && FN.has(n.right.type) && ctx.fnDepth === 1 && u && ["function", "ctor", "method"].includes(u.kind)) {
           // this.f = function ...  (or through an alias of this): a member of the class, with its own unit
           const { root, names } = chainOf(n.left);
@@ -156,19 +171,20 @@ function scanFile(file, isModule) {
       case "UpdateExpression": assignTarget(n.argument, scope, u, ctx, true, null); return;
       case "CallExpression": {
         const c = n.callee;
-        if (c.type === "Identifier") { if (!scope.has(c.name)) ref(u, c.name, "call"); }
+        n.arguments.forEach((a) => label(a, (n.arguments[0].type === "Literal" ? calleeText(c) + "(" + n.arguments[0].raw + ")" : calleeText(c) + "()") + " callback"));
+        if (c.type === "Identifier") { if (!scope.has(c.name)) ref(u, c.name, "call", c.loc.start.line, ctx); }
         else if (c.type === "MemberExpression") memberRef(c, scope, u, ctx, "call");
         else visit(c, scope, u, ctx);
         n.arguments.forEach((a) => visit(a, scope, u, ctx));
         return;
       }
       case "NewExpression": {
-        if (n.callee.type === "Identifier" && !scope.has(n.callee.name)) { ref(u, n.callee.name, "call"); u && u.news.push(n.callee.name); } else visit(n.callee, scope, u, ctx);
+        if (n.callee.type === "Identifier" && !scope.has(n.callee.name)) { ref(u, n.callee.name, "call", n.loc.start.line, ctx); u && u.news.push(n.callee.name); } else visit(n.callee, scope, u, ctx);
         n.arguments.forEach((a) => visit(a, scope, u, ctx)); return;
       }
       case "MemberExpression": memberRef(n, scope, u, ctx, "read"); return;
-      case "Identifier": if (!scope.has(n.name)) ref(u, n.name, "read"); return;
-      case "Property": if (n.computed) visit(n.key, scope, u, ctx); visit(n.value, scope, u, ctx); return;
+      case "Identifier": if (!scope.has(n.name)) ref(u, n.name, "read", n.loc.start.line, ctx); return;
+      case "Property": if (!n.computed) label(n.value, String(n.key.name || n.key.value)); if (n.computed) visit(n.key, scope, u, ctx); visit(n.value, scope, u, ctx); return;
       case "MethodDefinition": case "PropertyDefinition": if (n.computed) visit(n.key, scope, u, ctx); visit(n.value, scope, u, ctx); return;
       case "ReturnStatement": if (n.argument && u && ctx.fnDepth <= 1) u.returnsValue = true; visit(n.argument, scope, u, ctx); return;
       case "LabeledStatement": visit(n.body, scope, u, ctx); return;
@@ -186,9 +202,9 @@ function scanFile(file, isModule) {
     else if (p.type === "RestElement") visitPattern(p.argument, scope, u, ctx);
   }
   function assignTarget(t, scope, u, ctx, alsoRead, rhs) {
-    if (t.type === "Identifier") { if (!scope.has(t.name)) { ref(u, t.name, "write"); if (alsoRead) ref(u, t.name, "read"); if (u && rhs && rhs.type === "NewExpression" && rhs.callee.type === "Identifier") u.news.push(t.name + "=" + rhs.callee.name); } else if (u && ctx.fnDepth === 0) { /* local */ } }
+    if (t.type === "Identifier") { if (!scope.has(t.name)) { ref(u, t.name, "write", t.loc.start.line, ctx); if (alsoRead) ref(u, t.name, "read", t.loc.start.line, ctx); if (u && rhs && rhs.type === "NewExpression" && rhs.callee.type === "Identifier") u.news.push(t.name + "=" + rhs.callee.name); } else if (u && ctx.fnDepth === 0) { /* local */ } }
     else if (t.type === "MemberExpression") { memberRef(t, scope, u, ctx, "write", rhs); if (u) u.writesState = true; }
-    else if (t.type === "ObjectPattern" || t.type === "ArrayPattern") { patNames(t, []).forEach((x) => { if (!scope.has(x)) ref(u, x, "write"); }); visitPattern(t, scope, u, ctx); }
+    else if (t.type === "ObjectPattern" || t.type === "ArrayPattern") { patNames(t, []).forEach((x) => { if (!scope.has(x)) ref(u, x, "write", t.loc.start.line, ctx); }); visitPattern(t, scope, u, ctx); }
   }
   function memberRef(n, scope, u, ctx, mode, rhs) {
     const { root, names } = chainOf(n);
@@ -206,8 +222,9 @@ function scanFile(file, isModule) {
       if (scope.has(name) && name !== root.name) { /* shadowed window property: still a global access */ }
       else if (scope.has(root.name)) { return; }
       const m = mode === "write" && ch.length > 1 ? "mutate" : mode === "write" && ch.length === 1 ? "mutate" : mode;
-      if (mode === "write" && ch.length === 0) { ref(u, name, "write"); return; }
-      ref(u, name, m, ch);
+      const line = (n.property || n).loc.start.line; // of the last member of a chain written on several lines
+      if (mode === "write" && ch.length === 0) { ref(u, name, "write", line, ctx); return; }
+      ref(u, name, m, line, ctx, ch);
       if (rhs && FN.has(rhs.type) && u) u.signals.push(name + "." + ch.join("."));
       return;
     }
@@ -243,7 +260,7 @@ function scanFile(file, isModule) {
         if (init && init.type === "NewExpression" && init.callee.type === "Identifier") u.instanceOf = init.callee.name;
         if (init && init.type === "ObjectExpression") u.objectKeys = init.properties.map((p) => (p.key && (p.key.name || p.key.value)) || "?").slice(0, 80);
         if (init && init.type === "CallExpression" && init.callee.type === "Identifier") u.initCall = init.callee.name;
-        visit(init, topScope, u, { fnDepth: 0 }); visitPattern(d.id, topScope, u, { fnDepth: 0 });
+        visit(init, topScope, u, { fnDepth: 0 }); unpacked(u, d.id, init); visitPattern(d.id, topScope, u, { fnDepth: 0 });
         if (exported) names.forEach((x) => exportsList.push(x));
         if (init && init.type === "ObjectExpression" && !isModule) { // an object literal of functions is a module-like namespace: its methods are units too
           for (const p of init.properties) if (p.value && FN.has(p.value.type) && p.key && !p.computed) { const mu = newUnit({ name: names[0] + "." + (p.key.name || p.key.value), kind: "method", owner: names[0], member: p.key.name || p.key.value, line: lineOf(p), end: endOf(p), params: p.value.params.length }); visit(p.value, topScope, mu, { fnDepth: 0 }); }

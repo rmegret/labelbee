@@ -372,6 +372,6 @@ test('AnnotationStore.events holds the data: the getters return its live structu
   assert.equal(store.events.info, info);
   const target = {};
   installLegacyGlobals(target, store);
-  assert.equal(target.events, store.events);                      // window.events
+  assert.ok(!('events' in target));                              // no window.events (slice 8 step 16g)
   assert.ok(!('Tracks' in target) && !('TracksInfo' in target));  // the legacy globals are retired (step 5a)
 });

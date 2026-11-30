@@ -21,7 +21,7 @@ def test_d1_save_v2_then_reload_gives_the_same_tracks(ui, sample_dir):
     assert len(saved["info"]["history"]) == 1 and saved["info"]["history"][0].startswith("Saved using labelbee")
     assert saved["info"]["videoinfo"]["name"] == "sample.mp4"
     assert sum(len(v) for v in saved["data"].values()) == 13
-    ui.js("setTracks([])")
+    ui.mod("commands/Load.js", "M.loadTracks([])")
     ui.load_events(ui.write("saved.json", saved))
     ui.wait_tracks()
     assert _geometry(ui.tracks()) == _geometry(before)
@@ -48,8 +48,8 @@ def test_d2_save_after_a_csv_import_works_and_history_is_an_array(ui):
     ui.open()
     ui.open_subpanel("Server storage")
     ui.prompt_answers.append("/data/sample/tracks.csv")
-    ui.page.click("a[onclick*='clickLoadTracksCSVFromServer']")
-    ui.page.wait_for_function("Object.keys(events.toObject()).length > 0")
+    ui.page.click("a[onclick*='fileIO.loadTracksFromURI']")
+    ui.close_load_success("Tracks loaded from ")
     assert isinstance(ui.tracks_info()["history"], str)                  # an import keeps its history as a string in memory
     saved = ui.save_events_v2()                                          # it used to fail here (DEBT-706)
     assert isinstance(saved["info"]["history"], list)
@@ -97,16 +97,16 @@ def test_d4_export_bboxes(ui, sample_dir):
 def test_d5_save_tags_then_erase_and_reload(ui, sample_dir):
     ui.open()
     ui.load_tags(sample_dir / "tags_v2.json")
-    ui.page.wait_for_function("Object.keys(AnnotationStore.getTags()).length > 0")
+    ui.wait_js("Object.keys(AnnotationStore.getTags()).length > 0")
     before = ui.tags()
     ui.open_panel("I/O")
     ui.open_subpanel("Local storage")
     saved = json.loads(ui.download(click_selector="#savetags", name="tags").read_text())
     assert saved["info"]["type"] == "tags-multiframe"
-    ui.js("setTags({}, '')")
+    ui.mod("commands/Load.js", "M.loadTags({})")
     assert ui.tags() == {}
     ui.load_tags(ui.write("saved_tags.json", saved))
-    ui.page.wait_for_function("Object.keys(AnnotationStore.getTags()).length > 0")
+    ui.wait_js("Object.keys(AnnotationStore.getTags()).length > 0")
     assert ui.tags() == before
 
 
@@ -129,17 +129,19 @@ def test_d6_save_to_the_server_and_reload_it(ui, sample_dir, saved_dir):
     ui.page.click("#eventsToServerV2")
     row = _wait_saved(saved_dir)[0]
     assert row["data_type"] == "event"
+    assert row["file_name"] in ui.wait_main_alert("to server: Success")     # the page dialog since step 15a (ADR 0021)
+    ui.close_main_alert()
     assert row["created_from_id"] in (None, "", "undefined")           # nothing was loaded from the server before
     doc = json.loads(row["data"])
     assert doc["info"]["type"] == "events-multiframe"
     assert sum(len(v) for v in doc["data"].values()) == n
     # the saved file is now the most recent event file of the video: the dialog proposes it, and it loads back
-    ui.js("setTracks([])")
+    ui.mod("commands/Load.js", "M.loadTracks([])")
     ui.page.click("input[value='Load Events from DB']")
     ui.page.wait_for_selector("#from-server-dialog", state="visible")
     assert row["file_name"] in ui.page.inner_text("#from-server-dialog")
     ui.page.click("#from-server-dialog button:has-text('Yes')")
-    ui.page.wait_for_function("Object.keys(events.toObject()).length > 0")
+    ui.wait_js("Object.keys(events.toObject()).length > 0")
     assert ui.n_observations() == n
 
 
@@ -149,8 +151,8 @@ def test_d6_the_lineage_of_a_server_load_is_sent_with_the_next_save(ui, saved_di
     ui.page.click("input[value='Load Events from DB']")                # loads annotation 4 (events_v2.json)
     ui.page.wait_for_selector("#from-server-dialog", state="visible")
     ui.page.click("#from-server-dialog button:has-text('Yes')")
-    ui.page.wait_for_function("Object.keys(events.toObject()).length > 0")
-    ui.page.keyboard.press("Escape")
+    ui.page.wait_for_selector("#from-server-dialog", state="hidden")
+    ui.close_load_success("Events loaded from the database")
     ui.page.click("#eventsToServerV2")
     row = _wait_saved(saved_dir)[0]
     assert str(row["created_from_id"]) == "4"
@@ -159,8 +161,48 @@ def test_d6_the_lineage_of_a_server_load_is_sent_with_the_next_save(ui, saved_di
 def test_d6_the_lineage_of_a_hash_load_is_sent_with_the_next_save(ui, saved_dir):
     ui.open()
     ui.js("location.hash = '#video_id=1&video_data=4'")
-    ui.page.wait_for_function("Object.keys(events.toObject()).length > 0")
+    ui.wait_js("Object.keys(events.toObject()).length > 0")
     ui.open_subpanel("Server storage")
     ui.page.click("#eventsToServerV2")
     row = _wait_saved(saved_dir)[0]
     assert str(row["created_from_id"]) == "4"                          # DEBT-722 fixed: the hash load sets the lineage
+
+
+def _load_events_from_db(ui):
+    ui.open_subpanel("Server storage")
+    ui.page.click("input[value='Load Events from DB']")                # loads annotation 4 (events_v2.json)
+    ui.page.wait_for_selector("#from-server-dialog", state="visible")
+    ui.page.click("#from-server-dialog button:has-text('Yes')")
+    ui.page.wait_for_selector("#from-server-dialog", state="hidden")
+    ui.close_load_success("Events loaded from the database")
+
+
+def test_d6_a_local_file_load_replaces_the_lineage_of_the_server_load(ui, sample_dir, saved_dir):
+    """DEBT-721 fixed (ADR 0016, step 14g): the next save no longer names the server file the work was not made from."""
+    ui.open()
+    _load_events_from_db(ui)
+    assert str(ui.js("AnnotationStore.getBasedOn().id")) == "4"
+    ui.load_events(sample_dir / "events_v1.json")
+    based = ui.js("AnnotationStore.getBasedOn()")
+    assert based["source"] == "local-file" and based["id"] == "events_v1.json" and based["retrievedOn"]
+    ui.page.click("#eventsToServerV2")
+    row = _wait_saved(saved_dir)[0]
+    assert row["created_from_id"] in (None, "", "undefined")
+
+
+def test_d6_an_erase_clears_the_lineage(ui, saved_dir):
+    ui.open()
+    _load_events_from_db(ui)
+    ui.mod("commands/Load.js", "M.loadTracks([])")                                            # what the erase button does once confirmed
+    assert ui.js("AnnotationStore.getBasedOn()") is None
+    ui.page.click("#eventsToServerV2")
+    row = _wait_saved(saved_dir)[0]
+    assert row["created_from_id"] in (None, "", "undefined")
+
+
+def test_d7_an_unknown_format_or_version_throws(ui):
+    """The exports raise instead of saving a file with null (slice 8 step 6a)."""
+    ui.open()
+    for call, name in (('fileIO.saveEventsToFile("v3")', "exportTracks"), ('fileIO.saveTagsToFile("v3")', "exportTags")):
+        err = ui.js("(() => { try { %s; return null; } catch (e) { return e.message; } })()" % call)
+        assert err and name in err and "'v3'" in err, (call, err)

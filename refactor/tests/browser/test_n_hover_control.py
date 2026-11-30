@@ -20,16 +20,19 @@ def _start(ui, sample_dir):
     ui.open()
     ui.load_events(sample_dir / "events_v2.json")
     ui.wait_tracks()
+    ui.settle()                                          # the refresh 500 ms after the video load shows frame 0 again: not after the gate
     ui.js(GATE)
     ui.js("videoControl.seekFrame(0)")
-    ui.page.wait_for_function("videoControl.currentFrame === 0")
-    ui.js("window.__changed.length = 0")
+    ui.wait_js("videoControl.currentFrame === 0")
+    ui.js("window.__open()")                             # frame 0's own answer is behind the gate: let it arrive now, not at the first _release
+    ui.wait_js("videoControl.videoCache.queryQueue.length === 0 && !videoControl.videoCache.processingQueue")
+    ui.js("() => { window.__gate = new Promise(r => window.__open = r); window.__changed.length = 0; }")   # the gate is closed again
 
 
 def _release(ui):
     """Let the decodes run and wait for the cache queue to be empty."""
     ui.js("window.__open()")
-    ui.page.wait_for_function("videoControl.videoCache.queryQueue.length === 0 && !videoControl.videoCache.processingQueue")
+    ui.wait_js("videoControl.videoCache.queryQueue.length === 0 && !videoControl.videoCache.processingQueue")
     ui.page.wait_for_timeout(100)
 
 
@@ -67,7 +70,7 @@ def test_n4_no_refresh_after_the_hover_ended(ui, sample_dir):
     _start(ui, sample_dir)
     ui.js("videoControl.seekFrame(5, 'preview')")
     ui.js("videoControl.seekFrame(-1, 'end-preview')")
-    ui.page.wait_for_function("videoControl.currentFrame === 0 && videoControl.currentMode !== 'cache-preview'")
+    ui.wait_js("videoControl.currentFrame === 0 && videoControl.currentMode !== 'cache-preview'")
     ui.js("window.__changed.length = 0")
     _release(ui)
     s = ui.js(STATE)
@@ -91,18 +94,18 @@ def test_n5_a_cached_frame_is_shown_at_once(ui, sample_dir):
     ui.js("videoControl.seekFrame(5, 'preview')")
     _release(ui)
     ui.js("videoControl.seekFrame(-1, 'end-preview')")
-    ui.page.wait_for_function("videoControl.currentFrame === 0")
+    ui.wait_js("videoControl.currentFrame === 0")
     ui.js("window.__changed.length = 0")
     ui.js("videoControl.seekFrame(5, 'preview')")                                       # now in the cache: synchronous
     s = ui.js(STATE)
     assert s["frame"] == 5 and s["changed"] == [5]
 
 
-BAR = "() => ({cls: axes.timeMark.attr('class'), frame: axes.timeMark.frame})"
+BAR = "() => ({cls: chrono.axes.timeMark.attr('class'), frame: chrono.axes.timeMark.frame})"
 
 
 def _trackmove(ui, frame):
-    ui.js("(f) => $(axes).trigger($.extend({type: 'previewframe:trackmove'}, {frame: f, id: 0}))", frame)
+    ui.js("(f) => $(chrono.axes).trigger($.extend({type: 'previewframe:trackmove'}, {frame: f, id: 0}))", frame)
 
 
 def test_n5_time_bar_is_orange_dashed_until_a_frame_is_shown_then_green_then_normal(ui, sample_dir):
@@ -122,15 +125,15 @@ def test_n5_time_bar_is_orange_dashed_until_a_frame_is_shown_then_green_then_nor
     _trackmove(ui, 12)                                                                  # pointer moves, frame not loaded
     b = ui.js(BAR)
     assert b["cls"] == "timeMark preview" and b["frame"] == 7                           # stays green on the shown frame
-    ui.js("() => $(axes).trigger('previewframe:trackend')")
-    ui.page.wait_for_function("axes.timeMark.attr('class') === 'timeMark'")
+    ui.js("() => $(chrono.axes).trigger('previewframe:trackend')")
+    ui.wait_js("chrono.axes.timeMark.attr('class') === 'timeMark'")
 
 
 def test_n8_zoom_draws_the_hovered_frame_not_the_live_video(ui, sample_dir):
     _start(ui, sample_dir)
     ui.open_panel("Zoom")                                                               # refreshZoom is cancelled while #zoom is hidden
-    ui.page.wait_for_function("$('#zoom').is(':visible')")
-    ui.js("selection.select(getCurrentFrame(), '1'); refresh.selection()")              # the zoom follows the selected tag
+    ui.wait_js("$('#zoom').is(':visible')")
+    ui.js("selection.select(videoControl.getCurrentFrame(), '1'); refresh.selection()")              # the zoom follows the selected tag
     ui.js("""() => {
       window.__zoomSrc = [];
       const d = CanvasRenderingContext2D.prototype.drawImage;
@@ -141,5 +144,5 @@ def test_n8_zoom_draws_the_hovered_frame_not_the_live_video(ui, sample_dir):
     }""")
     ui.js("videoControl.seekFrame(5, 'preview')")
     _release(ui)
-    ui.page.wait_for_function("videoControl.currentFrame === 5 && window.__zoomSrc.length > 0")
+    ui.wait_js("videoControl.currentFrame === 5 && window.__zoomSrc.length > 0")
     assert ui.js("window.__zoomSrc[window.__zoomSrc.length - 1]") == "image"            # not 'VIDEO' (pre-hover frame)

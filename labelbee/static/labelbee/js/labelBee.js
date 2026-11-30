@@ -1,58 +1,96 @@
 /*jshint esversion: 6, asi: true */
 
 ////////////////////////////////////////////////////////////////////////////////
-// Global variables
-var canvas,
-  canvas1,
-  ctx,
-  ctx2,
-  vid,
-  radius = 5,
-  dragging = false,
-  final_id = 0;
-var x, y, cx, cy, width, height;
-var user_id;
+// ES module (refactor slice 8 step 12, ADR 0015): the page globals `canvas`, `canvas1`, `ctx`, `ctx2`, `vid`, `radius`, `dragging`,
+// `final_id`, `x`, `y`, `cx`, `cy`, `width`, `height` declared here had no reader (the `radius` of TimelinePicker.js is now its own).
+// The objects it builds go to core/PageObjects.js (`setPageObject`); the bridge copies them to `window`.
+// Installed by labelbeeBridge.js (`init`, `toggleFullScreen`, `onKeyDown_*`).
+
+import { videoManager, setPageObject, videoControl, overlay, zoomOverlay, chrono, labelForm } from './core/PageObjects.js';
+import { initEventsNotes } from "./form/EventsNotes.js"
+import { initFileImport } from "./commands/LoadFromFile.js"
+import { initLogin } from "./session/Login.js"
+import { initFromServerDialog } from "./dialogs/FromServerDialog.js"
+import { initLabelListFromServerDialog } from "./dialogs/LabelListFromServerDialog.js"
+import { initEventsCSVManualFilePicker } from "./dialogs/EventsCSVManualFilePicker.js"
+import { Chronogram } from "./chrono/Chrono.js";
+import { submitDraft } from "./commands/EditActions.js";
+import { initRegionFilters, onTrackWindowChanged } from "./chrono/ChronoControlInteraction.js";
+import { initSelectionControl, labelsProcessKey, updateForm, setWrongIdEditor } from "./form/Form.js";
+import { deleteSelected } from "./SelectionControl.js";
+import { OverlayControl } from "./overlay/Overlay.js";
+import { VideoControl } from "./video/VideoControl.js";
+import { VideoManager } from "./video/VideoList.js";
+import { initVideoListBrowser, fetchVideoList, videoLoadReport } from "./dialogs/VideoListBrowser.js";
+import { initZoomView } from "./zoom/ZoomView.js";
+import { loadEventsFromServerByID } from "./commands/LoadFromServer.js";
+import { loadTracks } from "./commands/Load.js";
+import { logging, notify } from "./core/Notifier.js";
+import { hashState } from "./core/HashState.js";
+import { refresh } from "./annotation/RefreshBridge.js";
+import { selection } from "./annotation/SelectionModelBridge.js";
+import { initNotificationCenter } from "./dialogs/NotificationCenter.js";
+import { initSwapIdDialog } from "./dialogs/SwapIdDialog.js";
+import { requestIdChange } from "./dialogs/IdChangeDialog.js";
+import { editWrongId } from "./dialogs/WrongIdDialog.js";
+import { initTimelineDialog } from "./dialogs/TimelineDialog.js";
+import { toggleHidden } from './layout/ShowHide.js';
+import { setScriptName } from './core/Utils.js';
 
 //var vis;
 
-// Debugging levels: `logging` now lives in core/Notifier.js (exposed on window by core/NotifierBridge.js)
+
+// Debugging levels: `logging` now lives in core/Notifier.js (exposed on window by labelbeeBridge.js)
 
 // ######################################################################
 // INITIALIZATION
 
+/** `init` with the optional parameters of the URL (`video`, `video_data`); the bridge calls it on window.onload */
+export function initFromUrl() {
+  const parts = window.location.search.substr(1).split("&");
+  const params = {};
+  for (let i = 0; i < parts.length; i++) {
+    const pair = parts[i].split("=");
+    params[decodeURIComponent(pair[0])] = decodeURIComponent(pair[1]);
+  }
+  init(params['video'], params['video_data']);
+}
+
 /** Global init */
-function init(videoID, tagID) {
+export function init(videoID, tagID) {
   console.log("init()", videoID, tagID)
 
   // Parameter passed through HTML Jinja template
-  if (http_script_name_0) {
-    http_script_name = http_script_name_0;
-  } else {
-    http_script_name = "/";
-  }
+  setScriptName($('meta[name=http-script-name]').attr('content') || "/");
 
-  statusWidget = new StatusWidget();
+  initNotificationCenter();
 
   // import * from "VideoList.js";
-  videoManager = new VideoManager();
+  setPageObject("videoManager", new VideoManager());
+  initVideoListBrowser();
 
   // import * from "VideoNavigation";
-  videoControl = new VideoControl("video"); // Attach control to #video
-  // Polyfill to get a global getCurrentFrame
-  getCurrentFrame = videoControl.getCurrentFrame.bind(videoControl);
+  setPageObject("videoControl", new VideoControl("video")); // Attach control to #video
 
   // import * from "OverlayControl.js";
-  overlay = new OverlayControl("canvas");
+  setPageObject("overlay", new OverlayControl("canvas"));
 
   // import * from "ChronoControl.js";
   //initChrono();
-  chrono = new Chronogram(); // TODO: fix direct access to #chronoTab, #chronoDiv, #svgVisualize
+  setPageObject("chrono", new Chronogram()); // TODO: fix direct access to #chronoTab, #chronoDiv, #svgVisualize
+  initRegionFilters(); // ROI and exclude rects inputs (chrono/ChronoControlInteraction.js)
 
-  // import * from "AnnotationIO.js"
-  initAnnotationIO();
+  initFileImport();
+  initLabelListFromServerDialog();
+  initFromServerDialog();
+  initSwapIdDialog();
+  initTimelineDialog();
+  initEventsCSVManualFilePicker();
+  initEventsNotes();
 
   // ## Control panel
   // import * from "SelectionControl.js"
+  setWrongIdEditor(editWrongId);
   initSelectionControl();
 
   // Need collapsible before ZoomView
@@ -123,7 +161,7 @@ function init(videoID, tagID) {
   // Missing a model to store all these properties
   // For the moment, just call toggleHidden at least once to sync with 
   // the existing 'checked' attribute from the GUI button
-  for (buttonid_property of [["showTimeline", "timelineTab"],
+  for (let buttonid_property of [["showTimeline", "timelineTab"],
     ["showFocusInterval", "focusIntervalTab"],
     ["showSelected", "selectedTab"],
     ["showEvents", "eventsTab"],
@@ -154,8 +192,9 @@ function init(videoID, tagID) {
 
   // REMI: use keyboard
   //$(window).on("keydown", onWindowKeyDown);
-  $('#left-side').attr("tabindex", "0")
-  $('#left-side').on("keydown", onKeyDown);
+  // The shortcuts work from the video pane and from the chronogram pane of the two-column layout (layout/ChronoLayout.js);
+  // css/custom.css outlines the area while they do
+  $(SHORTCUT_PANES).attr("tabindex", "0").on("keydown", onKeyDown);
   //$('#video').on("keydown", onKeyDown);
   // Enable keyboard events from video wrapper
   //let videocanvaswrapper = $('.canvaswrapper')[0]
@@ -166,13 +205,9 @@ function init(videoID, tagID) {
 
   // Do not trigger first refresh: onloadeddata will call it
   // refresh();
-  updateForm(null);
   selection.clear();
-  change_id_force = 'swap'  // What to do if conflict when changing id
+  updateForm();
 
-  $('#alerttextblock').resizable()
-
-  //loadEventsFromFile0('data/Tracks-demo.json')
 
   // // Loading video tag data
   // $.ajax({
@@ -190,7 +225,7 @@ function init(videoID, tagID) {
 
   /* Set defaults */
 
-  whoami(); // Refresh user status
+  initLogin(); // Login dialog, buttons of #whoami, user status
 
   window.onbeforeunload = function (e) {
     console.log("Leaving...");
@@ -202,12 +237,10 @@ function init(videoID, tagID) {
   };
 
   // Done
-  setTracks([], true); // skipRefresh
-
-  loginDialog = new LoginDialog();
+  loadTracks([], true); // skipRefresh
 
   // Preload video list
-  videoManager.receiveVideoSelection();
+  fetchVideoList();
   // Any default video should be handled after receiving the video list
 
   //Will trigger refresh, which should fail if no default video
@@ -220,15 +253,13 @@ function init(videoID, tagID) {
 
 /* ROUTER */
 
-lasthash = ""
-
 addEventListener("hashchange", onhashchange);
-onhashchange = async function(event) {
+window.onhashchange = async function(event) {
   let newhash = location.hash
   console.log('onhashchange: current hash=',newhash)
   if (!newhash) return
-  if (newhash == lasthash) {
-    console.log('onhashchange: ABORT, newhash same as last registered hash', lasthash)
+  if (newhash == hashState.lasthash) {
+    console.log('onhashchange: ABORT, newhash same as last registered hash', hashState.lasthash)
   }
   const parsedHash0 = new URLSearchParams(
     location.hash.substring(1) // foo=bar&baz=qux&val=val+has+spaces
@@ -248,7 +279,7 @@ onhashchange = async function(event) {
     } else {
       console.log('onhashchange: processing hash, selecting video_id ',id)
       //await videoManager.videoSelected(id)
-      await videoManager.selectVideoBy_video_id(id)  // More generic version, can handle uri
+      await videoManager.selectVideoBy_video_id(id, videoLoadReport)  // More generic version, can handle uri
       console.log("onhashchange: videoSelected SUCCESS, video_id=", id)
       if (!parsedHash.has("frame")) {
         // Add default 
@@ -300,85 +331,7 @@ onhashchange = async function(event) {
 
 /* MISC */
 
-function printMessage(html, color) {
-  if (typeof color === "undefined") color = "black";
-
-  $("#alerttext").html(html);
-  $("#alerttext").css("color", color);
-
-  if (html !== "") console.log("MESSAGE: %c" + html, "color:" + color);
-}
-
-function htmlCheckmark(flag) {
-  let checkStr = "<span class='gray'>?</span>";
-  if (typeof flag != "undefined") {
-    if (flag == "requested") checkStr = "<span>&#x231a;</span>";
-    else if (flag) checkStr = "<span class='green'>&#x2713;</span>";
-    else checkStr = "<span class='red'>&times;</span>";
-  }
-  return checkStr;
-}
-
-function StatusWidget() {
-  this.statusInfo = {};
-
-  this.statusRequest = function (type, info) {
-    var time = new Date();
-    function pad(n, k) {
-      var s = String(n);
-      while (s.length < (k || 2)) {
-        s = "0" + s;
-      }
-      return s;
-    }
-    var _hours = time.getHours();
-    var _minutes = time.getMinutes();
-    var _seconds = time.getSeconds();
-    var HMS = pad(_hours) + ":" + pad(_minutes) + ":" + pad(_seconds);
-    this.statusInfo[type] = { request: time, info: info };
-
-    //$(".status."+type).html(type+": Requested ["+HMS+"]")
-    $(".status." + type).html(
-      "<td>" +
-      type +
-      "</td><td class='tdspacing'>" +
-      htmlCheckmark("requested") +
-      "</td><td class='col_elapsed'>[@ " +
-      HMS +
-      "]</td>"
-    );
-  };
-  this.statusUpdate = function (type, success, info) {
-    var time = new Date();
-    this.statusInfo[type].done = time;
-    this.statusInfo[type].info2 = info;
-    var elapsed = (time - this.statusInfo[type].request) / 1000;
-
-    if (success) {
-      //$(".status."+type).html(type+": Success [elapsed "+elapsed+"s]")
-      $(".status." + type).html(
-        "<td>" +
-        type +
-        "</td><td class='tdspacing'>" +
-        htmlCheckmark(true) +
-        "</td><td class='col_elapsed' >[took  " +
-        elapsed +
-        "s]</td>"
-      );
-    } else {
-      //$(".status."+type).html(type+": FAILED [elapsed "+elapsed+"s]")
-      $(".status." + type).html(
-        "<td>" +
-        type +
-        "</td><td class='tdspacing'>" +
-        htmlCheckmark(false) +
-        "</td><td class='col_elapsed'></td>"
-      );
-    }
-  };
-}
-
-function toggleFullScreen() {
+export function toggleFullScreen() {
   var main = $(".container.main")[0];
   if (!document.fullscreenElement) {
     document.body.webkitRequestFullscreen();
@@ -387,509 +340,53 @@ function toggleFullScreen() {
   }
 }
 
-var pathJoin = function (pathArr) {
-  return pathArr
-    .map(function (path) {
-      if (path[0] === "/") {
-        path = path.slice(1);
-      }
-      if (path[path.length - 1] === "/") {
-        path = path.slice(0, path.length - 1);
-      }
-      return path;
-    })
-    .join("/");
-};
-
-function url_for(path) {
-  if (path[0] == "/") path = path.slice(1);
-  let route = http_script_name + path;
-  return route;
-}
-
-function FilePickerFromServerDialog() {
-
-  //#region INIT, OPEN, CLOSE FilePickerFromServerDialog
-
-  this.dialogName = "FilePickerFromServerDialog";
-  this.divId = "#dialog-filepicker-from-server";
-  this.route = null;
-  this.hideOnSuccess = true;
-
-  var theDialog = this;
-  this.div = $(this.divId);
-  var div = this.div;
-  if (!div.length) {
-    console.log(
-      "FilePickerFromServerDialog: ERROR, could not find div " + this.divId
-    );
-  }
-
-  this.initDialog = function (params) {
-    // Only internal settings. Nothing stored to DOM dialog
-    theDialog.route = params.base_uri;
-
-    // Two mechanisms: either a function to load the file, or a callback to content
-    theDialog.loadFileFunction = params.loadFileFunction // gets the URI
-    theDialog.fileLoadedCallback = params.fileLoadedCallback; // download, then pass the content
-
-    theDialog.dialogName = params.dialogName
-      ? params.dialogName
-      : "Pick File from Server";
-
-    if ("hideOnSuccess" in params)
-      theDialog.hideOnSuccess = params.hideOnSuccess;
-    else theDialog.hideOnSuccess = true;
-
-    // Optional: schema detection of the files (see EventsCSVManualFilePicker in AnnotationIO.js):
-    //   categories() -> [{key, label, loadable}], classify(uri) -> {key, label, loadable} or null,
-    //   inspect(uri) -> Promise<detection result of CsvSchemas.detectSchema>
-    theDialog.schemaProvider = params.schemaProvider ? params.schemaProvider : null;
-  };
-  
-  this.openDialog = function () {
-    console.log(
-      "FilePickerFromServerDialog: openDialog, dialogName=",
-      theDialog.dialogName
-    );
-
-    if (!div.length) {
-      console.log(
-        "FilePickerFromServerDialog: ERROR, could not find div " + this.divId
-      );
-      return;
-    }
-    if (!theDialog.route) {
-      console.log("FilePickerFromServerDialog: no route defined. abort");
-      return;
-    }
-
-    // Reset it each time we open it
-    div.modal({
-      show: false,
-      autoOpen: false,
-      modal: true,
-      open: function () {
-        $("body").css("overflow", "auto");
-      },
-      close: function () {
-        $("body").css("overflow", "auto");
-      },
-    });
-    div.find(".modal-dialog").draggable({
-      handle: ".modal-header",
-    });
-    div.find(".modal-content").resizable({
-      alsoResize: ".modal-content",
-      minHeight: 300,
-      minWidth: 300,
-    });
-
-    div.find(".modal-title").html(theDialog.dialogName);
-
-    div.find(".dir-uri-btn").off("click").on("click", theDialog.onClickLoad);
-
-    div
-      .find(".dir-uri-btn-preview")
-      .off("click")
-      .on("click", theDialog.onClickPreview);
-
-    theDialog.setupFilter();
-
-    div.find(".modal-body").html("[...]");
-    div
-      .find(".modal-message")
-      .html("<div>Loading file list from server. Please wait...</div>");
-
-    div.modal("show");
-
-    this.updateDialog();
-  };
-
-  this.closeDialog = function () {
-    div.find(".dir-uri-btn").off("click");
-    div.modal("hide");
-    //this.route = null
-  };
-
-  //#endregion
-
-  // #region UPDATE FilePickerFromServerDialog
-
-  this.updateDialog = function (uri) {
-    console.log(
-      'FilePickerFromServerDialog: importing file list from URL "' +
-      this.route +
-      "'..."
-    );
-
-    let route = this.route;
-    if (!!uri) {
-      route = uri;
-    }
-
-    var data = { format: "json" };
-    $.ajax({
-      url: url_for(route),
-      type: "GET",
-      contentType: "application/json",
-      dataType: "json",
-      data: data,
-      success: function (json) {
-        // Get the file list in JSON format
-
-        console.log("FilePickerFromServerDialog: ajax SUCCESS\njson=", json);
-        theDialog.json = json;
-
-        if (
-          typeof json != "object" ||
-          !("files" in json) ||
-          !("dirs" in json)
-        ) {
-          div.find(".modal-body").html("No valid JSON");
-          div.find(".modal-message").html("Format error in server response");
-          return;
-        }
-
-        let listdiv = div.find(".modal-body").html("");
-
-        //let html = ""
-        for (let item of json.files) {
-
-          if (theDialog.schemaProvider != null) {
-            listdiv.append(theDialog.makeSchemaFileRow(item));
-            continue;
-          }
-          
-          // Use direct download uri if defined (faster download)
-          // Otherwise, use the uri to the api (less efficient)
-          if (item['download_uri'] != null) {
-            //let button2 = $("<button class='btn-xs btn-default'>Direct download</button>");
-            let button2 = $("<button>" + item["filename"] + " [data]</button>");
-            button2.attr("data-uri", item["download_uri"]);
-            button2.on("click", theDialog.onClickFile);
-            listdiv.append(button2);
-          } else {
-            let button = $("<button>" + item["filename"] + "[api]</button>");
-            button.attr("data-uri", item["uri"]);
-            button.on("click", theDialog.onClickFile);
-            listdiv.append(button);
-          }
-
-          listdiv.append($("<br>"));
-
-          //html += '<button onclick="filePickerFromServerDialog.onClickFile(' + "'" + item['uri'] + "'" + ')">' + item['filename'] + '</button> <br>'
-        }
-
-        for (let item of json.dirs) {
-          let button = $("<button>" + item["filename"] + "</button>");
-          button.attr("data-uri", item["uri"]);
-          button.on("click", theDialog.onClickDir);
-
-          listdiv.append(button);
-          listdiv.append($("<br>"));
-
-          //html += '<button onclick="filePickerFromServerDialog.onClickDir(' + "'" + item['uri'] + "'" + ')">' + item['filename'] + '</button> <br>'
-        }
-
-        div.find(".dir-uri-text").val(route);
-
-        div.find(".modal-message").html("");
-        theDialog.applyFilter();
-
-        // Nothing else to do here:
-        // The modal #loadTracksFromServerDialog is supposed to be open
-        // and filled with links to each Track file
-        // Clicking on one of the link will trigger eventsFromServer()
-      },
-      error: function (data) {
-          console.log('ajax received', data)
-          typesetAjaxError(
-            "FilePickerFromServerDialog: ERROR",
-            function (html) {
-              div.find(".modal-message").html(html);
-            }
-          )
-        }
-    });
-  };
-
-  // #endregion
-
-  // #region ACTIONS FilePickerFromServerDialog
-
-  this.onClickDir = function (evt) {
-    console.log("FilePickerFromServerDialog: onClickDir " + evt);
-    console.log(evt.target);
-    const uri = $(evt.target).attr("data-uri");
-
-    console.log("FilePickerFromServerDialog: change directory uri=" + uri);
-
-    theDialog.updateDialog(uri);
-  };
-  
-  this.onClickFile = function (evt) {
-    console.log("FilePickerFromServerDialog: onClickFile ", evt);
-    console.log(evt.target);
-    const uri = $(evt.target).attr("data-uri");
-
-    div.find(".dir-uri-text").val(uri);
-    theDialog.previewFile(null);
-    if (theDialog.schemaProvider != null) theDialog.validateFile(uri);
-    //theDialog.loadFile(uri)
-  };
-
-  // #region SCHEMA DETECTION (only with a schemaProvider)
-
-  this.setupFilter = function () {
-    const provider = theDialog.schemaProvider;
-    const box = div.find(".modal-filter");
-    if (provider == null) {
-      box.hide();
-      return;
-    }
-    const select = box.find(".file-filter-type");
-    const previous = select.val();
-    select.empty();
-    select.append($("<option>").attr("value", "").text("All files"));
-    select.append($("<option>").attr("value", "*loadable").text("Loadable only"));
-    for (const cat of provider.categories()) {
-      select.append($("<option>").attr("value", cat.key).text(cat.label + (cat.loadable ? "" : " (no loader)")));
-    }
-    if (previous != null) select.val(previous);
-    select.off("change").on("change", theDialog.applyFilter);
-    box.show();
-  };
-
-  this.applyFilter = function () {
-    if (theDialog.schemaProvider == null) return;
-    const wanted = div.find(".file-filter-type").val() || "";
-    div.find(".file-row").each(function () {
-      const row = $(this);
-      let show = true;
-      if (wanted === "*loadable") show = row.attr("data-loadable") === "true";
-      else if (wanted !== "") show = row.attr("data-category") === wanted;
-      row.toggle(show);
-    });
-  };
-
-  this.makeSchemaFileRow = function (item) {
-    const uri = item["download_uri"] != null ? item["download_uri"] : item["uri"];
-    const cat = theDialog.schemaProvider.classify(item["filename"]);
-    const row = $("<div class='file-row'>");
-    row.attr("data-category", cat ? cat.key : "");
-    row.attr("data-loadable", cat && cat.loadable ? "true" : "false");
-    const button = $("<button>").text(item["filename"] + (item["download_uri"] != null ? " [data]" : "[api]"));
-    button.attr("data-uri", uri);
-    button.on("click", theDialog.onClickFile);
-    row.append(button);
-    if (cat) {
-      row.append($("<span class='file-schema-badge'>").toggleClass("loadable", cat.loadable)
-        .attr("data-schema", cat.key)
-        .attr("title", cat.loadable ? "Schema from the suffix; loadable" : "Schema from the suffix; no loader yet")
-        .text(cat.label));
-    }
-    return row;
-  };
-
-  // Show the detected schema and the column validation of the file in the message area
-  this.validateFile = function (uri) {
-    const msg = div.find(".modal-message");
-    msg.html("Reading header of " + $("<span>").text(uri).html() + "...");
-    return theDialog.schemaProvider.inspect(uri).then(function (res) {
-      if (div.find(".dir-uri-text").val() !== uri) return res; // another file was clicked meanwhile
-      msg.empty().append(theDialog.describeDetection(res));
-      return res;
-    }).catch(function (e) {
-      msg.empty().append($("<div class='file-schema-validation'>").append(
-        $("<span class='bad'>").text("Could not read the header: " + e.message)));
-      throw e;
-    });
-  };
-
-  // Table "LabelBee field | CSV columns | rule": how the columns are adapted, the unused ones in the `ignored` row
-  this.mappingTableElement = function (rows) {
-    const table = $("<table class='file-schema-mapping'>");
-    table.append($("<tr>").append($("<th>").text("LabelBee field"), $("<th>").text("CSV columns"), $("<th>").text("Conversion")));
-    rows.forEach(function (r) {
-      table.append($("<tr>").addClass("map-" + r.status).toggleClass("map-ignored", r.field === "ignored").append(
-        $("<td>").text(r.field), $("<td>").text(r.show), $("<td>").text(r.rule)));
-    });
-    return table;
-  };
-
-  this.describeDetection = function (res) {
-    const box = $("<div class='file-schema-validation'>");
-    const ok = res.canLoad && res.status === "ok";
-    box.append($("<div>").append($("<span>").addClass(ok ? "ok" : "bad").text(
-      (ok ? "Valid. " : res.canLoad ? "Loadable with a different schema. " : "Not loadable. ") + res.message)));
-    if (res.chosen) {
-      box.append($("<div>").text("Schema: " + res.chosen.label + " (" + res.chosen.key + ")"
-        + (res.chosen.loader ? ", loader '" + res.chosen.loader + "'" : "") + ". " + res.chosen.note));
-    }
-    box.append($("<div>").text(res.columns.length + " columns"));
-    if (res.mapping) box.append(theDialog.mappingTableElement(res.mapping));
-    return box;
-  };
-
-  // #endregion
-
-  this.onClickLoad = function (evt) {
-    console.log("FilePickerFromServerDialog: onClickLoad ", evt);
-    const uri = div.find(".dir-uri-text").val();
-
-    theDialog.loadFile(uri);
-  };
-  this.onClickPreview = function (evt) {
-    console.log("FilePickerFromServerDialog: onClickPreview ", evt);
-    const uri = div.find(".dir-uri-text").val();
-
-    theDialog.previewFile(uri);
-  };
-  this.loadFile = function (uri) {
-    console.log(
-      "FilePickerFromServerDialog: importing file from URL '" + uri + "'..."
-    );
-
-    if (this.loadFileFunction != null) {
-      this.loadFileFunction(uri)
-      return
-    }
-
-    div.find(".modal-message").html("Loading file from " + uri + "...");
-
-    $.ajax({
-      url: uri,
-      type: "GET", //passing data as post method
-      contentType: "plain/text",
-      error: showAjaxError(
-        "FilePickerFromServerDialog.onClickFile: Ajax ERROR"
-      ),
-      success: function (content) {
-        console.log("FilePickerFromServerDialog: GET " + uri + " ajax SUCCESS");
-        console.log("content=", content);
-
-        try {
-          theDialog.fileLoadedCallback(uri, content);
-        } catch (e) {
-          console.log(
-            "FilePickerFromServerDialog: error parsing file content. See error:",
-            e
-          );
-          return;
-        }
-
-        console.log("FilePickerFromServerDialog: file loaded");
-        div.find(".modal-message").html("File loaded.");
-
-        if (theDialog.hideOnSuccess) {
-          div
-            .find(".modal-message")
-            .html("FilePickerFromServerDialog: File loaded. Closing.");
-          theDialog.closeDialog();
-        }
-      },
-    });
-  };
-  this.previewFile = function (uri) {
-    console.log(
-      "FilePickerFromServerDialog: preview file from URL '" + uri + "'..."
-    );
-    if (uri == null) {
-      div.find(".modal-message").html("");
-      return;
-    }
-
-    div.find(".modal-message").html("Loading file from " + uri + "...");
-
-    $.ajax({
-      url: uri,
-      type: "GET", //passing data as post method
-      contentType: "plain/text",
-      error: showAjaxError(
-        "FilePickerFromServerDialog.previewFile: Ajax ERROR"
-      ),
-      success: function (content) {
-        console.log("FilePickerFromServerDialog: GET " + uri + " ajax SUCCESS");
-        console.log("content=", content);
-
-        console.log("FilePickerFromServerDialog: file loaded");
-        div.find(".modal-message").append($("<pre>").text(content));
-      },
-    });
-  };
-  // #endregion
-
-  //this.initDialog(params)
-}
-
 // ######################################################################
 // CONTROLLERS
 
 // ## Keyboard
 
-function onKeyDown_IDEdit(event) {
+export function onKeyDown_IDEdit(event) {
   if (logging.keyEvents) console.log("onKeyDown_IDEdit: event=", event)
   //var key = event.which || event.keyCode;
   if (event.key == 'Enter') { // Enter
-    let frame = getCurrentFrame()
     let fieldID = document.getElementById("I");
-    let new_id = fieldID.value;
+    let new_id = fieldID.value.trim(); // " 2" is the same bee as "2" for the conflict check
 
     let activeObject = overlay.getActiveRect();
 
-    if (!activeObject) return;
+    if (!activeObject) {
+      notify("warning", "ID not changed: no box is selected.")
+      labelForm.update() // the field does not keep an ID that nothing has
+      return
+    }
+
+    if (new_id === "") {
+      notify("error", "ID not changed: the ID cannot be blank.", { source: "alert" })
+      labelForm.update() // the field shows the current ID again
+      return
+    }
 
     if (activeObject.draft) {
+      const old_id = activeObject.id
       activeObject.id = new_id
-      submitDraft(activeObject)
-      selection.select(frame, new_id)
-      printMessage("ID changed + submitted", "green")
-    } else { /* status=="db"*/
-      let old_id = activeObject.id
-      if (logging.keyEvents)
-        console.log("onKeyDown_IDEdit: trying to change ID",
-          { object: activeObject, old_id: old_id, new_id: new_id })
-      if (changeObservationID(frame, old_id, new_id, change_id_force)) {
-        // Successfull
-        activeObject.id = new_id
-        selection.select(frame, new_id)
-        printMessage("ID changed succesfully!", "green")
-      } else {
-        console.log("onKeyDown_IDEdit: unsuccessfull ID change", {
-          object: activeObject,
-          old_id: old_id,
-          new_id: new_id,
-        });
-        printMessage("ID not changed", "orange");
+      if (submitDraft(activeObject)) { // selects it
+        notify("success", "ID changed + submitted")
+      } else { // refused, and submitDraft said why: the box being drawn keeps its ID
+        activeObject.id = old_id
+        labelForm.update()
       }
-
-      //console.log(selection.getId())
-      refresh.rebuild();
+    } else { /* status=="db"*/
+      requestIdChange(activeObject, new_id) // asks or tells first when the id is taken (ADR 0022)
     }
   }
 }
 
-function onKeyDown_NewIDEdit(event) {
-  if (logging.keyEvents) console.log("onKeyDown_NewIDEdit: event=", event);
-  var key = event.which || event.keyCode;
-  if (key == 13) {
-    // Enter
-    let frame = getCurrentFrame();
-    let fieldID = document.getElementById("newid");
-    let new_id = fieldID.value;
+const SHORTCUT_PANES = "#left-side, #pane-chrono";
 
-    if (new_id == "") {
-      new_id = undefined;
-    }
-
-    let activeObject = overlay.getActiveRect();
-
-    if (!activeObject) return;
-
-    // a draft is submitted (and rebuilt) by submitDraft inside storeUnit
-    if (storeUnit(activeObject, WrongId.newidTyped(activeObject.obs, new_id), true)) refresh.rebuild();
-  }
+// Leaving a field: give the keyboard back to the pane that holds it
+function focusShortcutPane(element) {
+  const pane = $(element).closest(SHORTCUT_PANES)[0] || $("#left-side")[0];
+  pane.focus({ preventScroll: true }); // Use HTML5 API to prevent scroll
 }
 
 function onKeyDown(e) {
@@ -898,9 +395,9 @@ function onKeyDown(e) {
   if (/textarea|select/i.test(e.target.nodeName) || e.target.type === "text") {
     if (e.key == "Escape") {
       if (logging.keyEvents)
-        console.log("onKeyDown: Escape in text field. focus back to canvas/left-side")
-      $('#left-side')[0].focus({ preventScroll: true }) // Use HTML5 API to prevent scroll
-      updateForm(overlay.getActiveRect())
+        console.log("onKeyDown: Escape in text field. focus back to its pane")
+      focusShortcutPane(e.target)
+      updateForm()
       e.stopPropagation();
       return;
     }
@@ -915,8 +412,8 @@ function onKeyDown(e) {
     if (e.key == "Escape") { //(e.keyCode==27) {
       console.log("onKeyDown: detected keydown ESC happened in textfield #I. Canceling edit.")
       id_field.blur();
-      $('#left-side')[0].focus({ preventScroll: true })
-      updateForm(overlay.getActiveRect())
+      focusShortcutPane(id_field)
+      updateForm()
       return false
     }
     //if (e.keyCode==32 || e.keyCode==188 || e.keyCode==190) {
@@ -984,7 +481,7 @@ function onKeyDown(e) {
     if ($(id_field).is(":focus")) {
       id_field.selectionStart = id_field.selectionEnd;
       id_field.blur();
-      $('#left-side')[0].focus({ preventScroll: true })
+      focusShortcutPane(id_field)
       return false;
     } else {
       id_field.focus(); // Facilitate changing the id
@@ -999,7 +496,7 @@ function onKeyDown(e) {
     if ($(id_field).is(':focus')) {
       id_field.selectionStart = id_field.selectionEnd
       id_field.blur();
-      $('#left-side')[0].focus({ preventScroll: true })
+      focusShortcutPane(id_field)
       return false;
     } else {
       id_field.focus(); // Facilitate changing the id

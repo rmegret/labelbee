@@ -25,7 +25,7 @@
 // A write through either is reported like any other dirty write, from its own call site.
 //
 // By hand, in a real browser session: the detector is not part of the page. Paste this file in the console (or run it
-// as a DevTools snippet) and call `__dirtyWritesPatchNow()`: the current store is patched in place; then use the page,
+// as a DevTools snippet): it patches the store of the page in place (`__dirtyWritesPatchNow()` returns the promise); then use the page,
 // and read `__dirtyWrites` (dirty writes) and `__dirtyApi` (operations of Events) as tables with console.table.
 (function () {
   if (window.__dirtyWritesInstalled) return;
@@ -139,9 +139,9 @@
     if (!store || store.__dwPatched || !store.events || typeof store.replaceTracks !== 'function') return;
     store.__dwPatched = true;
     const replaceTracks = store.replaceTracks;
-    store.replaceTracks = function (data, info) {
+    store.replaceTracks = function (data, info, ...rest) {
       // replaceTracks goes through events.replace, reported through the API (no longer a dirty write)
-      return replaceTracks.call(store, raws.get(data) || data, info);
+      return replaceTracks.call(store, raws.get(data) || data, info, ...rest);
     };
     const getTags = store.getTags;
     const replaceTags = store.replaceTags;
@@ -206,21 +206,23 @@
     ev.setObserver(__dw_api);
   }
 
+  // The page holds the store in its module only (no global, step 16g): `import()` of the module URL returns the instance
+  // that the page uses (the page loads its modules without query string).
+  function attach() {
+    return import(new URL('js/annotation/AnnotationStore.js', document.baseURI).href).then((m) => {
+      patch(m.AnnotationStore);
+      window.__dirtyWritesAttached = true;
+    });
+  }
   // For a session by hand (see the header): patch the store that the page already has.
-  window.__dirtyWritesPatchNow = () => patch(window.AnnotationStore);
+  window.__dirtyWritesPatchNow = attach;
 
-  // The bridge assigns window.AnnotationStore once, at module load: patch the store at that moment. Pasted into a page
-  // that is already running, the store exists: it is kept and patched at once.
-  let current = window.AnnotationStore;
-  Object.defineProperty(window, 'AnnotationStore', {
-    configurable: true,
-    get() {
-      return current;
-    },
-    set(v) {
-      current = v;
-      patch(v);
-    },
-  });
-  if (current) patch(current);
+  // On a page that loads the modules: at DOMContentLoaded the bridge has run (deferred module scripts come first), so the
+  // store exists, nothing has written to it yet (init() runs at window.onload) and the import is already resolved.
+  // On a page that is already running (pasted by hand), attach at once.
+  function attachIfModulePage() {
+    if (document.querySelector('script[type="module"][src$="labelbeeBridge.js"]')) attach();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attachIfModulePage);
+  else attachIfModulePage();
 })();

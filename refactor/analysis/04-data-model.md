@@ -91,7 +91,7 @@ incremental update exists.
 | `Model.storeObs/getObsHandle(create)` | single observation | `copyObs` |
 | `Model.changeObservationID/obs_swapID` | ID reassignment, may swap | mutate `Tracks` |
 | `OverlayControl` mouse handlers (`onObjectModified`, `onMouseDown_*`) | geometry, new obs, delete | via rect <-> obs sync (`updateRectObsGeometry`) |
-| `SelectionControl.submit_bee/labelToggle/deleteSelected/undo` | fields, labels, delete | direct on `Tracks` + `undoStack` |
+| `SelectionControl.submit_bee/labelToggle/deleteSelected` | fields, labels, delete | direct on `Tracks` |
 | `ZoomOverlay` | `obs.parts`, tag fixes (`bakeTagFix` edits `Tags`) | direct |
 | `ChronoControl.augmentTrackWithTag` | `obs.tag` | direct (read path mutates!) |
 | `cleanObsoleteEvents` (button `cleanObsoleteEventsButton`) | deletes obs | direct, confirm() only, no undo |

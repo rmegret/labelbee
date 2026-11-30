@@ -36,7 +36,7 @@ def run(ui, name, action, audited=False):
     if audited:
         assert ui.js("refresh.unrefreshed") == []
     assert ui.js(AGREE) == ui.js("selection.getKey()")     # ADR 0009 section 0b: the model and fabric's active object select the same key
-    assert ui.js("refreshInstrumented.missing") == []      # every entry point of RefreshInstrumentBridge.js exists
+    assert ui.mod("core/RefreshInstrumentBridge.js", "M.refreshInstrumented.missing") == []      # every entry point of RefreshInstrumentBridge.js exists
     compact = ui.js("refreshLog.tree()")                   # nested: parent(children), consecutive identical siblings as xN
     log = ui.js("refreshLog.filter(e => e.depth === 0).map(e => ({phase: e.phase, ms: e.ms}))")
     ms = {}                                                # top-level entries only: a nested call is already in its parent's time
@@ -72,7 +72,13 @@ def loaded(ui, sample_dir):
 DRAG_MOVE = r"^(?:OverlayControl\.refreshOverlay,updateForm\(updateEventTree\),ZoomOverlay\.refreshZoom,?)+"
 
 
+# A timer-driven chrono update lands after the action: on a loaded machine (parallel run) before the log is read, else after.
+# The baseline never ends with it, so a trailing one is the late one and is not part of the sequence.
+LATE_CHRONO = ",updateChrono(updateTagIntervals,updateTimeMark,updateTrackWindowSpan)"
+
+
 def normalize(name, got):
+    got = got.removesuffix(LATE_CHRONO)
     return re.sub(DRAG_MOVE, "MOVE*,", got) if name == "drag" else got
 
 
@@ -81,7 +87,7 @@ def check(name, got):
     got = normalize(name, got)
     if os.environ.get("UPDATE_REFRESH_BASELINE"):
         return
-    assert got == json.loads(BASELINE.read_text())[name]
+    assert got == normalize(name, json.loads(BASELINE.read_text())[name])
 
 
 def test_l1_load_events(ui, sample_dir):
@@ -137,8 +143,9 @@ def test_l8_swap_id(ui, sample_dir):
     def act():
         ui.page.click("#swapID")
         ui.page.fill("#swapNewIDInput", "7")
-        ui.page.click("#alerttext button:has-text('SWAP')")
-        ui.page.click("#alerttext button:has-text('CONFIRM')")
+        ui.page.click("#swapIdNext")
+        ui.page.click("#swapIdConfirm")
+        ui.page.wait_for_selector("#swapIdDialog", state="hidden")
 
     check("swap", run(ui, "swap", act, audited=True))
 
@@ -167,7 +174,7 @@ def test_l11_bulk_delete_of_false_alarms(ui, sample_dir):
 
 
 def test_l12_tracks_csv_from_a_uri(ui):
-    """The server and CSV loaders called `setTracks` (which refreshes) and then refreshed again themselves (ADR 0009 Q36); step 5 deletes
+    """The server and CSV loaders called `loadTracks` (which refreshes) and then refreshed again themselves (ADR 0009 Q36); step 5 deletes
     their own refresh one loader at a time: this one (tracks CSV from a URI) refreshes once, like the file "Load"."""
     ui.open()
     ui.settle()
@@ -175,8 +182,8 @@ def test_l12_tracks_csv_from_a_uri(ui):
     ui.prompt_answers.append("/data/sample/tracks.csv")
 
     def act():
-        ui.page.click("a[onclick*='clickLoadTracksCSVFromServer']")
-        ui.page.wait_for_function("events.info && events.info.source.includes('CSV')")
+        ui.page.click("a[onclick*='fileIO.loadTracksFromURI']")
+        ui.wait_js("events.info && events.info.source.includes('CSV')")
 
     check("load_csv", run(ui, "load_csv", act))
 
@@ -188,7 +195,7 @@ BIG = """(() => {
     for (let i = 0; i < 30; i++)
       data[f].push({id: String(i), frame: f, time: f / 20, x: 10 + 15 * i, y: 100, width: 12, height: 12, cx: 16 + 15 * i, cy: 106, angle: 0, notes: "", labels: ""});
   }
-  setTracks({info: {type: "events-multiframe", source: "refresh test"}, data});
+  M.loadTracks({info: {type: "events-multiframe", source: "refresh test"}, data});
 })()"""
 
 
@@ -198,7 +205,7 @@ def test_l13_edit_with_18000_observations(ui):
     ui.open_panel("Annotations")
     ui.open_subpanel("Labels")
     ui.open_subpanel("BeeID")
-    ui.js(BIG)
+    ui.mod("commands/Load.js", BIG)
     ui.wait_tracks("n >= 18000")
     ui.settle(1500)
     ui.click_box("1")
@@ -275,7 +282,7 @@ def test_l16_overlay_writers_leave_no_store_write_unrefreshed(ui, sample_dir):
         ui.page.keyboard.up("Control")
 
     run(ui, "ctrl_drag", lambda: ctrl(lambda: ui.drag(a, b)), audited=True)
-    ui.page.wait_for_function("Object.keys(events.getFrame(9)).length === 1")
+    ui.wait_js("Object.keys(events.getFrame(9)).length === 1")
     assert ui.js("refreshLog.tree()").count("refresh.rebuild(") == 1                           # one rebuild, not the old two
     ui.goto_frame(11)
     run(ui, "ctrl_click_too_small", lambda: ctrl(lambda: ui.page.mouse.click(a["x"], a["y"])), audited=True)
@@ -294,8 +301,8 @@ def test_l17_span_buttons_leave_no_store_write_unrefreshed(ui, sample_dir):
             header.click()
     ui.page.check("#showSelected")
     ui.click_box("1")
-    start = ui.js("flatTracksAll.find(t => t.obs.frame === 0 && String(t.obs.ID) === '1').span")
-    run(ui, "span_extend", lambda: ui.page.click("button[onclick=\"modifyCurrentObsSpan('extendright')\"]"), audited=True)
+    start = ui.mod("chrono/ChronoState.js", "M.chronoState.flatTracksAll.find(t => t.obs.frame === 0 && String(t.obs.ID) === '1').span")
+    run(ui, "span_extend", lambda: ui.page.click("button[onclick=\"editor.modifySpan('extendright')\"]"), audited=True)
     assert ui.tracks()["0"]["1"]["span"] == {"f1": start["f1"], "f2": start["f2"] + 10}
     assert ui.js("refreshLog.tree()").count("refreshChronogram(") == 1
     RESULTS.pop("span_extend")                                                                 # audited only, not pinned in the baseline
@@ -318,11 +325,11 @@ def test_l18_visit_widget_leaves_no_store_write_unrefreshed(ui):
     ui.page.click("#visitblockdiv .pick-pollinator")
     p = ui.box_center("P1")
     ui.page.mouse.click(p["x"], p["y"])
-    ui.page.wait_for_function("document.querySelector('#visitblockdiv #pollinator_id').textContent === 'P1'")
+    ui.wait_js("document.querySelector('#visitblockdiv #pollinator_id').textContent === 'P1'")
     ui.page.click("#visitblockdiv .pick-flower")
     p = ui.box_center("F1")
     ui.page.mouse.click(p["x"], p["y"])
-    ui.page.wait_for_function("document.querySelector('#visitblockdiv #flower_id').textContent === 'F1'")
+    ui.wait_js("document.querySelector('#visitblockdiv #flower_id').textContent === 'F1'")
     run(ui, "visit_new", lambda: ui.page.click("#visitblockdiv .new-visit"), audited=True)
     assert ui.js("!!events.get(0, 'V-P1-F1')")
     assert ui.js("refreshLog.tree()").count("refresh.rebuild(") == 1
@@ -374,30 +381,30 @@ def test_l21_clean_obsolete_events_leaves_no_store_write_unrefreshed(ui, sample_
     """ADR 0009 step 4e, ChronoControl.js: 'Clean obsolete events' (a loop of `events.delete`) ends with one rebuild."""
     loaded(ui, sample_dir)
     ui.js("events.forEach((obs, F, id) => events.update(F, id, {labels: 'falsealarm'}))")
-    run(ui, "clean_obsolete", lambda: ui.js("cleanObsoleteEvents()"), audited=True)
+    run(ui, "clean_obsolete", lambda: ui.mod("chrono/ChronoData.js", "M.cleanObsoleteEvents()"), audited=True)
     assert ui.js("refreshLog.tree()").count("refresh.rebuild(") == 1
     assert ui.js("Object.keys(events.toObject()).length") == 0                                 # sample events carry no tag: all deleted
     RESULTS.pop("clean_obsolete")                                                              # audited only, not pinned in the baseline
 
 
-LOADERS = {   # each used to refresh again after `setTracks` / `setTags` (ADR 0009 Q36). Not covered: the loaders that need a database record
+LOADERS = {   # each used to refresh again after `loadTracks` / `loadTags` (ADR 0009 Q36). Not covered: the loaders that need a database record
               # (server dialog `loadEvents`, `loadEventsFromServerByID`) or the DB (`loadTracksCSVFromDB`)
-    "tracks_csv": "loadTracksCSVFromServer('/data/sample/tracks.csv')",
-    "tracks_tagged_csv": "loadTrackTaggedCSVFromServer('/data/sample/tracks_tagged.csv')",
-    "tags_csv": "loadTagsCSVFromServer('/data/sample/tracks_tagged.csv')",
-    "converted_csv": "loadConvertedCSVFromServer('/data/sample_gurabo/sample_gurabo.cfr.mp4.events.csv', events_csv_to_json, 'cxcy', 'events')",
-    "events_json_url": "eventsFromServer('/data/sample/events_v2.json')",
+    "tracks_csv": "M.loadCSVFromServer('/data/sample/tracks.csv', 'tracks')",
+    "tracks_tagged_csv": "M.loadCSVFromServer('/data/sample/tracks_tagged.csv', 'tracks_tagged')",
+    "tags_csv": "M.loadCSVFromServer('/data/sample/tracks_tagged.csv', 'tags')",
+    "converted_csv": "M.loadCSVFromServer('/data/sample_gurabo/sample_gurabo.cfr.mp4.events.csv', 'events')",
+    "events_json_url": "M.eventsFromServer('/data/sample/events_v2.json')",
 }
 
 
 @pytest.mark.parametrize("name", list(LOADERS))
 def test_l22_loaders_refresh_once(ui, name):
-    """ADR 0009 step 5 (Q36): every loader refreshes once (`setTracks` or `setTags` does it), not a second time on its own."""
+    """ADR 0009 step 5 (Q36): every loader refreshes once (`loadTracks` or `loadTags` does it), not a second time on its own."""
     ui.open()
     ui.settle()
     ui.js("refreshLog.clear()")
-    ui.js(LOADERS[name])
-    ui.page.wait_for_function("Object.keys(events.toObject()).length > 0")
+    ui.mod("commands/LoadFromServer.js", LOADERS[name])
+    ui.wait_js("Object.keys(events.toObject()).length > 0")
     ui.settle(1000)
     tree = ui.js("refreshLog.tree()")
     assert tree.count("refreshChronogram(") == 1 and tree.count("VideoControl.onFrameChanged(") == 1, tree
@@ -419,12 +426,12 @@ def test_l23_selection_model_follows_fabric(ui, sample_dir):
     ui.goto_frame(10)
     same()
     assert ui.js("selection.getId()") == "1"                        # the id follows the frame
-    ui.js("selection.select(getCurrentFrame(), 'no-such-id'); refresh.selection()")
+    ui.js("selection.select(videoControl.getCurrentFrame(), 'no-such-id'); refresh.selection()")
     same()
     assert ui.js("selection.getKey()") is None and ui.js("selection.getId()") == "no-such-id"
-    ui.js("selection.select(getCurrentFrame(), '1'); refresh.selection()")
+    ui.js("selection.select(videoControl.getCurrentFrame(), '1'); refresh.selection()")
     same()
-    ui.js("deselectBee()")
+    ui.mod("SelectionControl.js", "M.deselectBee()")
     same()
     assert ui.js("selection.getId()") is None                       # explicit deselect forgets the id
 
@@ -437,7 +444,7 @@ def test_l24_overlay_update_redraws_over_a_clean_frame(ui, sample_dir):
     ui.goto_frame(10)
     ui.settle(500)
     pixels = "(() => { const c = overlay.canvas; const d = overlay.ctx.getImageData(0, 0, c.width, c.height).data; let h = 0; for (let i = 0; i < d.length; i++) h = (h * 31 + d[i]) | 0; return h; })()"
-    ui.js("showObsTracks = true; overlay.trackWindow.backward = 20; overlay.trackWindow.forward = 20; overlay.hardRefresh()")
+    ui.js("overlay.opts.showObsTracks = true; chrono.config.trackWindow.trackWindowBackward = 20; chrono.config.trackWindow.trackWindowForward = 20; overlay.hardRefresh()")
     one = ui.js(pixels)
     ui.js("overlay.refreshOverlay(); overlay.refreshOverlay(); overlay.refreshOverlay()")
     assert ui.js(pixels) == one                                     # the update erases the previous plot
@@ -447,9 +454,9 @@ def test_l24_overlay_update_redraws_over_a_clean_frame(ui, sample_dir):
 
     ui.js("refreshLog.clear()")
     ui.js("overlay.canvasTransformPan(5, 5)")
-    ui.js("onTrackWindowChanged()")
+    ui.js("chrono.trackWindow.onChanged()")
     ui.js("overlay.canvasTransformScale(1.1, [100, 100])")
     ui.settle(300)
-    assert ui.js("refreshInstrumented.missing") == []
+    assert ui.mod("core/RefreshInstrumentBridge.js", "M.refreshInstrumented.missing") == []
     calls = ui.js("refreshLog.tree()")
     assert "hardRefresh" not in calls and "videoControl.refresh" not in calls, calls

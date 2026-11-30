@@ -111,6 +111,8 @@ Take-aways:
 
 ## 3.5 Event bus (jQuery events on plain objects)
 
+Phase 1 state. For the present code see [11-events](11-events.md).
+
 | Emitter (target) | Event | Listeners |
 |------------------|-------|-----------|
 | `videoControl` | `frame:changed` | `updateTimeMark`, `updateTrackWindowSpan`, `overlay` (`trackWindow:change` re-trigger), `gotoEvent_seekCB` |

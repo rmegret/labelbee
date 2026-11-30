@@ -17,7 +17,7 @@ const alertHtml = (rec) => {
 
 test('tagsFromServer keeps returning undefined: FromServerDialog.loadEvents reads it as "success" (DEBT-719)', async () => {
   const { ctx } = (await loadIoEnv())({ net: { getJSON: { ok: { data: { data: { info: { type: 'tags-multiframe' }, data: {} } } } } }, init: { Tags: {} } });
-  assert.equal(ctx.tagsFromServer('T1', 'div'), undefined);
+  assert.equal(ctx.tagsFromServer('T1'), undefined);
   await new Promise((r) => setImmediate(r));
 });
 
@@ -27,7 +27,25 @@ test('loadEventsFromServerByID resolves once the events are loaded and sets the 
   assert.ok(isThenable(p));
   await p;
   assert.equal(JSON.stringify(Object.keys(ctx.AnnotationStore.events.toObject())), '["0"]');
-  assert.deepEqual(rec.fx.filter((f) => f[0] === 'basedOn'), [['basedOn', 12]]);
+  assert.deepEqual({ ...ctx.AnnotationStore.getBasedOn() }, { source: 'server-db', id: 12, retrievedOn: '2000-01-02T03:04:05.000Z' });
+});
+
+// The lineage of the next save (ADR 0016, step 14g): every load of events replaces it with its own source, an erase clears it
+test('every load of events sets the lineage to its own source, and an erase clears it', async () => {
+  const env = await loadIoEnv();
+  const T = '2000-01-02T03:04:05.000Z';
+  const { ctx } = env({ net: { ajax: { ok: { data: { data: evts } } } } });
+  await ctx.loadEventsFromServerByID(12);
+  assert.equal(ctx.AnnotationStore.getBasedOn().source, 'server-db');
+  await ctx.loadEventsFromFile({ target: { files: [{ name: 'a.json', text: evts }], value: 'x' } });
+  assert.deepEqual({ ...ctx.AnnotationStore.getBasedOn() }, { source: 'local-file', id: 'a.json', retrievedOn: T });
+  ctx.eraseEvents();
+  assert.equal(ctx.AnnotationStore.getBasedOn(), undefined);
+  const e2 = env({ net: { getJSON: { ok: { data: { data: evts } } }, csv: { ok: [csvRow] } } });
+  await e2.ctx.loadCSVFromServer('/d/t.tracks.csv', 'tracks');
+  assert.deepEqual({ ...e2.ctx.AnnotationStore.getBasedOn() }, { source: 'server-file', id: '/d/t.tracks.csv', retrievedOn: T });
+  e2.ctx.loadTags({});
+  assert.equal(e2.ctx.AnnotationStore.getBasedOn().source, 'server-file', 'the tags have no lineage and leave the events one alone');
 });
 
 test('loadEventsFromServerByID rejects on a request error or invalid data, and shows the message (DEBT-722, Q23)', async () => {
@@ -61,24 +79,24 @@ test('eventsFromServer returns a Promise that resolves after the apply stage', a
 });
 
 test('an exception of the apply stage is not handled as a request error', async () => {
-  // eventsFromServer: a failing setTracks is reported as a load error, not through showAjaxError
+  // eventsFromServer: a failing loadTracks is reported as a load error, not through showAjaxError
   // (which would read jqXHR.responseText of an undefined jqXHR), and the rejection goes on
   const { ctx, rec } = (await loadIoEnv())({ net: { ajax: { ok: JSON.parse(evts) } } });
-  ctx.setTracks = () => { throw new RangeError('apply failed'); };
+  ctx.loadTracks = () => { throw new RangeError('apply failed'); };
   await assert.rejects(ctx.eventsFromServer('/u'), (e) => e.name === 'RangeError');
   assert.match(alertHtml(rec), /loading events from \/u<br>apply failed/);
   assert.doesNotMatch(alertHtml(rec), /Status:/);
 });
 
-test('a load error goes to the from-server dialog when it is open, else to the main alert (Q23)', async () => {
-  const open = (await loadIoEnv())({ net: { ajax: { err: true }, visible: { '#from-server-dialog': true } } });
-  await assert.rejects(open.ctx.loadEventsFromServerByID(12));
-  assert.equal(open.rec.fx.some((f) => f[0] === 'setMessage' && f[1] === 'red' && /Could not load video_data id=12/.test(f[2])), true);
-  assert.equal(alertHtml(open.rec), undefined);
-  const closed = (await loadIoEnv())({ net: { ajax: { err: true } } });
-  await assert.rejects(closed.ctx.loadEventsFromServerByID(12));
-  assert.equal(closed.rec.fx.some((f) => f[0] === 'setMessage' && f[1] === 'red'), false);
-  assert.match(alertHtml(closed.rec), /Could not load video_data id=12/);
+test('a load error goes to the report of whoever started the load, else to the main alert (Q23)', async () => {
+  const { ctx, rec } = (await loadIoEnv())({ net: { ajax: { err: true } } });
+  const told = [];
+  await assert.rejects(ctx.loadEventsFromServerByID(12, { error: (html) => told.push(html) }));
+  assert.match(told.join(), /Could not load video_data id=12/);
+  assert.equal(alertHtml(rec), undefined);
+  const page = (await loadIoEnv())({ net: { ajax: { err: true } } });
+  await assert.rejects(page.ctx.loadEventsFromServerByID(12));
+  assert.match(alertHtml(page.rec), /Could not load video_data id=12/);
 });
 
 test('markup in an error message or file name is escaped in the alert (Q23)', async () => {
@@ -100,7 +118,7 @@ test('a rejected format is an error: nothing is refreshed, the model is kept, th
 
 test('CSV loaders return their Promise', async () => {
   const { ctx } = (await loadIoEnv())({ net: { csv: { ok: [csvRow] } } });
-  const p = ctx.loadTracksCSVFromServer('/t.csv');
+  const p = ctx.loadCSVFromServer('/t.csv');
   assert.ok(isThenable(p));
   await p;
   assert.equal(JSON.stringify(Object.keys(ctx.AnnotationStore.events.toObject())), '["0"]');
@@ -108,5 +126,5 @@ test('CSV loaders return their Promise', async () => {
 
 test('a failed request still rejects the CSV loader Promise (no catch, DEBT-725)', async () => {
   const { ctx } = (await loadIoEnv())({ net: { csv: { err: true } } });
-  await assert.rejects(ctx.loadTracksCSVFromServer('/t.csv'), (e) => e.name === 'Error');
+  await assert.rejects(ctx.loadCSVFromServer('/t.csv'), (e) => e.name === 'Error');
 });

@@ -72,7 +72,10 @@ def devroot(tmp_path_factory):
     (gurabo / "mp4" / "test").mkdir(parents=True)
     (gurabo / "tracks" / "test").mkdir(parents=True)
     shutil.copy(sample / "sample.mp4", gurabo / "mp4" / "test" / "v.mp4")
-    shutil.copy(sample / "sample.info.json", gurabo / "mp4" / "test" / "v.info.json")
+    # loading a video by its path reads <video>.stream.json (ffprobe-like), which the dataset has next to each video
+    (gurabo / "mp4" / "test" / "v.mp4.stream.json").write_text(json.dumps({"video_info": {
+        "nb_frames": str(VIDEO_FPS * VIDEO_SECONDS), "width": 480, "height": 270,
+        "r_frame_rate": f"{VIDEO_FPS}/1", "duration": str(VIDEO_SECONDS)}}))
     shutil.copy(SAMPLE_SRC / "tracks_tagged.csv", gurabo / "tracks" / "test" / "v.mp4.tracks_tagged.csv")
     # the events and detections CSV of sample_gurabo, for the loader dialog (CSV schemas)
     gur = web / "data" / "sample_gurabo"
@@ -138,6 +141,11 @@ def ui(page, server, saved_dir, tmp_path, request):
     a = App(page, server, tmp_path)
     yield a
     if detector:
+        try:                                   # a detector that did not attach would report nothing: fail instead
+            unattached = page.evaluate("""!!document.querySelector('script[src$="labelbeeBridge.js"]') && !window.__dirtyWritesAttached""")
+        except Exception:
+            unattached = False
+        assert not unattached, "the dirty-write detector (dirty_writes.js) did not attach to the store of this page"
         try:
             found = page.evaluate("window.__dirtyWrites || {}")
             api = page.evaluate("window.__dirtyApi || {}")
@@ -194,9 +202,30 @@ EVENTS_OPERATIONS = ("replace", "create", "commit", "update", "delete", "rename"
 
 
 def pytest_sessionfinish(session):
+    cfg = session.config
+    if hasattr(cfg, "workerinput"):         # pytest-xdist worker: hand the collections to the controller (pytest_testnodedown)
+        cfg.workeroutput["dirty"] = {       # JSON only: the sets become lists
+            "writes": {k: {**e, "tests": sorted(e["tests"])} for k, e in cfg._dirty_writes.items()},
+            "api": {k: {**e, "tests": sorted(e["tests"])} for k, e in cfg._dirty_api.items()},
+            "seen": sorted(cfg._dirty_seen)}
+        return
     path = session.config.getoption("--dirty-writes")
     if path:
         Path(path).write_text(json.dumps({"dirty": _dirty_rows(session.config), "api": _api_rows(session.config)}, indent=1))
+
+
+def pytest_testnodedown(node, error):
+    """pytest-xdist, on the controller: merge what a finished worker collected (the same keys add up, as in the `ui` teardown)."""
+    out = getattr(node, "workeroutput", {}).get("dirty")
+    if not out:
+        return
+    cfg = node.config
+    for source, target in ((out["writes"], cfg._dirty_writes), (out["api"], cfg._dirty_api)):
+        for key, e in source.items():
+            merged = target.setdefault(key, {**e, "count": 0, "tests": set()})
+            merged["count"] += e["count"]
+            merged["tests"].update(e["tests"])
+    cfg._dirty_seen.update(tuple(s) for s in out["seen"])
 
 
 def pytest_terminal_summary(terminalreporter):

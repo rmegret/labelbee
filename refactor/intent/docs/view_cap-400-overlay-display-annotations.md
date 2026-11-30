@@ -76,7 +76,7 @@ The overlay is made of three stacked elements inside `.canvaswrapper` (inside `#
 - **Group:** [CAP-400](view_capabilities.md#cap-400-overlay-display-and-annotations "Overlay display and annotations")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `OverlayControl`, `canvasSetVideoSize`, `onMouseDown2`, `onMouseWheel`
+  - `OverlayControl.js`: `OverlayControl`, `canvasSetVideoSize`, `onMouseDown2`, `onMouseWheel`
   - [labelbee/static/labelbee/js/labelBee.js](../../../labelbee/static/labelbee/js/labelBee.js): `init`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#canvasresize`, `#canvas`, `#canvas1`, `#video`
 - **Links:** [SEAM-401](view_seams.md#seam-401-overlay---videocontrol-frame-refresh-and-frame-source "Overlay <-> VideoControl (frame refresh and frame source)"), [SEAM-402](view_seams.md#seam-402-overlay-boxes---selectioncontrol-selection-and-commit "Overlay boxes <-> SelectionControl (selection and commit)"), [DEBT-408](view_debt.md#debt-408-canvas-sizing-issues "Canvas sizing issues")
@@ -88,8 +88,8 @@ The overlay is made of three stacked elements inside `.canvaswrapper` (inside `#
 - **Group:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `hardRefresh`, `createRectsFromTracks`
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoControl.prototype.refresh`
+  - `OverlayControl.js`: `hardRefresh`, `createRectsFromTracks`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.prototype.refresh`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `selectBeeByID`, `updateDeleteButton`, `updateUndoButton`
 - **Links:** [INV-002](view_invariants.md#inv-002-interactive-responsiveness "Interactive responsiveness"), [BEH-419](#beh-419-one-box-per-valid-id-of-the-current-frame "One box per valid ID of the current frame"), [BEH-440](#beh-440-interaction-modes-main-pick-frame-and-edit-visit "Interaction modes main, pick-frame and edit-visit"), [SEAM-401](view_seams.md#seam-401-overlay---videocontrol-frame-refresh-and-frame-source "Overlay <-> VideoControl (frame refresh and frame source)")
 
@@ -99,7 +99,7 @@ The overlay is made of three stacked elements inside `.canvaswrapper` (inside `#
 
 - **Group:** [CAP-400](view_capabilities.md#cap-400-overlay-display-and-annotations "Overlay display and annotations")
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `refreshOverlay`, `refreshRectFromObs`, `plotTagsTracks`, `plotTags`, `plotTracks`, `plotROI`, `plotExcludeRects`
+  - `OverlayControl.js`: `refreshOverlay`, `refreshRectFromObs`, `plotTagsTracks`, `plotTags`, `plotTracks`, `plotROI`, `plotExcludeRects`
 - **Links:** [BEH-402](#beh-402-hard-refresh-rebuilds-all-boxes-for-the-current-frame "Hard refresh rebuilds all boxes for the current frame"), [BEH-412](#beh-412-export-frame "Export frame"), [BEH-445](#beh-445-tag-sample-filter-composition "Tag sample filter composition"), [BEH-446](#beh-446-region-of-interest-and-exclusion-rectangles "Region of interest and exclusion rectangles")
 
 ## BEH-404: Video frame painting depends on the video mode
@@ -109,8 +109,8 @@ The overlay is made of three stacked elements inside `.canvaswrapper` (inside `#
 - **Group:** [CAP-400](view_capabilities.md#cap-400-overlay-display-and-annotations "Overlay display and annotations")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `redrawVideoFrame`
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `flagCopyVideoToCanvas`, `currentMode`
+  - `OverlayControl.js`: `redrawVideoFrame`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `flagCopyVideoToCanvas`, `currentMode`
 - **Links:** [BEH-405](#beh-405-image-difference-display "Image difference display"), [BEH-409](#beh-409-overlay-option-toggles "Overlay option toggles"), [BEH-407](#beh-407-canvas-to-video-coordinate-transform-and-its-clamping "Canvas to video coordinate transform and its clamping"), [DEBT-408](view_debt.md#debt-408-canvas-sizing-issues "Canvas sizing issues"), [OQ-402](../../QUESTIONS.md#oq-402 "Which video display modes are in routine use")
 
 ## BEH-405: Image difference display
@@ -120,7 +120,7 @@ Option `showImageDiff` (button class `overlayOpts-showImageDiff`, "Image Diff", 
 - **Group:** [CAP-400](view_capabilities.md#cap-400-overlay-display-and-annotations "Overlay display and annotations")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `redrawVideoFrameDiff`, `diffImage`
+  - `OverlayControl.js`: `redrawVideoFrameDiff`, `diffImage`
 - **Links:** [BEH-404](#beh-404-video-frame-painting-depends-on-the-video-mode "Video frame painting depends on the video mode"), [BEH-409](#beh-409-overlay-option-toggles "Overlay option toggles")
 
 ## BEH-406: Canvas size follows the video size and the user resize
@@ -130,8 +130,8 @@ On `videosize:changed` (w, h), `canvasSetVideoSize` stores `overlay.videoSize = 
 - **Group:** [CAP-400](view_capabilities.md#cap-400-overlay-display-and-annotations "Overlay display and annotations")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `canvasSetVideoSize`, `refreshCanvasSize`, `optsClick`
-  - [labelbee/static/labelbee/js/VideoControl.js](../../../labelbee/static/labelbee/js/VideoControl.js): `VideoControl`
+  - `OverlayControl.js`: `canvasSetVideoSize`, `refreshCanvasSize`, `optsClick`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#canvasresize`, `#videoSize`, `#canvasSize`
 - **Links:** [BEH-407](#beh-407-canvas-to-video-coordinate-transform-and-its-clamping "Canvas to video coordinate transform and its clamping"), [BEH-409](#beh-409-overlay-option-toggles "Overlay option toggles"), [DEBT-408](view_debt.md#debt-408-canvas-sizing-issues "Canvas sizing issues")
 
@@ -142,7 +142,7 @@ The view is a pan/zoom window on the video, stored in the global six-array `canv
 - **Group:** [CAP-400](view_capabilities.md#cap-400-overlay-display-and-annotations "Overlay display and annotations")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `canvasTransform_Fix`, `canvasTransformReset`, `canvasTransformSet`, `canvasTransformScale`, `canvasTransformPan`, `canvasTransformCenter`, `canvasToVideoPoint`, `videoToCanvasPoint`, `canvasToVideoRect`, `videoToCanvasRect`, `obsToCanvasRect`
+  - `OverlayControl.js`: `canvasTransform_Fix`, `canvasTransformReset`, `canvasTransformSet`, `canvasTransformScale`, `canvasTransformPan`, `canvasTransformCenter`, `canvasToVideoPoint`, `videoToCanvasPoint`, `canvasToVideoRect`, `videoToCanvasRect`, `obsToCanvasRect`
 - **Links:** [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [SEAM-403](view_seams.md#seam-403-view-transform-canvas---video-coordinates "View transform (canvas <-> video coordinates)"), [DEBT-407](view_debt.md#debt-407-module-state-held-in-implicit-globals "Module state held in implicit globals")
 
 ## BEH-408: Zoom and pan gestures
@@ -152,7 +152,7 @@ Alt+Ctrl+mouse wheel over the canvas zooms around the cursor: `scaling = 2^(whee
 - **Group:** [CAP-400](view_capabilities.md#cap-400-overlay-display-and-annotations "Overlay display and annotations")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `onMouseWheel`, `onMouseWheel_Zooming`, `onMouseWheel_Panning`, `onMouseDown_panning`, `onMouseDown2`
+  - `OverlayControl.js`: `onMouseWheel`, `onMouseWheel_Zooming`, `onMouseWheel_Panning`, `onMouseDown_panning`, `onMouseDown2`
 - **Links:** [DEC-004](view_decisions.md#dec-004-the-code-is-the-reference-for-behavior "The code is the reference for behavior"), [BEH-407](#beh-407-canvas-to-video-coordinate-transform-and-its-clamping "Canvas to video coordinate transform and its clamping"), [BEH-426](#beh-426-click-mode-new-annotation "Click mode 'New annotation'"), [INV-002](view_invariants.md#inv-002-interactive-responsiveness "Interactive responsiveness")
 
 ## BEH-409: Overlay option toggles
@@ -162,7 +162,7 @@ Alt+Ctrl+mouse wheel over the canvas zooms around the cursor: `scaling = 2^(whee
 - **Group:** [CAP-400](view_capabilities.md#cap-400-overlay-display-and-annotations "Overlay display and annotations")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `optsClick`, `updateOptsButtons`
+  - `OverlayControl.js`: `optsClick`, `updateOptsButtons`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `Display and Click Mode panels (overlayOpts buttons)`
 - **Links:** [BEH-406](#beh-406-canvas-size-follows-the-video-size-and-the-user-resize "Canvas size follows the video size and the user resize"), [BEH-413](#beh-413-box-rendering-style-and-handles "Box rendering style and handles"), [BEH-426](#beh-426-click-mode-new-annotation "Click mode 'New annotation'"), [BEH-427](#beh-427-click-mode-select-diff-time "Click mode 'Select diff. time'"), [BEH-428](#beh-428-click-mode-auto-centering "Click mode 'Auto centering'"), [BEH-430](#beh-430-resize-around-center-option "Resize around center option"), [BEH-451](#beh-451-pick-frame-timeline-buttons-and-options "Pick-frame timeline buttons and options"), [BEH-456](#beh-456-labels-and-notes-text-on-a-box "Labels and notes text on a box"), [SEAM-402](view_seams.md#seam-402-overlay-boxes---selectioncontrol-selection-and-commit "Overlay boxes <-> SelectionControl (selection and commit)")
 
@@ -173,7 +173,7 @@ The constructor sets the module-level flags and the checkboxes to: `showObs` (`#
 - **Group:** [CAP-402](view_capabilities.md#cap-402-tag-display-on-the-frame "Tag display on the frame")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `OverlayControl`, `onShowObsChanged`, `onShowTagsChanged`, `onShowTagsTracksChanged`
+  - `OverlayControl.js`: `OverlayControl`, `onShowObsChanged`, `onShowTagsChanged`, `onShowTagsTracksChanged`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#showObs`, `#showObsTracks`, `#showTags`, `#showTagsOrientation`, `#showTagsTracks`, `#showSelectedTagsTracks`
 - **Links:** [BEH-403](#beh-403-soft-refresh-draws-layers-in-a-fixed-order "Soft refresh draws layers in a fixed order"), [BEH-444](#beh-444-tag-tracks-trajectory-of-tags "Tag tracks (trajectory of tags)"), [DEBT-407](view_debt.md#debt-407-module-state-held-in-implicit-globals "Module state held in implicit globals")
 
@@ -183,7 +183,7 @@ Five text inputs set how a box is annotated on the overlay: `#overlayOpts-ID_dot
 
 - **Group:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes")
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `onOverlayParamsChanged`, `updateOptsButtons`
+  - `OverlayControl.js`: `onOverlayParamsChanged`, `updateOptsButtons`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#overlayOpts-ID_dotRadius`, `#overlayOpts-ID_fontSize`, `#overlayOpts-ID_color`, `#overlayOpts-ID_offsetType`, `#overlayOpts-label_offsetType`
 - **Links:** [BEH-415](#beh-415-id-dot-id-text-and-span-text-on-a-box "ID dot, ID text and span text on a box"), [BEH-409](#beh-409-overlay-option-toggles "Overlay option toggles")
 
@@ -194,7 +194,7 @@ The button "Export frame" (`overlay.exportFrame()`) extracts the current frame i
 - **Group:** [CAP-400](view_capabilities.md#cap-400-overlay-display-and-annotations "Overlay display and annotations")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `exportFrame`, `openVideoNewTab`
+  - `OverlayControl.js`: `exportFrame`, `openVideoNewTab`
 - **Links:** [SEAM-401](view_seams.md#seam-401-overlay---videocontrol-frame-refresh-and-frame-source "Overlay <-> VideoControl (frame refresh and frame source)")
 
 ## BEH-413: Box rendering style and handles
@@ -204,7 +204,7 @@ Each bee box is a `fabric.BeeRect` (subclass of `fabric.Rect`, type `beerect`) w
 - **Group:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `fabric.BeeRect`, `refreshRectStyle`, `addRectFromObs`
+  - `OverlayControl.js`: `fabric.BeeRect`, `refreshRectStyle`, `addRectFromObs`
 - **Links:** [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [BEH-414](#beh-414-dot-only-mode-show-rect-off "Dot-only mode (Show Rect off)"), [BEH-430](#beh-430-resize-around-center-option "Resize around center option"), [BEH-431](#beh-431-box-angle-control "Box angle control")
 
 ## BEH-414: Dot-only mode (Show Rect off)
@@ -214,7 +214,7 @@ When `showRect` is off, every box is drawn as a dot of diameter `2*ID_dotRadius`
 - **Group:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `updateRectFromObsGeometry`, `updateRectObsGeometry`, `identifyBeeRect`
+  - `OverlayControl.js`: `updateRectFromObsGeometry`, `updateRectObsGeometry`, `identifyBeeRect`
 - **Links:** [BEH-413](#beh-413-box-rendering-style-and-handles "Box rendering style and handles"), [BEH-418](#beh-418-box-and-observation-geometry-stay-in-sync "Box and observation geometry stay in sync"), [BEH-409](#beh-409-overlay-option-toggles "Overlay option toggles")
 
 ## BEH-415: ID dot, ID text and span text on a box
@@ -224,7 +224,7 @@ When `showRect` is off, every box is drawn as a dot of diameter `2*ID_dotRadius`
 - **Group:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `identifyBeeRect`, `fabric.BeeRect`
+  - `OverlayControl.js`: `identifyBeeRect`, `fabric.BeeRect`
 - **Links:** [BEH-411](#beh-411-id-appearance-parameters "ID appearance parameters"), [BEH-414](#beh-414-dot-only-mode-show-rect-off "Dot-only mode (Show Rect off)"), [BEH-416](#beh-416-wrong-id-display "Wrong-ID display"), [BEH-417](#beh-417-predicted-annotations-drawn-transparent "Predicted annotations drawn transparent"), [BEH-456](#beh-456-labels-and-notes-text-on-a-box "Labels and notes text on a box"), [DEC-003](view_decisions.md#dec-003-labels-are-generic "Labels are generic")
 
 ## BEH-416: Wrong-ID display
@@ -233,7 +233,7 @@ If the observation has the label `wrongid` (`hasLabel(obs, "wrongid")`), the ID 
 
 - **Group:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes")
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `identifyBeeRect`
+  - `OverlayControl.js`: `identifyBeeRect`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `hasLabel`
 - **Links:** [BEH-415](#beh-415-id-dot-id-text-and-span-text-on-a-box "ID dot, ID text and span text on a box"), [DEC-003](view_decisions.md#dec-003-labels-are-generic "Labels are generic"), [OQ-006](../../QUESTIONS.md#oq-006 "Label semantics")
 
@@ -244,7 +244,7 @@ With option `showPredictedStatus` ("Transparent prediction", default off), each 
 - **Group:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `identifyBeeRect`
+  - `OverlayControl.js`: `identifyBeeRect`
 - **Links:** [BEH-415](#beh-415-id-dot-id-text-and-span-text-on-a-box "ID dot, ID text and span text on a box"), [OQ-411](../../QUESTIONS.md#oq-411 "Characterizing known crashes"), [DEBT-409](view_debt.md#debt-409-box-clone-omits-span-predicted-and-tag-drawing-re-reads-tracks-transparent-prediction-crashes-severity-h "Box clone omits span, predicted and tag; drawing re-reads Tracks; transparent prediction crashes (severity H)")
 
 ## BEH-418: Box and observation geometry stay in sync
@@ -254,8 +254,8 @@ A box holds a clone of its observation (`cloneObs` = `copyObs` into an empty obj
 - **Group:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `updateRectFromObsGeometry`, `updateRectObsGeometry`, `rotatedRectGeometry`, `addRectFromObs`
-  - [labelbee/static/labelbee/js/Model.js](../../../labelbee/static/labelbee/js/Model.js): `cloneObs`, `copyObs`
+  - `OverlayControl.js`: `updateRectFromObsGeometry`, `updateRectObsGeometry`, `rotatedRectGeometry`, `addRectFromObs`
+  - [labelbee/static/labelbee/js/annotation/Model.js](../../../labelbee/static/labelbee/js/annotation/Model.js): `cloneObs`, `copyObs`
 - **Links:** [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [BEH-407](#beh-407-canvas-to-video-coordinate-transform-and-its-clamping "Canvas to video coordinate transform and its clamping"), [BEH-429](#beh-429-moving-scaling-and-rotating-a-box "Moving, scaling and rotating a box"), [DEBT-406](view_debt.md#debt-406-two-parallel-encodings-of-labels-in-overlay-drawing-and-creation "Two parallel encodings of labels in overlay drawing and creation")
 
 ## BEH-419: One box per valid ID of the current frame
@@ -265,8 +265,8 @@ A box holds a clone of its observation (`cloneObs` = `copyObs` into an empty obj
 - **Group:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `createRectsFromTracks`, `addRectFromObs`
-  - [labelbee/static/labelbee/js/Model.js](../../../labelbee/static/labelbee/js/Model.js): `getValidIDsForFrame`, `getObsHandle`
+  - `OverlayControl.js`: `createRectsFromTracks`, `addRectFromObs`
+  - [labelbee/static/labelbee/js/annotation/Model.js](../../../labelbee/static/labelbee/js/annotation/Model.js): `getValidIDsForFrame`, `getObsHandle`
 - **Links:** [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [BEH-402](#beh-402-hard-refresh-rebuilds-all-boxes-for-the-current-frame "Hard refresh rebuilds all boxes for the current frame")
 
 ## BEH-420: Clicking a box selects it
@@ -276,7 +276,7 @@ Clicking an existing box lets Fabric select it (`object:selected` -> `onObjectSe
 - **Group:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `onObjectSelected`, `onMouseDown`
+  - `OverlayControl.js`: `onObjectSelected`, `onMouseDown`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `selectBee`, `updateDeleteButton`
 - **Links:** [BEH-421](#beh-421-background-click-and-deselection "Background click and deselection"), [BEH-440](#beh-440-interaction-modes-main-pick-frame-and-edit-visit "Interaction modes main, pick-frame and edit-visit"), [CAP-602](view_capabilities.md#cap-602-pollination-visits "Pollination visits"), [SEAM-402](view_seams.md#seam-402-overlay-boxes---selectioncontrol-selection-and-commit "Overlay boxes <-> SelectionControl (selection and commit)")
 
@@ -287,7 +287,7 @@ A click on the empty canvas with no modifier, with no click mode active, does no
 - **Group:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes")
 - **Origin:** accident
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `onMouseDown`, `onObjectDeselected`
+  - `OverlayControl.js`: `onMouseDown`, `onObjectDeselected`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `deselectBee`
 - **Links:** [BEH-420](#beh-420-clicking-a-box-selects-it "Clicking a box selects it"), [BEH-402](#beh-402-hard-refresh-rebuilds-all-boxes-for-the-current-frame "Hard refresh rebuilds all boxes for the current frame"), [OQ-405](../../QUESTIONS.md#oq-405 "Clicking the background: deselect or keep the selected ID")
 
@@ -298,7 +298,7 @@ Shift+click on the empty canvas (`onMouseDown_predict`) creates and immediately 
 - **Group:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `onMouseDown_predict`, `newRectForTag`, `addRect`, `predictIdFromObsMultiframe`, `predictIdFromTags`
+  - `OverlayControl.js`: `onMouseDown_predict`, `newRectForTag`, `addRect`, `predictIdFromObsMultiframe`, `predictIdFromTags`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `submit_bee`
 - **Links:** [BEH-423](#beh-423-id-prediction-rules "ID prediction rules"), [BEH-424](#beh-424-ctrldrag-creates-a-box-interactively "Ctrl+drag creates a box interactively"), [BEH-425](#beh-425-default-box-size "Default box size"), [BEH-433](#beh-433-committing-a-box-submit_bee "Committing a box (`submit_bee`)"), [INV-002](view_invariants.md#inv-002-interactive-responsiveness "Interactive responsiveness"), [OQ-401](../../QUESTIONS.md#oq-401 "Intended rules of Shift+click box prediction"), [OQ-409](../../QUESTIONS.md#oq-409 "What Shift+click prediction should copy"), [OQ-005](../../QUESTIONS.md#oq-005 "Core tracking workflow and shortcuts"), [DEBT-404](view_debt.md#debt-404-id-prediction-conflict-path-and-string-id-arithmetic "ID prediction conflict path and string ID arithmetic"), [DEBT-406](view_debt.md#debt-406-two-parallel-encodings-of-labels-in-overlay-drawing-and-creation "Two parallel encodings of labels in overlay drawing and creation")
 
@@ -309,7 +309,7 @@ Shift+click on the empty canvas (`onMouseDown_predict`) creates and immediately 
 - **Group:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `predictIdFromObsMultiframe`, `defaultIfIDExists`, `computeDefaultNewID`, `predictIdFromTags`, `predictIdFromTagsMultiframe`, `dist`
+  - `OverlayControl.js`: `predictIdFromObsMultiframe`, `defaultIfIDExists`, `computeDefaultNewID`, `predictIdFromTags`, `predictIdFromTagsMultiframe`, `dist`
 - **Links:** [BEH-422](#beh-422-shiftclick-creates-a-box-from-the-best-prediction "Shift+click creates a box from the best prediction"), [BEH-424](#beh-424-ctrldrag-creates-a-box-interactively "Ctrl+drag creates a box interactively"), [DEBT-403](view_debt.md#debt-403-dead-code-in-the-overlay-file "Dead code in the overlay file"), [DEBT-404](view_debt.md#debt-404-id-prediction-conflict-path-and-string-id-arithmetic "ID prediction conflict path and string ID arithmetic"), [OQ-005](../../QUESTIONS.md#oq-005 "Core tracking workflow and shortcuts")
 
 ## BEH-424: Ctrl+drag creates a box interactively
@@ -319,7 +319,7 @@ Ctrl+press on the empty canvas starts `onMouseDown_interactiveRect`: a new `stat
 - **Group:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `onMouseDown_interactiveRect`, `fixRectSizeAfterScaling`, `onMouseDown2`
+  - `OverlayControl.js`: `onMouseDown_interactiveRect`, `fixRectSizeAfterScaling`, `onMouseDown2`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `submit_bee`, `deselectBee`
 - **Links:** [BEH-423](#beh-423-id-prediction-rules "ID prediction rules"), [BEH-425](#beh-425-default-box-size "Default box size"), [BEH-430](#beh-430-resize-around-center-option "Resize around center option"), [BEH-433](#beh-433-committing-a-box-submit_bee "Committing a box (`submit_bee`)"), [DEBT-410](view_debt.md#debt-410-interactive-creation-details "Interactive creation details"), [INV-002](view_invariants.md#inv-002-interactive-responsiveness "Interactive responsiveness")
 
@@ -330,7 +330,7 @@ New boxes without a source size use a default size stored as two module globals 
 - **Group:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `updateDefaultSizeFromRect`, `getDefaultRectSizeCanvas`, `fixRectSizeAfterScaling`, `default_width`
+  - `OverlayControl.js`: `updateDefaultSizeFromRect`, `getDefaultRectSizeCanvas`, `fixRectSizeAfterScaling`, `default_width`
 - **Links:** [BEH-422](#beh-422-shiftclick-creates-a-box-from-the-best-prediction "Shift+click creates a box from the best prediction"), [BEH-424](#beh-424-ctrldrag-creates-a-box-interactively "Ctrl+drag creates a box interactively"), [BEH-429](#beh-429-moving-scaling-and-rotating-a-box "Moving, scaling and rotating a box")
 
 ## BEH-426: Click mode "New annotation"
@@ -340,7 +340,7 @@ Button "New annotation" (`overlayOpts-clickModeNewAnnotation`, default off). Whi
 - **Group:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `onMouseDown`, `onMouseDown_predict`
+  - `OverlayControl.js`: `onMouseDown`, `onMouseDown_predict`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `.overlayOpts-clickModeNewAnnotation`
 - **Links:** [BEH-422](#beh-422-shiftclick-creates-a-box-from-the-best-prediction "Shift+click creates a box from the best prediction"), [BEH-409](#beh-409-overlay-option-toggles "Overlay option toggles"), [BEH-440](#beh-440-interaction-modes-main-pick-frame-and-edit-visit "Interaction modes main, pick-frame and edit-visit"), [BEH-457](#beh-457-mouse-down-dispatch-order "Mouse-down dispatch order")
 
@@ -351,7 +351,7 @@ Button "Select diff. time" (`overlayOpts-clickModeSelectMultiframe`, default off
 - **Group:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `onMouseDown_selectMultiframe`, `predictIdFromObsMultiframe`, `predictIdFromTagsMultiframe`
+  - `OverlayControl.js`: `onMouseDown_selectMultiframe`, `predictIdFromObsMultiframe`, `predictIdFromTagsMultiframe`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `selectBeeByIDandFrame`, `deselectBee`
 - **Links:** [BEH-409](#beh-409-overlay-option-toggles "Overlay option toggles"), [BEH-444](#beh-444-tag-tracks-trajectory-of-tags "Tag tracks (trajectory of tags)"), [BEH-434](#beh-434-editing-the-bee-id "Editing the bee ID")
 
@@ -362,8 +362,8 @@ Button "Auto centering" (`overlayOpts-clickModeAutoCentering`, default off). Whe
 - **Group:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `autoCentering`, `canvasTransformCenter`
-  - [labelbee/static/labelbee/js/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/ChronoControlInteraction.js): `gotoEvent`
+  - `OverlayControl.js`: `autoCentering`, `canvasTransformCenter`
+  - [labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js): `gotoEvent`
 - **Links:** [BEH-407](#beh-407-canvas-to-video-coordinate-transform-and-its-clamping "Canvas to video coordinate transform and its clamping"), [BEH-409](#beh-409-overlay-option-toggles "Overlay option toggles"), [CAP-305](view_capabilities.md#cap-305-event-navigation "Event navigation")
 
 ## BEH-429: Moving, scaling and rotating a box
@@ -373,7 +373,7 @@ Dragging a box moves it, dragging a corner handle resizes it (free aspect ratio;
 - **Group:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `onObjectMoving`, `onObjectModified`, `fixRectSizeAfterScaling`
+  - `OverlayControl.js`: `onObjectMoving`, `onObjectModified`, `fixRectSizeAfterScaling`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `automatic_sub`, `submit_bee`, `updateForm`
 - **Links:** [BEH-418](#beh-418-box-and-observation-geometry-stay-in-sync "Box and observation geometry stay in sync"), [BEH-433](#beh-433-committing-a-box-submit_bee "Committing a box (`submit_bee`)"), [BEH-425](#beh-425-default-box-size "Default box size"), [SEAM-402](view_seams.md#seam-402-overlay-boxes---selectioncontrol-selection-and-commit "Overlay boxes <-> SelectionControl (selection and commit)"), [INV-002](view_invariants.md#inv-002-interactive-responsiveness "Interactive responsiveness"), [INV-001](view_invariants.md#inv-001-no-annotation-loss "No annotation loss")
 
@@ -383,7 +383,7 @@ Button "Resize around center" (`overlayOpts-resizeAroundCenter`, default off). O
 
 - **Group:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes")
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `refreshRectStyle`, `onMouseDown_interactiveRect`
+  - `OverlayControl.js`: `refreshRectStyle`, `onMouseDown_interactiveRect`
 - **Links:** [BEH-409](#beh-409-overlay-option-toggles "Overlay option toggles"), [BEH-424](#beh-424-ctrldrag-creates-a-box-interactively "Ctrl+drag creates a box interactively"), [BEH-413](#beh-413-box-rendering-style-and-handles "Box rendering style and handles")
 
 ## BEH-431: Box angle control
@@ -393,7 +393,7 @@ The "Bounding Box Angle" panel has three controls. "Disable Angle Control" (`gui
 - **Group:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `onClickDisableAngle`, `updateDisableAngleButton`, `onClickResetAngle`, `onClickAngleFromTag`, `tagAngle`, `tagUp`
+  - `OverlayControl.js`: `onClickDisableAngle`, `updateDisableAngleButton`, `onClickResetAngle`, `onClickAngleFromTag`, `tagAngle`, `tagUp`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `.guiAngle-disableAngle`
 - **Links:** [BEH-413](#beh-413-box-rendering-style-and-handles "Box rendering style and handles"), [BEH-432](#beh-432-annotate-from-the-current-tag "Annotate from the current tag"), [BEH-436](#beh-436-tag-lookup-for-a-bee "Tag lookup for a bee"), [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection")
 
@@ -404,7 +404,7 @@ Button "Annotate" (`#newRectForCurrentTag`) or `newRectForCurrentTag()`: creates
 - **Group:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `newRectForCurrentTag`, `newRectForTag`
+  - `OverlayControl.js`: `newRectForCurrentTag`, `newRectForTag`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `getCurrentTag`, `getCurrentID`, `updateFormButtons`, `submit_bee`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#newRectForCurrentTag`
 - **Links:** [CAP-502](view_capabilities.md#cap-502-tag-id-assignment-and-fix "Tag ID assignment and fix"), [BEH-431](#beh-431-box-angle-control "Box angle control"), [BEH-436](#beh-436-tag-lookup-for-a-bee "Tag lookup for a bee"), [BEH-433](#beh-433-committing-a-box-submit_bee "Committing a box (`submit_bee`)")
@@ -417,8 +417,8 @@ Button "Annotate" (`#newRectForCurrentTag`) or `newRectForCurrentTag()`: creates
 - **Origin:** essential
 - **Code:**
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `submit_bee`, `automatic_sub`
-  - [labelbee/static/labelbee/js/Model.js](../../../labelbee/static/labelbee/js/Model.js): `storeObs`, `copyObs`, `Observation`
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `addRect`, `updateObsActivityFromForm`
+  - [labelbee/static/labelbee/js/annotation/Model.js](../../../labelbee/static/labelbee/js/annotation/Model.js): `storeObs`, `copyObs`, `Observation`
+  - `OverlayControl.js`: `addRect`, `updateObsActivityFromForm`
 - **Links:** [INV-001](view_invariants.md#inv-001-no-annotation-loss "No annotation loss"), [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [BEH-429](#beh-429-moving-scaling-and-rotating-a-box "Moving, scaling and rotating a box"), [DEBT-405](view_debt.md#debt-405-submit_bee-failures-are-silent-or-misreported "submit_bee failures are silent or misreported"), [DEBT-406](view_debt.md#debt-406-two-parallel-encodings-of-labels-in-overlay-drawing-and-creation "Two parallel encodings of labels in overlay drawing and creation"), [OQ-407](../../QUESTIONS.md#oq-407 "Notes inheritance when creating a box")
 
 ## BEH-434: Editing the bee ID
@@ -429,7 +429,7 @@ The handler `onKeyDown_IDEdit` reacts to the Enter key in the field `#I` (declar
 - **Origin:** essential
 - **Code:**
   - [labelbee/static/labelbee/js/labelBee.js](../../../labelbee/static/labelbee/js/labelBee.js): `onKeyDown_IDEdit`, `init`
-  - [labelbee/static/labelbee/js/Model.js](../../../labelbee/static/labelbee/js/Model.js): `changeObservationID`
+  - [labelbee/static/labelbee/js/annotation/Model.js](../../../labelbee/static/labelbee/js/annotation/Model.js): `changeObservationID`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `submit_bee`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#I`
 - **Links:** [BEH-433](#beh-433-committing-a-box-submit_bee "Committing a box (`submit_bee`)"), [BEH-453](#beh-453-new-id-field-of-the-active-box "New-ID field of the active box"), [BEH-454](#beh-454-keyboard-handling-on-the-left-panel-text-fields-id-focus-delete "Keyboard handling on the left panel (text fields, ID focus, delete)"), [DEC-005](view_decisions.md#dec-005-keyboard-shortcuts-belong-in-one-place "Keyboard shortcuts belong in one place"), [OQ-005](../../QUESTIONS.md#oq-005 "Core tracking workflow and shortcuts"), [OQ-408](../../QUESTIONS.md#oq-408 "ID edit on a new box that conflicts with an existing ID"), [DEBT-405](view_debt.md#debt-405-submit_bee-failures-are-silent-or-misreported "submit_bee failures are silent or misreported")
@@ -452,9 +452,9 @@ The button `#deleteButton` ("Delete", class `disabled` when nothing is active) a
 
 - **Group:** [CAP-402](view_capabilities.md#cap-402-tag-display-on-the-frame "Tag display on the frame")
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `getTag`, `tagMode`
+  - `OverlayControl.js`: `getTag`, `tagMode`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `getCurrentTag`
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `augmentTrackWithTag`
+  - `ChronoControl.js`: `augmentTrackWithTag`
 - **Links:** [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection"), [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [DEBT-402](view_debt.md#debt-402-dead-tags-branch-of-gettag-and-global-tagmode "Dead `Tags` branch of `getTag` and global `tagMode`"), [CAP-802](view_capabilities.md#cap-802-derived-structure-pipelines "Derived-structure pipelines")
 
 ## BEH-437: Tags of the current frame
@@ -464,7 +464,7 @@ With `showTags` on, `plotTags` draws every tag of `Tags[currentFrame]` that pass
 - **Group:** [CAP-402](view_capabilities.md#cap-402-tag-display-on-the-frame "Tag display on the frame")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `plotTags`, `plotTag`
+  - `OverlayControl.js`: `plotTags`, `plotTag`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#tagDetails`
 - **Links:** [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection"), [BEH-438](#beh-438-selected-tag-marker "Selected tag marker"), [BEH-439](#beh-439-tag-orientation-arrow "Tag orientation arrow"), [BEH-444](#beh-444-tag-tracks-trajectory-of-tags "Tag tracks (trajectory of tags)")
 
@@ -475,7 +475,7 @@ If the tag ID equals the selected ID (`defaultSelectedBee`) and the tag belongs 
 - **Group:** [CAP-402](view_capabilities.md#cap-402-tag-display-on-the-frame "Tag display on the frame")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `plotTag`, `selectboxTagMarkerInit`, `selectboxTagMarkerUpdate`, `selectboxTagMarkerChanged`
+  - `OverlayControl.js`: `plotTag`, `selectboxTagMarkerInit`, `selectboxTagMarkerUpdate`, `selectboxTagMarkerChanged`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#selectboxTagMarker`
 - **Links:** [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection"), [BEH-437](#beh-437-tags-of-the-current-frame "Tags of the current frame"), [DEBT-401](view_debt.md#debt-401-plottag-leaves-the-canvas-state-unbalanced "plotTag leaves the canvas state unbalanced")
 
@@ -485,7 +485,7 @@ With `showTagsOrientation`, `plotTagOrientation` draws, for each current-frame t
 
 - **Group:** [CAP-402](view_capabilities.md#cap-402-tag-display-on-the-frame "Tag display on the frame")
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `plotTagOrientation`, `tagUp`, `tagCorners`
+  - `OverlayControl.js`: `plotTagOrientation`, `tagUp`, `tagCorners`
 - **Links:** [BEH-431](#beh-431-box-angle-control "Box angle control"), [BEH-437](#beh-437-tags-of-the-current-frame "Tags of the current frame"), [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection")
 
 ## BEH-440: Interaction modes main, pick-frame and edit-visit
@@ -495,7 +495,7 @@ With `showTagsOrientation`, `plotTagOrientation` draws, for each current-frame t
 - **Group:** [CAP-400](view_capabilities.md#cap-400-overlay-display-and-annotations "Overlay display and annotations")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `setInteractionMode`, `refreshInteraction`, `hardRefresh`, `onMouseDown`, `VisitWidget`
+  - `OverlayControl.js`: `setInteractionMode`, `refreshInteraction`, `hardRefresh`, `onMouseDown`, `VisitWidget`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `modifyCurrentObsSpan`
 - **Links:** [CAP-602](view_capabilities.md#cap-602-pollination-visits "Pollination visits"), [BEH-450](#beh-450-pick-frame-span-panel "Pick-frame span panel"), [BEH-457](#beh-457-mouse-down-dispatch-order "Mouse-down dispatch order"), [SEAM-404](view_seams.md#seam-404-interaction-modes-and-widgets-group-6-boundary "Interaction modes and widgets (group 6 boundary)"), [OQ-404](../../QUESTIONS.md#oq-404 "Owner of the pick-frame (Set Span) mode"), [OQ-412](../../QUESTIONS.md#oq-412 "Leaving the visit edit mode by clicking")
 
@@ -506,7 +506,7 @@ Button "Draw timeline (Experimental)" (`overlay.drawTimelineCurrentObject()`): p
 - **Group:** [CAP-400](view_capabilities.md#cap-400-overlay-display-and-annotations "Overlay display and annotations")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `drawTimelineCurrentObject`, `getFrameCropCurrentObject`
+  - `OverlayControl.js`: `drawTimelineCurrentObject`, `getFrameCropCurrentObject`
 - **Links:** [CAP-602](view_capabilities.md#cap-602-pollination-visits "Pollination visits"), [SEAM-404](view_seams.md#seam-404-interaction-modes-and-widgets-group-6-boundary "Interaction modes and widgets (group 6 boundary)"), [DEBT-414](view_debt.md#debt-414-experimental-timeline-preloads-the-wrong-frames "Experimental timeline preloads the wrong frames"), [OQ-410](../../QUESTIONS.md#oq-410 "Status of the timeline and Pick Flower features")
 
 ## BEH-442: Observation tracks (trajectory of boxes)
@@ -516,8 +516,8 @@ With `showObsTracks` (default on), `plotTracks` draws, for every bee ID that has
 - **Group:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `plotTracks`, `paintDot`, `activityString`
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `getWindow`
+  - `OverlayControl.js`: `plotTracks`, `paintDot`, `activityString`
+  - `ChronoControl.js`: `getWindow`
 - **Links:** [BEH-443](#beh-443-track-window-focus-interval "Track window (focus interval)"), [BEH-410](#beh-410-display-checkboxes-and-their-initial-state "Display checkboxes and their initial state"), [DEC-003](view_decisions.md#dec-003-labels-are-generic "Labels are generic"), [DEBT-406](view_debt.md#debt-406-two-parallel-encodings-of-labels-in-overlay-drawing-and-creation "Two parallel encodings of labels in overlay drawing and creation"), [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)")
 
 ## BEH-443: Track window (focus interval)
@@ -527,7 +527,7 @@ The track window is the interval of frames around the current frame used to draw
 - **Group:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `onTrackWindowChanged`, `setTrackWindow`, `scaleTrackWindow`, `shiftTrackWindow`, `onClickFocusTrackWindow`, `onClickFocusVideo`, `setFocusTrackWindow`, `focusTrackWindow`
+  - `OverlayControl.js`: `onTrackWindowChanged`, `setTrackWindow`, `scaleTrackWindow`, `shiftTrackWindow`, `onClickFocusTrackWindow`, `onClickFocusVideo`, `setFocusTrackWindow`, `focusTrackWindow`
   - [labelbee/static/labelbee/js/labelBee.js](../../../labelbee/static/labelbee/js/labelBee.js): `init`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#trackWindow`, `#selectboxTrackDir`, `#focusTrackWindow`
 - **Links:** [CAP-301](view_capabilities.md#cap-301-time-axis-and-view-window "Time axis and view window"), [BEH-442](#beh-442-observation-tracks-trajectory-of-boxes "Observation tracks (trajectory of boxes)"), [BEH-427](#beh-427-click-mode-select-diff-time "Click mode 'Select diff. time'"), [BEH-422](#beh-422-shiftclick-creates-a-box-from-the-best-prediction "Shift+click creates a box from the best prediction"), [SEAM-405](view_seams.md#seam-405-track-window-shared-with-the-chronogram "Track window shared with the chronogram")
@@ -539,8 +539,8 @@ With `showTagsTracks` ("All tag tracks") the tracks of all tags are drawn from `
 - **Group:** [CAP-402](view_capabilities.md#cap-402-tag-display-on-the-frame "Tag display on the frame")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `plotTagsTracks`, `plotTrackArrow`, `plotTag`
-  - [labelbee/static/labelbee/js/ChronoControl.js](../../../labelbee/static/labelbee/js/ChronoControl.js): `getTTags`
+  - `OverlayControl.js`: `plotTagsTracks`, `plotTrackArrow`, `plotTag`
+  - `ChronoControl.js`: `getTTags`
 - **Links:** [ENT-002](view_entities.md#ent-002-tag-detection "Tag detection"), [BEH-443](#beh-443-track-window-focus-interval "Track window (focus interval)"), [BEH-445](#beh-445-tag-sample-filter-composition "Tag sample filter composition"), [CAP-801](view_capabilities.md#cap-801-filters "Filters")
 
 ## BEH-445: Tag sample filter composition
@@ -550,7 +550,7 @@ All tag displays ([BEH-437](#beh-437-tags-of-the-current-frame "Tags of the curr
 - **Group:** [CAP-402](view_capabilities.md#cap-402-tag-display-on-the-frame "Tag display on the frame")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `refreshTagsParameters`, `onTagsParametersChanged`, `chronoFilter`, `tagsSampleFilter`
+  - `OverlayControl.js`: `refreshTagsParameters`, `onTagsParametersChanged`, `chronoFilter`, `tagsSampleFilter`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#tagsSampleFilter`, `#tagsMinDM`, `#tagsUseRgbFilter`
 - **Links:** [CAP-801](view_capabilities.md#cap-801-filters "Filters"), [BEH-455](#beh-455-interval-and-id-filters-filter-presets "Interval and ID filters, filter presets"), [SEAM-406](view_seams.md#seam-406-tag-filters-and-display-flags-shared-with-the-chronogram "Tag filters and display flags shared with the chronogram"), [DEBT-411](view_debt.md#debt-411-user-typed-javascript-executed-with-function-odd-color-coefficient "User-typed JavaScript executed with Function(); odd color coefficient")
 
@@ -561,7 +561,7 @@ All tag displays ([BEH-437](#beh-437-tags-of-the-current-frame "Tags of the curr
 - **Group:** [CAP-402](view_capabilities.md#cap-402-tag-display-on-the-frame "Tag display on the frame")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `refreshTagsParameters`, `onTagsParametersSelectChanged`, `tagsIntervalFilter`, `tagsIDFilter`
+  - `OverlayControl.js`: `refreshTagsParameters`, `onTagsParametersSelectChanged`, `tagsIntervalFilter`, `tagsIDFilter`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#tagsIntervalFilter`, `#tagsIntervalFilterMinLength`, `#tagsIDFilter`
 - **Links:** [CAP-801](view_capabilities.md#cap-801-filters "Filters"), [BEH-445](#beh-445-tag-sample-filter-composition "Tag sample filter composition"), [BEH-447](#beh-447-chronogram-display-toggles-handled-by-the-overlay-module "Chronogram display toggles handled by the overlay module"), [SEAM-406](view_seams.md#seam-406-tag-filters-and-display-flags-shared-with-the-chronogram "Tag filters and display flags shared with the chronogram"), [DEBT-411](view_debt.md#debt-411-user-typed-javascript-executed-with-function-odd-color-coefficient "User-typed JavaScript executed with Function(); odd color coefficient")
 
@@ -572,7 +572,7 @@ ROI: text field `#ROI` (`"left,top,right,bottom"` in video pixels, default `175,
 - **Group:** [CAP-402](view_capabilities.md#cap-402-tag-display-on-the-frame "Tag display on the frame")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `onClickROI`, `ROIChanged`, `updateROIFromVideo`, `onROITextChanged`, `plotROI`, `onClickExcludeRects`, `excludeRectsChanged`, `onClickExcludeRectAdd`, `onClickExcludeRectDelete`, `onClickExcludeRectNext`, `openExcludeRectsDialog`, `initExcludeRectsDialog`, `plotExcludeRects`
+  - `OverlayControl.js`: `onClickROI`, `ROIChanged`, `updateROIFromVideo`, `onROITextChanged`, `plotROI`, `onClickExcludeRects`, `excludeRectsChanged`, `onClickExcludeRectAdd`, `onClickExcludeRectDelete`, `onClickExcludeRectNext`, `openExcludeRectsDialog`, `initExcludeRectsDialog`, `plotExcludeRects`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#ROI`, `#useROI`, `#useExcludeRects`, `#excludeRectDeleteButton`
 - **Links:** [CAP-801](view_capabilities.md#cap-801-filters "Filters"), [BEH-445](#beh-445-tag-sample-filter-composition "Tag sample filter composition"), [BEH-435](#beh-435-delete-a-box-and-undo-the-deletion "Delete a box and undo the deletion"), [OQ-406](../../QUESTIONS.md#oq-406 "Hard-coded ROI and exclusion rectangles"), [OQ-413](../../QUESTIONS.md#oq-413 "Exclusion rectangle created from an annotation"), [DEBT-407](view_debt.md#debt-407-module-state-held-in-implicit-globals "Module state held in implicit globals")
 
@@ -582,7 +582,7 @@ ROI: text field `#ROI` (`"left,top,right,bottom"` in video pixels, default `175,
 
 - **Group:** [CAP-402](view_capabilities.md#cap-402-tag-display-on-the-frame "Tag display on the frame")
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `onChronoParametersChanged`
+  - `OverlayControl.js`: `onChronoParametersChanged`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#showTagsChrono`, `#showObsChrono`
 - **Links:** [CAP-303](view_capabilities.md#cap-303-event-display "Event display"), [CAP-304](view_capabilities.md#cap-304-tag-display "Tag display"), [SEAM-406](view_seams.md#seam-406-tag-filters-and-display-flags-shared-with-the-chronogram "Tag filters and display flags shared with the chronogram")
 
@@ -593,7 +593,7 @@ The form-to-observation helpers shared with the label buttons: `updateObsActivit
 - **Group:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes")
 - **Origin:** debt
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `updateObsActivityFromForm`, `setLabels`, `updateRectObsActivity`
+  - `OverlayControl.js`: `updateObsActivityFromForm`, `setLabels`, `updateRectObsActivity`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `toLabelArray`, `hasLabel`
 - **Links:** [DEC-003](view_decisions.md#dec-003-labels-are-generic "Labels are generic"), [OQ-006](../../QUESTIONS.md#oq-006 "Label semantics"), [DEBT-406](view_debt.md#debt-406-two-parallel-encodings-of-labels-in-overlay-drawing-and-creation "Two parallel encodings of labels in overlay drawing and creation"), [CAP-601](view_capabilities.md#cap-601-behavior-labels-and-notes "Behavior labels and notes")
 
@@ -604,8 +604,8 @@ When `zoomOverlay.flagShowParts` is true (toggle in the zoom panel, default fals
 - **Group:** [CAP-403](view_capabilities.md#cap-403-skeleton-overlay "Skeleton overlay")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `fabric.BeeRect`, `_drawParts`, `_colormapping`
-  - [labelbee/static/labelbee/js/ZoomView.js](../../../labelbee/static/labelbee/js/ZoomView.js): `flagShowParts`, `labelList`
+  - `OverlayControl.js`: `fabric.BeeRect`, `_drawParts`, `_colormapping`
+  - [labelbee/static/labelbee/js/zoom/ZoomView.js](../../../labelbee/static/labelbee/js/zoom/ZoomView.js): `flagShowParts`, `labelList`
 - **Links:** [CAP-501](view_capabilities.md#cap-501-skeleton-labelling "Skeleton labelling"), [OQ-007](../../QUESTIONS.md#oq-007 "Skeleton labeling"), [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)"), [SEAM-407](view_seams.md#seam-407-skeleton-drawing-on-boxes-group-5-boundary "Skeleton drawing on boxes (group 5 boundary)")
 
 ## BEH-450: Pick-frame span panel
@@ -615,9 +615,9 @@ Entering `pick-frame` ([BEH-440](#beh-440-interaction-modes-main-pick-frame-and-
 - **Group:** [CAP-400](view_capabilities.md#cap-400-overlay-display-and-annotations "Overlay display and annotations")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `hardRefresh`, `setInteractionMode`
+  - `OverlayControl.js`: `hardRefresh`, `setInteractionMode`
   - [labelbee/static/labelbee/js/SelectionControl.js](../../../labelbee/static/labelbee/js/SelectionControl.js): `modifyCurrentObsSpan`
-  - [labelbee/static/labelbee/js/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/ChronoControlInteraction.js): `gotoEvent`
+  - [labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js): `gotoEvent`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#pickframediv`
 - **Links:** [CAP-602](view_capabilities.md#cap-602-pollination-visits "Pollination visits"), [BEH-428](#beh-428-click-mode-auto-centering "Click mode 'Auto centering'"), [BEH-440](#beh-440-interaction-modes-main-pick-frame-and-edit-visit "Interaction modes main, pick-frame and edit-visit"), [BEH-451](#beh-451-pick-frame-timeline-buttons-and-options "Pick-frame timeline buttons and options"), [BEH-452](#beh-452-pick-flower "Pick Flower"), [DEBT-412](view_debt.md#debt-412-hardrefresh-does-too-much "hardRefresh does too much"), [OQ-404](../../QUESTIONS.md#oq-404 "Owner of the pick-frame (Set Span) mode")
 
@@ -628,7 +628,7 @@ In the pick-frame panel, "Show Timeline" toggles `interaction.opts.showTimeline`
 - **Group:** [CAP-400](view_capabilities.md#cap-400-overlay-display-and-annotations "Overlay display and annotations")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `drawTimelinePickFrameMode`, `hardRefresh`, `TimelineWidget`
+  - `OverlayControl.js`: `drawTimelinePickFrameMode`, `hardRefresh`, `TimelineWidget`
 - **Links:** [CAP-602](view_capabilities.md#cap-602-pollination-visits "Pollination visits"), [BEH-409](#beh-409-overlay-option-toggles "Overlay option toggles"), [BEH-428](#beh-428-click-mode-auto-centering "Click mode 'Auto centering'"), [BEH-450](#beh-450-pick-frame-span-panel "Pick-frame span panel"), [SEAM-404](view_seams.md#seam-404-interaction-modes-and-widgets-group-6-boundary "Interaction modes and widgets (group 6 boundary)"), [DEBT-413](view_debt.md#debt-413-timelinewidget-zoom-and-size-buttons-are-broken "TimelineWidget zoom and size buttons are broken"), [OQ-410](../../QUESTIONS.md#oq-410 "Status of the timeline and Pick Flower features")
 
 ## BEH-452: Pick Flower
@@ -638,7 +638,7 @@ The pick-frame panel button "Pick Flower" calls `pickFlowerButtonCallback`: it t
 - **Group:** [CAP-400](view_capabilities.md#cap-400-overlay-display-and-annotations "Overlay display and annotations")
 - **Origin:** intentional
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `pickFlowerButtonCallback`, `drawImagePickFlowerMode`
+  - `OverlayControl.js`: `pickFlowerButtonCallback`, `drawImagePickFlowerMode`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#pickflowerdiv`
 - **Links:** [CAP-602](view_capabilities.md#cap-602-pollination-visits "Pollination visits"), [BEH-450](#beh-450-pick-frame-span-panel "Pick-frame span panel"), [DEBT-415](view_debt.md#debt-415-pick-flower-reads-flowers-from-frame-0-and-edits-tracks-directly "Pick Flower reads flowers from frame 0 and edits Tracks directly"), [OQ-410](../../QUESTIONS.md#oq-410 "Status of the timeline and Pick Flower features")
 
@@ -650,7 +650,7 @@ In the field `#newid`, Enter (`onKeyDown_NewIDEdit`, keyCode 13) acts on the act
 - **Origin:** intentional
 - **Code:**
   - [labelbee/static/labelbee/js/labelBee.js](../../../labelbee/static/labelbee/js/labelBee.js): `onKeyDown_NewIDEdit`
-  - [labelbee/static/labelbee/js/Model.js](../../../labelbee/static/labelbee/js/Model.js): `storeObs`
+  - [labelbee/static/labelbee/js/annotation/Model.js](../../../labelbee/static/labelbee/js/annotation/Model.js): `storeObs`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#newid`
 - **Links:** [BEH-416](#beh-416-wrong-id-display "Wrong-ID display"), [BEH-434](#beh-434-editing-the-bee-id "Editing the bee ID"), [CAP-601](view_capabilities.md#cap-601-behavior-labels-and-notes "Behavior labels and notes"), [DEC-003](view_decisions.md#dec-003-labels-are-generic "Labels are generic"), [DEBT-405](view_debt.md#debt-405-submit_bee-failures-are-silent-or-misreported "submit_bee failures are silent or misreported")
 
@@ -671,7 +671,7 @@ Continuing `identifyBeeRect` after the ID and span text ([BEH-415](#beh-415-id-d
 - **Group:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `identifyBeeRect`, `wrapText`
+  - `OverlayControl.js`: `identifyBeeRect`, `wrapText`
 - **Links:** [BEH-409](#beh-409-overlay-option-toggles "Overlay option toggles"), [BEH-415](#beh-415-id-dot-id-text-and-span-text-on-a-box "ID dot, ID text and span text on a box"), [DEC-003](view_decisions.md#dec-003-labels-are-generic "Labels are generic"), [OQ-411](../../QUESTIONS.md#oq-411 "Characterizing known crashes"), [DEBT-406](view_debt.md#debt-406-two-parallel-encodings-of-labels-in-overlay-drawing-and-creation "Two parallel encodings of labels in overlay drawing and creation")
 
 ## BEH-457: Mouse-down dispatch order
@@ -681,5 +681,5 @@ Continuing `identifyBeeRect` after the ID and span text ([BEH-415](#beh-415-id-d
 - **Group:** [CAP-401](view_capabilities.md#cap-401-bee-track-boxes "Bee track boxes")
 - **Origin:** essential
 - **Code:**
-  - [labelbee/static/labelbee/js/OverlayControl.js](../../../labelbee/static/labelbee/js/OverlayControl.js): `onMouseDown`, `onMouseDown_panning`, `onMouseDown_predict`, `onMouseDown_interactiveRect`, `onMouseDown_selectMultiframe`
+  - `OverlayControl.js`: `onMouseDown`, `onMouseDown_panning`, `onMouseDown_predict`, `onMouseDown_interactiveRect`, `onMouseDown_selectMultiframe`
 - **Links:** [BEH-408](#beh-408-zoom-and-pan-gestures "Zoom and pan gestures"), [BEH-420](#beh-420-clicking-a-box-selects-it "Clicking a box selects it"), [BEH-421](#beh-421-background-click-and-deselection "Background click and deselection"), [BEH-422](#beh-422-shiftclick-creates-a-box-from-the-best-prediction "Shift+click creates a box from the best prediction"), [BEH-424](#beh-424-ctrldrag-creates-a-box-interactively "Ctrl+drag creates a box interactively"), [BEH-426](#beh-426-click-mode-new-annotation "Click mode 'New annotation'"), [BEH-427](#beh-427-click-mode-select-diff-time "Click mode 'Select diff. time'"), [BEH-440](#beh-440-interaction-modes-main-pick-frame-and-edit-visit "Interaction modes main, pick-frame and edit-visit")

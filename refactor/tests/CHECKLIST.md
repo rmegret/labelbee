@@ -31,20 +31,22 @@ Record each run in the log at the end.
 | A4 ★ | Click an observation box | It is selected, its id is shown |
 | A5 ★ | Create an observation (shift-click, as usual) | Box appears and the chronogram shows a new interval |
 | A6 ★ | Move/resize it; change its label (e.g. pollen) | The edit is kept after changing frame and coming back |
-| A7 | Undo is off (deactivated until its own slice, [ADR 0008](../design/0008-field-ownership.md) step 1) | The Undo button is disabled, also after a delete; a delete is final |
-| A8 | Change an id / swap two ids | Ids change in the overlay and in the chronogram |
+| A7 | No undo (removed, [ADR 0019](../design/0019-easy-cleanups.md) Ez7; to be rebuilt) | There is no Undo button; a delete is final |
+| A8 | Change an id / swap two ids ("SwapID": new ID, "Swap", read the summary, "Confirm") | Ids change in the overlay and in the chronogram; "Cancel" at either stage changes nothing |
 | A9 | Delete an observation | It disappears from the frame and the chronogram |
 | A10 | Open the zoom view on a tag (needs tags) | Tags are drawn, DM filter responds |
 | A11 | Load tracks with parts (tracks CSV) and show parts | Parts are drawn |
 | A12 | Type in "Notes for current events", then save (D1) | The notes are in the saved file |
+| A13 | Show the "Draw timeline" button (view option), select a box, press it | A "Timeline" window shows the progress, then 11 crops around the annotation; "Close" closes it. With nothing selected it says to select an annotation |
+| A14 | Press "SwapID" with no box selected, then open the notifications history (warning-sign button) | No dialog opens; the history has the warning "No bee selected" |
 
 ## B. Annotation store and bridge (slice 3, [ADR 0005](../design/0005-slice-annotation-loaders.md))
 | ID | Do | Expect |
 |---|---|---|
-| B1 ★ | Console: `AnnotationStore.getTracks() === Tracks` | `true`; same for `getTags()` / `Tags` |
-| B2 ★ | After A5, console: `Object.keys(AnnotationStore.getTracks())` | Includes the frame you edited (in-place edits reach the store) |
+| B1 ★ | Console: `installDebugGlobals(); Tracks === debug_modules().AnnotationStore.events.toObject()` | `true`; same for `Tags` and `debug_modules().AnnotationStore.AnnotationStore.getTags()` |
+| B2 ★ | After A5, console: `Object.keys(debug_modules().AnnotationStore.events.toObject())` | Includes the frame you edited (in-place edits reach the store) |
 | B3 ★ | "Erase Events..." (confirm) | Chronogram empties; `Tracks` is `{}`; the page still works. Same for "Erase Tags..." |
-| B4 | Load tags with the `dm` field, then without it | `.requireDM` controls enabled, then disabled; `AnnotationStore.getTagsHaveDM()` follows |
+| B4 | Load tags with the `dm` field, then without it | `.requireDM` controls enabled, then disabled; `debug_modules().AnnotationStore.AnnotationStore.getTagsHaveDM()` follows |
 
 ## C. Loading (slices 1 and 3)
 | ID | Do | Expect |
@@ -56,10 +58,11 @@ Record each run in the log at the end.
 | C5 | Load the same file twice in a row | It loads again (input is reset) |
 | C6 ★ | Load Tags: v1, then v2 | Tags drawn on the video and the chronogram |
 | C7 **[fail]** | Load Tags: a v2 file without `data`, then an events v2 file | Alert each time; the previously loaded Tags stay |
-| C8 | Server storage, "Load Events from DB": pick a file | The events appear; the dialog shows "Events loaded." |
+| C8 | Server storage, "Load Events from DB": pick a file | The events appear; the dialog closes; a green "Events loaded from the database" notification |
 | C9 ★ | With the video open, change the hash to `#video_id=<video id>&video_data=<data id>&frame=<n>` (address bar, no reload) | The events load, the video seeks to frame `<n>`; moving to another frame removes `frame=` from the hash. Opening such a URL cold seeks too (finding F1, fixed) |
 | C10 **[fail]** | Same with a `video_data` id that does not exist | Alert "ERROR loading events with ID <id>"; the seek to `<n>` still happens |
 | C11 | Tracks CSV: "from URI" with a valid URL, then "from /data" | Tracks load; boxes are 300x600 with the +90 angle convention |
+| C11b | "from /data" picker: open a folder, press "Refresh", then "Up" | "Up" cuts the last part of the path (off at the top folder); "Refresh" reads the path in the field again |
 | C12 **[fail]** | "from URI" with a bad URL | Alert "ERROR loading tracks CSV from <url>" |
 | C13 | "gurabo4 video+tracks_tagged" (needs the dataset) | Video and tracks load |
 
