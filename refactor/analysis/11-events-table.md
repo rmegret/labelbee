@@ -143,8 +143,8 @@ Fired by:
 
 | Where | Written as | Event | Handler | × |
 |---|---|---|---|---|
-| `video/VideoControl.js` VideoControl.onVideoLoaded | `$(this)` | `video:loaded` |  |  |
 | `video/VideoControl.js` VideoControl.onVideoLoaded2 | `$(this)` | `video:loaded` |  |  |
+| `video/VideoSession.js` onVideoLoaded | `$(videoControl)` | `video:loaded` |  |  |
 
 Listened by:
 

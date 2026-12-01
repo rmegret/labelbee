@@ -75,8 +75,8 @@ Browser globals produced or consumed by the server-rendered pages / API client (
 | `getCurrentFrame` (global function) | `labelBee.js` `init` | `ChronoControl.js`, `ChronoControlInteraction.js`, `SelectionControl.js`, `labelBee.js` | `labelBee.js` |
 | `logging` (debug flags) | `labelBee.js` | every JS file | nobody at runtime |
 | `videoListTable`, `videoListCurrentID` | `VideoList.js` | `VideoList.js` | `VideoList.js` |
-| `videojsoninfo` | `VideoControl.js` (implicit global) | `VideoControl.js` | `loadVideoInfo` |
-| `statusWidget`, `fromServerDialog`, `loginDialog`, `overlay`, `chrono` | `labelBee.js` / `AnnotationIO.js` (`fromServerDialog` is one modal shared by the video-list loader and the annotation loaders) | `VideoControl.js` (`statusWidget`, `fromServerDialog`), `VideoList.js` (`fromServerDialog`: `videoListFromDB`, `receiveVideoSelection`, `makeVideoListTable`, `videoSelected`) | `labelBee.js`; `fromServerDialog` content written by `VideoList.js`, `VideoControl.js` and `AnnotationIO.js` |
+| `videojsoninfo` | `video/VideoSession.js` (implicit global) | `video/VideoSession.js` | `loadVideoInfo` |
+| `statusWidget`, `fromServerDialog`, `loginDialog`, `overlay`, `chrono` | `labelBee.js` / `AnnotationIO.js` (`fromServerDialog` is one modal shared by the video-list loader and the annotation loaders) | `video/VideoSession.js` (`statusWidget`, `fromServerDialog`), `VideoList.js` (`fromServerDialog`: `videoListFromDB`, `receiveVideoSelection`, `makeVideoListTable`, `videoSelected`) | `labelBee.js`; `fromServerDialog` content written by `VideoList.js`, `video/VideoSession.js` and `AnnotationIO.js` |
 | `overlay.videoSize` ({w, h}) and `videoControl.videoSize()` | `OverlayControl.js` (`canvasSetVideoSize`); `VideoControl.js` (`videoSize`) | `OverlayControl.js` (`optsClick('fixedAspect')`, `updateROIFromVideo` which calls `videoControl.videoSize()` for the ROI "Reinit" button) | `VideoControl.onVideoSizeChanged` -> page `videoSizeChanged` -> `overlay.canvasSetVideoSize` |
 | `defaultSelectedBee` (slice 6: now `selection.getId()`, `annotation/SelectionModel.js`), `change_id_force` | `labelBee.js` | `ChronoControlInteraction.js`, `SelectionControl.js`, `onKeyDown_IDEdit` | `labelBee.js`, `ChronoControlInteraction.js`, `SelectionControl.js` |
 | `http_script_name`, `url_for(path)` | `labelBee.js` / page template (`http_script_name_0`) | every module that issues ajax | `labelBee.js` |
@@ -84,7 +84,7 @@ Browser globals produced or consumed by the server-rendered pages / API client (
 | `labelButtonsArray` | `SelectionControl.js` | `labelBee.js` via `labelsProcessKey` | `SelectionControl.js` |
 | `printMessage`, `htmlCheckmark`, `StatusWidget`, `FilePickerFromServerDialog`, `toggleFullScreen`, `pathJoin` | `labelBee.js` | most modules | none |
 | `toggleHidden` | inline script of `labelbee_page.html` (not in `labelBee.js`) | `labelBee.js` `init`, `onchange` attributes of `#features` checkboxes | none |
-| DOM ids written by VideoControl / VideoList | page | `#currentFrame`, `.currentFrameDiv`, `#vidTime`, `#realTime`, `#videoName`, `.video_id`, `.videoinfo_nframes`, `#videofps`, `#realfps`, `#startTime`, `#videoTagsFamily`, `#videoPlace`, `#videoComments`, `#cache-status`, `#play`, `#playbackward`, `#alerttext` | |
+| DOM ids written by VideoControl / VideoSession / VideoList | page | `#currentFrame`, `.currentFrameDiv`, `#vidTime`, `#realTime`, `#videoName`, `.video_id`, `.videoinfo_nframes`, `#videofps`, `#realfps`, `#startTime`, `#videoTagsFamily`, `#videoPlace`, `#videoComments`, `#cache-status`, `#play`, `#playbackward`, `#alerttext` | |
 
 ### (b) Proposed modules
 
@@ -294,7 +294,7 @@ Defined/written/read, [read] from `labelbee/static/labelbee/js/` (read-by lists 
 | `user_id` | `labelBee.js` | `eventsToServer` | `whoami` (authenticated branch only) |
 | `user_data` | implicit global, assigned in `whoami` (`AnnotationIO.js`) | `VideoList.js:531` and `:634` (`user_data.is_authenticated`) | `whoami` |
 | `loginDialog` | implicit, created in `labelBee.js` init | `ajaxlogin`, `ajaxlogout`/`try_login` [inferred] | init |
-| `fromServerDialog` (`.basedOn`, `.json`, `.data_type`) | `AnnotationIO.js` (`initAnnotationIO`) | `eventsToServer`, page buttons, `VideoControl.js` (`closeDialog`) [inferred], `tagsFromServer` (`setMessage`), `VideoList.js` (`setBody`, `setMessage`) | `FromServerDialog` methods |
+| `fromServerDialog` (`.basedOn`, `.json`, `.data_type`) | `AnnotationIO.js` (`initAnnotationIO`) | `eventsToServer`, page buttons, `video/VideoSession.js` (`closeDialog`), `tagsFromServer` (`setMessage`), `VideoList.js` (`setBody`, `setMessage`) | `FromServerDialog` methods |
 | `labelListFromServerDialog`, `pickEventsCSVDialog` | `AnnotationIO.js` | page buttons | `initAnnotationIO` |
 | `labelButtonsArray` | label panel code (`SelectionControl.js` / `labelBee.js`) [inferred] | label panel code | `labelListFromServer` |
 | `videoManager.currentVideoID` | `VideoList.js` [inferred] | `FromServerDialog`, `eventsToServer` | `VideoList.js` |
@@ -306,7 +306,7 @@ Defined/written/read, [read] from `labelbee/static/labelbee/js/` (read-by lists 
 | `url_for`, `http_script_name` | `labelBee.js` [inferred] | all server calls | page init |
 | Implicit globals of the IO code | `AnnotationIO.js` | same function only | `data0`, `hasDuplicateEntries`, `evts`, `src`, `dataToSend`, `alertMSG`, `fileData`, `html`, `idx`, `buttonHTML`, `success`, `tags`, `obj` (DEBT-712) |
 
-Functions of `AnnotationIO.js` called from other modules: `setTracks` (labelBee init), `loadEventsFromServerByID` (`onhashchange` in `labelBee.js`) [inferred], `tagsFromServer` (`VideoControl.js` obsolete `onVideoLoaded`) [inferred], `showAjaxError`/`mainAlert`/`typesetAjaxError` (general helpers used by `VideoList.js` and `labelBee.js`) [inferred], `whoami` (labelBee init `labelBee.js:216`, page buttons). `Model.js` functions used elsewhere: `getObsHandle`, `storeObs`, `obsDoesExist`, `getValidIDsForFrame(s)`, `changeObservationID`, `cloneObs` (`SelectionControl.js` `deleteEvent`, `OverlayControl.js` `addRect` / `addRectFromObs`), `copyObs`, `obs_swapID`, `getFramesWithID`. `Observation` constructor callers: `getObsHandle`, `OverlayControl.js` `addRect`, `SelectionControl.js:6`.
+Functions of `AnnotationIO.js` called from other modules: `setTracks` (labelBee init), `loadEventsFromServerByID` (`onhashchange` in `labelBee.js`) [inferred], `tagsFromServer` (`video/VideoSession.js` obsolete `onVideoLoaded`) [inferred], `showAjaxError`/`mainAlert`/`typesetAjaxError` (general helpers used by `VideoList.js` and `labelBee.js`) [inferred], `whoami` (labelBee init `labelBee.js:216`, page buttons). `Model.js` functions used elsewhere: `getObsHandle`, `storeObs`, `obsDoesExist`, `getValidIDsForFrame(s)`, `changeObservationID`, `cloneObs` (`SelectionControl.js` `deleteEvent`, `OverlayControl.js` `addRect` / `addRectFromObs`), `copyObs`, `obs_swapID`, `getFramesWithID`. `Observation` constructor callers: `getObsHandle`, `OverlayControl.js` `addRect`, `SelectionControl.js:6`.
 
 ### (b) Proposed modules
 

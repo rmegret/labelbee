@@ -239,3 +239,16 @@ def test_q14_cache_size_field_sets_the_cache_limit(ui, sample_dir):
     assert ui.js("videoControl.videoCache.opts.videoCacheSize") == 10
     assert ui.js("videoControl.videoCache.lrucache.limit") == 10
     assert ui.js("document.querySelector('#videoCacheSize').value") == "10"
+
+
+def test_q15_the_cache_counts_of_the_page_follow_the_cache(ui, sample_dir):
+    """Slice 9 step 9i: the control writes `#cache-status` when the cache says its counts changed."""
+    _start(ui, sample_dir)
+    shown = "document.querySelector('#cache-status').textContent"
+    ui.js("() => { videoControl.videoCache.resetCache(); videoControl.videoCache.setCacheSize(7); videoControl.videoCache.updateStatus(); }")
+    assert ui.js(shown) == "0/7,Q0"
+    _regular(ui, 100, 101)
+    _go_first(ui)
+    _finish(ui, 0)
+    ui.wait_js("window.__dec.length >= 2")                          # 100 held, 101 in process
+    assert ui.js(shown) == "2/7,Q0"

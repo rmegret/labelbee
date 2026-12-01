@@ -8,6 +8,7 @@ import { hashState } from './HashState.js';
 import { selection } from '../annotation/SelectionModelBridge.js';
 import { refresh } from '../annotation/RefreshBridge.js';
 import { updateChronoXDomainFromVideo } from '../chrono/ChronoRender.js';
+import { videoRequested, videoLoaded, videoLoadFailed } from '../video/VideoSession.js';
 
 // `#frame=n` stays in the URL until another frame is shown
 function removeFrameFromHash(videoControl) {
@@ -44,6 +45,9 @@ export const videoPageWiring = {
     // Zoom Overlay supposed to be updated by triggers from overlay refresh
   },
   videoSizeChanged: (w, h) => overlay.canvasSetVideoSize(w, h),
+  videoRequested,
+  videoLoaded,
+  videoLoadFailed,
   videoInfoChanged: () => {
     videoManager.updateVideoInfoForm()
     updateChronoXDomainFromVideo() // Should trigger chrono refresh

@@ -44,10 +44,10 @@ Current violations: `OverlayControl.js` redraw and `ZoomView.js` (two places) br
 
 ## SEAM-203: VideoCache interface
 
-What crosses: `getFrameImageAsync(url, frame, fps)`, `getFrameImageSync`, `getFrameState`, `getFrameCropDataURL(url, frame, fps, crop)`, `preloadFrames`, `enqueueFrame`, `processQueue`, `cancelQueue`, `resetCache`, `#cache-status` and `#videoCacheSize` DOM ids.
+What crosses: `getFrameImageAsync(url, frame, fps)`, `getFrameImageSync`, `getFrameState`, `getFrameCropDataURL(url, frame, fps, crop)`, `preloadFrames`, `enqueueFrame`, `processQueue`, `cancelQueue`, `resetCache`, `counts` and `onCountsChanged`.
 Direction: OverlayControl (Image Diff, tag thumbnails, export frame), ZoomView and VideoControl -> VideoCache. Owner: VideoCache (LRU map, queue, hidden video).
 Proposed contract: promise-based `getFrame(videoId, frame) -> ImageBitmap` with cancel token (cancel rejects pending promises, DEBT-210); crop helper separate; no DOM writes inside the cache (status via event).
-Current violations: callers reach the global `videoCache` (assigned in the VideoControl constructor) [round 1], pass raw URL strings and guessed fps (`20`) [round 1]; `processQueue` and `updateStatus` write `#cache-status` directly [round 1]; `onVideoCacheParamsChanged` reads the DOM [round 1]; `cancelQueue` and `processQueue` share `processingQueue` and `queryQueue` without ownership of the in-flight item (DEBT-210 g) [inferred].
+Current violations: callers reach the global `videoCache` (assigned in the VideoControl constructor) [round 1], pass raw URL strings and guessed fps (`20`) [round 1]; `cancelQueue` and `processQueue` share `processingQueue` and `queryQueue` without ownership of the in-flight item (DEBT-210 g) [inferred].
 
 ## SEAM-204: Key map
 

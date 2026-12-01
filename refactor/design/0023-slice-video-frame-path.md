@@ -138,6 +138,12 @@ parallel, using the main or the preview video according to bandwidth or need. Ho
   present would drop a draft selection and run the one-time `frame:changed` listeners and the pause at the last frame again although the
   frame did not change, and a view must not call `refresh`. Picture and overlay cannot mix; the repaint stays outside `refresh` (Vid6).
 
+- 9i: `VideoCache` announces that its counts changed (`onCountsChanged`, `counts()`); `VideoControl` writes `#cache-status` and handles
+  the size field. The page work of a load (load dialog, status line, video name and links) is in `video/VideoSession.js`, reached through
+  the same callback object (`videoRequested`, `videoLoaded`, `videoLoadFailed`). `onVideoLoaded` and `loadVideoInfo`, which nothing calls,
+  moved there as they were; deleting them is not part of this slice. `VideoControl` imports no page object; its jQuery is the video
+  controls of decision 3.
+
 ## Link with refresh
 
 This slice makes the pictures a proper late source of the refresh graph and removes the backward write that blocks it (Rfr2).

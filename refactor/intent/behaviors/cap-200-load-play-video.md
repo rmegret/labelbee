@@ -111,6 +111,7 @@ While `isValidVideo` is false, `onFrameChangedVideo2` still sets `currentFrame` 
 - **Origin:** essential
 - **Code:**
   - `VideoControl.js`: `VideoControl.onVideoError`, `VideoControl.onFrameChangedVideo2`
+  - `video/VideoSession.js`: `videoLoadFailed`
   - `labelBee.js`: `StatusWidget`
 - **Links:** BEH-205, BEH-212, BEH-233, BEH-258, DEBT-228
 
@@ -464,13 +465,13 @@ Buttons next to "Use Cache":
 - `Preload` (`videoControl.preloadCache()`): centers on `currentFrame`, f1 = max(0, c - 50), f2 = min(nframes - 1, c + 100) (`preloadSpanBefore = 50`, `preloadSpanAfter = 100`), preloads `[c, f2]` first, then `[f1, c-1]`, each as one `preloadFrames` call (each call must stay within `videoCacheSize / 2`) [unverified].
 - `Cancel` (`videoCache.cancelQueue()`): removes every still-queued entry from the LRU, empties `queryQueue`, sets `processingQueue = false` and refreshes the status; the deferreds of the removed entries are neither resolved nor rejected (BEH-231).
 - `Reset` (`resetCache()`): cancel, then empty the LRU.
-- `#cache-status` text: `<used>/<limit>,Q<queue length>`, refreshed on every queue change [unverified: format].
+- `#cache-status` text: `<used>/<limit>,Q<queue length>`, refreshed on every queue change.
 - `#videoCacheSize` (Options > Video caching, default 1000, on change): `parseInt`; `NaN` is rejected; otherwise sets `opts.videoCacheSize` and the LRU limit (excess entries are evicted); the text box is rewritten with the stored value. The page hint says to try 10 when Image Diff is slow [unverified].
 
 - **Group:** CAP-202
 - **Origin:** intentional
 - **Code:**
-  - `VideoControl.js`: `VideoControl.preloadCache`, `VideoCache.cancelQueue`, `VideoCache.resetCache`, `VideoCache.updateStatus`, `VideoCache.setCacheSize`, `VideoCache.onVideoCacheParamsChanged`
+  - `VideoControl.js`: `VideoControl.preloadCache`, `VideoCache.cancelQueue`, `VideoCache.resetCache`, `VideoCache.updateStatus`, `VideoCache.setCacheSize`, `VideoControl.showCacheStatus`, `VideoControl.onVideoCacheParamsChanged`
   - `labelbee_page.html`: `#cache-status`, `#videoCacheSize`
 - **Links:** BEH-229, BEH-231, DEBT-210
 
@@ -513,8 +514,8 @@ No automatic recovery or message other than the red dialog messages of BEH-204 a
 
 ## BEH-234: Effects of a completed video load
 
-When the media element fires `loadeddata`, `video.onloadeddata` (bound to `onVideoLoaded2`) does, in this order: close `fromServerDialog`; I/O-status row `videoLoad` set to requested then to success (so its elapsed time is about 0 s, DEBT-228); `video2.frameRate = videoinfo.videofps`; `isValidVideo = true`; `onVideoSizeChanged()` (BEH-212); `#videoName` = `videoinfo.name`; `a.videolink` -> `videoinfo.videoPath`; `a.videoinfolink` -> `url_for("/videodata?videoid=<currentVideoID>")`; `flagLoadingVideo = false`; then schedules a 500 ms timer that calls `hardRefresh()` (no pending seek) or `seekFrame(this.delayedSeekFrame)` after having cleared `delayedSeekFrame` (so it seeks `undefined`, BEH-209, DEBT-202); finally triggers the jQuery event `video:loaded` on the VideoControl.
-No frame is seeked on load. The displayed frame is whatever the media element shows (assumed time 0, [unverified]) and `currentFrame` keeps its previous value until the next frame-changed callback (OQ-214). The old `onVideoLoaded` (which loaded `.info.json` and tags) is obsolete and not called (DEBT-208).
+When the media element fires `loadeddata`, `video.onloadeddata` (bound to `onVideoLoaded2`) does, in this order: the page's `videoLoaded` (close `fromServerDialog`; I/O-status row `videoLoad` set to requested then to success, so its elapsed time is about 0 s, DEBT-228; `#videoName` = `videoinfo.name`; `a.videolink` -> `videoinfo.videoPath`; `a.videoinfolink` -> `url_for("/videodata?videoid=<currentVideoID>")`); `video2.frameRate = videoinfo.videofps`; `isValidVideo = true`; `onVideoSizeChanged()` (BEH-212); `flagLoadingVideo = false`; then schedules a 500 ms timer that calls `hardRefresh()` (no pending seek) or `seekFrame(this.delayedSeekFrame)` after having cleared `delayedSeekFrame` (so it seeks `undefined`, BEH-209, DEBT-202); finally triggers the jQuery event `video:loaded` on the VideoControl.
+No frame is seeked on load. The displayed frame is whatever the media element shows (assumed time 0, [unverified]) and `currentFrame` keeps its previous value until the next frame-changed callback (OQ-214). The old `onVideoLoaded` (which loaded `.info.json` and tags; now in `video/VideoSession.js`) is obsolete and not called (DEBT-208).
 Loading a new video does not clear `Tracks`/`Tags` (the warning in BEH-203 says unsaved changes may be lost, OQ-211).
 
 - **Group:** CAP-201

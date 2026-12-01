@@ -38,7 +38,7 @@ const EVENTS = [
     span("draws the span, before the old frame is back")] },
 ];
 // scanned sites that only dead code reaches (Evt17)
-const DEAD_WHERE = /^(nextSeekFocusWindow|VideoControl\.onVideoLoaded|VideoCache\.onVideoLoaded)$|(^| › )(nextSeekFocusWindow|gotoEvent_seekCB)( › |$)/;
+const DEAD_WHERE = /^(nextSeekFocusWindow|onVideoLoaded|VideoCache\.onVideoLoaded)$|(^| › )(nextSeekFocusWindow|gotoEvent_seekCB)( › |$)/;
 const DEAD_ROWS = [
   ["Listened, never fired (Evt16)", [["videoControl previewframe:changed", "3 listeners in chrono/"], ["videoControl videosize:changed", "1 listener, overlay/Overlay.js"]]],
   ["Used only by code nothing calls (Evt17)", [["nextSeekFocusWindow", "would subscribe frame:changed once"], ["VideoCache.onVideoLoaded", "fires videoCache video:loaded, no listener"], ["VideoControl.onVideoLoaded", "holds the only tags load of a video load, so none happens (Evt18)"]]],

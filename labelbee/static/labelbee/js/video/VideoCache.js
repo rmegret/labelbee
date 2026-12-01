@@ -21,6 +21,7 @@ export function VideoCache(videoControl, videoCacheTagId) {
   }
   this.queryQueue = []
   this.onStatusChanged = null // optional callback, called whenever the cache content or queue changed
+  this.onCountsChanged = null // the same moments, for the counts shown by the owner
   this.currentQuery = null // query being decoded (state 'inprocess'), not in queryQueue
   this.failedDecodeFrames = new Set() // keys url:frame whose last decode failed (ADR 0013)
   this.abortFlag = false
@@ -33,16 +34,6 @@ export function VideoCache(videoControl, videoCacheTagId) {
   this.lrucache = new LRUCache(Number(videoCache.opts.videoCacheSize))
   this.canvas = document.createElement('canvas'); // Precreated canvas
   this.ctx = this.canvas.getContext('2d');
-}
-
-// GUI method
-VideoCache.prototype.onVideoCacheParamsChanged = function (event) {
-  // Read from GUI
-  let cacheSize = $('#videoCacheSize').val()
-  this.setCacheSize(cacheSize)
-
-  // Update GUI
-  $('#videoCacheSize').val(String(this.opts.videoCacheSize))
 }
 
 // Model methods
@@ -129,11 +120,12 @@ VideoCache.prototype.resetCache = function () {
   this.updateStatus()
 }
 
+VideoCache.prototype.counts = function () {
+  return { used: this.lrucache.size, capacity: this.opts.videoCacheSize, queued: this.queryQueue.length }
+}
+
 VideoCache.prototype.updateStatus = function () {
-  let queueSize = this.queryQueue.length
-  let cacheUsed = this.lrucache.size
-  let cacheSize = this.opts.videoCacheSize
-  let status = $('#cache-status').html(`${cacheUsed}/${cacheSize},Q${queueSize}`)
+  if (this.onCountsChanged) this.onCountsChanged()
   if (this.onStatusChanged) this.onStatusChanged() // set only while the chronogram cache status is shown
 }
 

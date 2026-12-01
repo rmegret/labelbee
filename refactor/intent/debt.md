@@ -286,9 +286,10 @@ In `onKeyDown` the `e.target == #I` Escape branch comes after a first test that 
 
 ## DEBT-208: Obsolete video/preview code still shipped
 
-[round 1, not re-checked in round 2] Unreachable or never-called: `VideoControl.onVideoLoaded` (marked OBSOLETE, not bound), hence `loadVideoInfo(<url>.info.json)` is never run after a load; `VideoControl.loadVideo` (deprecated, only the hidden list uses it); `VideoCache.onVideoLoaded`, `VideoCache.loadVideo`, `VideoCache.seekToFrame`; `VideoList.js` list/CSV/JSON machinery, `addDefaultVideo`, `videoListFromServer`, `defaultVideoList`. Replacement: delete once OQ-203/OQ-206 are answered. **Part done** in slice 9 step 9g: all the preview video code is removed (BEH-227); the rest stays.
+[round 1, not re-checked in round 2] Unreachable or never-called: `onVideoLoaded` (marked OBSOLETE, not bound), hence `loadVideoInfo(<url>.info.json)` is never run after a load; `VideoControl.loadVideo` (deprecated, only the hidden list uses it); `VideoCache.onVideoLoaded`, `VideoCache.loadVideo`, `VideoCache.seekToFrame`; `VideoList.js` list/CSV/JSON machinery, `addDefaultVideo`, `videoListFromServer`, `defaultVideoList`. Replacement: delete once OQ-203/OQ-206 are answered. **Part done** in slice 9 step 9g: all the preview video code is removed (BEH-227); the rest stays. Step 9i moved `onVideoLoaded` and `loadVideoInfo` to `video/VideoSession.js`.
 - **Code:**
-  - `VideoControl.js`: `VideoControl.onVideoLoaded`, `VideoControl.loadVideo`, `VideoControl.loadVideoInfo`, `VideoCache.seekToFrame`
+  - `VideoControl.js`: `VideoControl.loadVideo`, `VideoCache.seekToFrame`
+  - `video/VideoSession.js`: `onVideoLoaded`, `loadVideoInfo`
   - `VideoList.js`: `VideoManager.setVideoList`, `VideoManager.videoListFromServer`
 - **Links:** BEH-214, BEH-227, OQ-203, OQ-206
 
@@ -1768,11 +1769,11 @@ What the lost code did (~80 lines):
 
 ## DEBT-841: The "Cache size" field called a global that the page does not have (fixed)
 
-**Fixed** (maintainer approved, 2026-11-27): the handler is `videoControl.videoCache.onVideoCacheParamsChanged(event)` (`labelbee/blueprints/labelbee/templates/labelbee_page.html`, `#videoCacheSize`); test `test_q14` in `refactor/tests/browser/test_q_video_cache_queue.py`, which failed before the fix (the limit stayed 1000). A refactor regression: slice 8 step 10a (commit `7eb11623`) made `window.videoCache` a debug global and left the template on the old name. [ran]
+**Fixed** (maintainer approved, 2026-11-27; the handler moved to `VideoControl` in slice 9 step 9i): it is `videoControl.onVideoCacheParamsChanged(event)` (`labelbee/blueprints/labelbee/templates/labelbee_page.html`, `#videoCacheSize`); test `test_q14` in `refactor/tests/browser/test_q_video_cache_queue.py`, which failed before the fix (the limit stayed 1000). A refactor regression: slice 8 step 10a (commit `7eb11623`) made `window.videoCache` a debug global and left the template on the old name. [ran]
 
 - **Code:**
   - `labelbee_page.html`: `#videoCacheSize`
-  - `video/VideoCache.js`: `VideoCache.prototype.onVideoCacheParamsChanged`
+  - `video/VideoControl.js`: `VideoControl.prototype.onVideoCacheParamsChanged`
 - **Links:** DEBT-214, ADR 0017
 
 ## DEBT-842: `IdPredictor.predictId` has no caller and holds an unreachable branch with undeclared names

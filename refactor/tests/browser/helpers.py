@@ -12,13 +12,13 @@ KNOWN_404 = (
 
 
 # Init script of every page: counts the timers that VideoControl.js onVideoLoaded2 sets 500 ms after a video load
-# (`setTimeout(() => videoControl.hardRefresh(), 500)`, or `videoControl.seekFrame(frame)` after a delayed seek),
+# (`setTimeout(() => this.hardRefresh(), 500)`, or `this.seekFrame(frame)` after a delayed seek),
 # so that settle() can wait for them to have run instead of for a fixed time.
 POST_LOAD_TIMERS_JS = """(() => {
   const st = window.setTimeout;
   window.__postLoadTimers = 0;
   window.setTimeout = function (fn, ms, ...args) {
-    if (ms === 500 && typeof fn === 'function' && /videoControl\\.(hardRefresh|seekFrame)\\(/.test(Function.prototype.toString.call(fn))) {
+    if (ms === 500 && typeof fn === 'function' && /this\\.(hardRefresh|seekFrame)\\(/.test(Function.prototype.toString.call(fn))) {
       window.__postLoadTimers++;
       return st.call(this, function () { try { return fn.apply(this, arguments); } finally { window.__postLoadTimers--; } }, ms, ...args);
     }

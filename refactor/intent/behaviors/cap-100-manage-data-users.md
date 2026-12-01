@@ -230,7 +230,7 @@ On `/videodata` the table `#video_data_table` lists annotation records by DataTa
 - **Code:**
   - `blueprints/labelbee/labelbee.py`: `labelbee_user_page`
   - `blueprints/labelbee/templates/labelbee_page.html`: `~Jinja variables http_script_name`, `~videoinfolink`
-  - `VideoControl.js`: `~videoinfolink href rewrite`
+  - `video/VideoSession.js`: `videoLoaded`
   - `labelBee.js`: `onhashchange`
 - **Links:** BEH-103, BEH-114, BEH-115, DEBT-114, SEAM-102
 

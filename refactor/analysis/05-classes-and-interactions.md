@@ -121,7 +121,8 @@ Frame-exact seeking via the `VideoFrame` library on top of `<video>`; four
 display modes (`video`, `cache`, `preview`, `cache-preview`); `VideoCache`
 decodes frames to images (LRU) for scrubbing. `onFrameChanged` is the single
 funnel for frame change; what the page does there is in
-`core/VideoPageWiring.js`, which `VideoControl` is built with. `onVideoLoaded2` clears
+`core/VideoPageWiring.js`, which `VideoControl` is built with; the page
+work of a load is in `video/VideoSession.js`. `onVideoLoaded2` clears
 `delayedSeekFrame` and then seeks to `this.delayedSeekFrame` (now `undefined`)
 inside `setTimeout`: the delayed seek from `#frame=` cannot work as written
 **(unverified at runtime)**; a `500 ms` timer papers over a first-frame-blank bug.

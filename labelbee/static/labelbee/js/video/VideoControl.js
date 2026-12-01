@@ -3,14 +3,10 @@
 // ## VideoControl
 // Video Control: frame/time conversion, seek
 
-import { videoManager, fromServerDialog, videoControl } from '../core/PageObjects.js';
-import { statusWidget } from "../core/StatusWidget.js";
 import { instrument } from "../core/RefreshInstrumentBridge.js";
 import { VideoCache } from "./VideoCache.js";
 import { HoverControl } from "./HoverControl.js";
 import { getVideoInfo } from "./VideoInfo.js";
-import { url_for } from "../core/Utils.js";
-import { tagsFromServer } from "../commands/LoadFromServer.js";
 import { logging, frameMark } from "../core/Notifier.js";
 
 //import {VideoFrame} from "extern/VideoFrame.js";
@@ -89,12 +85,29 @@ export function VideoControl(videoTagId, page) {
   this.video.addEventListener('ended', () => this.pause());
 
   this.videoCache = new VideoCache(this);
+  this.videoCache.onCountsChanged = () => this.showCacheStatus();
 
   this.hover = new HoverControl(this); // hover preview queries (cache-preview mode)
 }
 
 
 
+
+// #MARK ### Cache fields of the page
+
+// The cache knows its content; the control only shows it and forwards the size typed in
+VideoControl.prototype.showCacheStatus = function () {
+  const counts = this.videoCache.counts()
+  $('#cache-status').html(`${counts.used}/${counts.capacity},Q${counts.queued}`)
+};
+
+VideoControl.prototype.onVideoCacheParamsChanged = function (event) {
+  // Read from GUI
+  this.videoCache.setCacheSize($('#videoCacheSize').val())
+
+  // Update GUI
+  $('#videoCacheSize').val(String(this.videoCache.opts.videoCacheSize))
+};
 
 // #MARK ### Play/pause
 
@@ -461,9 +474,9 @@ VideoControl.prototype.preloadCache = function (centerFrame) {
   console.log("preloadCache, centerFrame", centerFrame,", interval", f1,f2)
 
   let frames = interval( centerFrame, f2 )
-  this.videoCache.preloadFrames(videoControl.video.src, frames, getVideoInfo().videofps)
+  this.videoCache.preloadFrames(this.video.src, frames, getVideoInfo().videofps)
   frames = interval( f1, centerFrame-1 )
-  this.videoCache.preloadFrames(videoControl.video.src, frames, getVideoInfo().videofps)
+  this.videoCache.preloadFrames(this.video.src, frames, getVideoInfo().videofps)
 };
 
 // # Get current frame/time // FIXME: move logic to specific frameChanged callbacks
@@ -681,39 +694,7 @@ VideoControl.prototype.loadVideo = function (url) {
   let tmp = url.split("/");
   getVideoInfo().videoName = tmp[tmp.length - 1].split(".")[0];
 
-  statusWidget.statusRequest("videoLoad", []);
-};
-VideoControl.prototype.onVideoLoaded = function (event) {
-  console.log('OBSOLETE FUNCTION CALL WARNING: VideoControl.onVideoLoaded', event)
-
-  if (logging.videoEvents) console.log("onVideoLoaded", event);
-
-  console.log("onVideoLoaded: VIDEO loaded ", this.video.src);
-  fromServerDialog.closeDialog();
-  statusWidget.statusUpdate("videoLoad", true, []);
-
-  this.isValidVideo = true;
-
-  this.onVideoSizeChanged();
-
-  getVideoInfo().duration = this.video.duration;
-  getVideoInfo().name = this.video.src;
-
-  let name = getVideoInfo().name;
-  $("#videoName").html(name);
-
-  $("a.videolink").attr("href", getVideoInfo().videoPath);
-
-  let videourl = getVideoInfo().videoURL;
-
-  this.loadVideoInfo(videourl + ".info.json");
-
-  $(this).trigger("video:loaded");
-
-  this.hardRefresh();
-
-  statusWidget.statusRequest("tagsLoad", []);
-  tagsFromServer(getVideoInfo().tags.videoTagURL);
+  this.page.videoRequested();
 };
 VideoControl.prototype.onVideoError = function (event) {
   let rawsrc = this.video.getAttribute('src')
@@ -724,8 +705,7 @@ VideoControl.prototype.onVideoError = function (event) {
 
   } else {
     console.log("onVideoError: could not load ", this.video.src);
-    fromServerDialog.showError("onVideoError: could not load \n" + this.video.src);
-    statusWidget.statusUpdate("videoLoad", false, []);
+    this.page.videoLoadFailed(this.video.src);
     this.isValidVideo = false;
     this.flagLoadingVideo = false;
     
@@ -767,63 +747,6 @@ VideoControl.prototype.videoSize = function () {
   }
 };
 
-VideoControl.prototype.loadVideoInfo = function (infourl) {
-  let videoControl = this;
-
-  let _onVideoInfoLoaded = function (data) {
-    if (logging.videoEvents) console.log("loadVideoInfo loaded");
-    console.log("videojsoninfo = ", data);
-    const videojsoninfo = data;
-
-    if ($.isNumeric(videojsoninfo.videofps)) {
-      getVideoInfo().videofps = Number(videojsoninfo.videofps);
-      videoControl.video2.frameRate = getVideoInfo().videofps;
-    }
-    if ($.isNumeric(videojsoninfo.realfps)) {
-      getVideoInfo().realfps = Number(videojsoninfo.realfps);
-    }
-    if (
-      videojsoninfo.starttime instanceof Date &&
-      !isNaN(videojsoninfo.starttime.valueOf())
-    ) {
-      getVideoInfo().starttime = videojsoninfo.starttime;
-    }
-    if (typeof videojsoninfo.tagsfamily !== "undefined") {
-      getVideoInfo().tagsfamily = videojsoninfo.tagsfamily;
-    }
-    if (typeof videojsoninfo.place !== "undefined") {
-      getVideoInfo().place = videojsoninfo.place;
-    }
-    if (typeof videojsoninfo.comments !== "undefined") {
-      getVideoInfo().comments = videojsoninfo.comments;
-    }
-    statusWidget.statusUpdate("videoinfoLoad", true, []);
-    //'starttime': '2016-07-15T09:59:59.360',
-    //'duration': 1/20, // Duration in seconds
-    //'nframes': 1
-  };
-  let _onVideoInfoError = function (jqXHR, textStatus, errorThrown) {
-    console.log(
-      "loadVideoInfo: could not load ",
-      infourl,
-      "\nerror='",
-      textStatus,
-      "', details='",
-      errorThrown,
-      "'\n  videoInfo unchanged"
-    );
-    statusWidget.statusUpdate("videoinfoLoad", false, []);
-  };
-  let _onVideoInfoChanged = function () {
-    videoControl.onVideoInfoChanged();
-  };
-
-  statusWidget.statusRequest("videoinfoLoad", []);
-  var jqxhr = $.getJSON(infourl, _onVideoInfoLoaded)
-    .fail(_onVideoInfoError)
-    .complete(_onVideoInfoChanged);
-  // Update of videoInfo handled in callback onVideoInfoChanged
-};
 VideoControl.prototype.onVideoInfoChanged = function () {
   if (logging.videoEvents) console.log("onVideoInfoChanged");
 
@@ -857,20 +780,12 @@ VideoControl.prototype.loadVideo2 = function (videoURL, callback) {
 
 VideoControl.prototype.onVideoLoaded2 = async function () {
   console.log("onVideoLoaded2: VIDEO loaded ", this.video.src);
-  fromServerDialog.closeDialog()
+  this.page.videoLoaded()
 
-  statusWidget.statusRequest("videoLoad", []);
-  statusWidget.statusUpdate("videoLoad", true, []);
-  
-  videoControl.video2.frameRate = getVideoInfo().videofps
+  this.video2.frameRate = getVideoInfo().videofps
   this.isValidVideo = true;
   this.onVideoSizeChanged();
-  
-  let name = getVideoInfo().name;
-  $("#videoName").html(name);
-  $("a.videolink").attr("href", getVideoInfo().videoPath);
-  $("a.videoinfolink").attr("href", url_for("/videodata?videoid="+videoManager.currentVideoID) );
-  
+
   this.flagLoadingVideo = false
   console.log("onVideoLoaded2: trying to refresh, time=", this.video.currentTime);
 
@@ -888,11 +803,11 @@ VideoControl.prototype.onVideoLoaded2 = async function () {
     console.log("onVideoLoaded2 delayedSeekFrame",this.delayedSeekFrame)
     const frame = this.delayedSeekFrame // read before clearing: the timer used to read the cleared value
     this.delayedSeekFrame = undefined
-    this.afterLoadTimer = setTimeout(() => { videoControl.seekFrame(frame); }, 500);
+    this.afterLoadTimer = setTimeout(() => { this.seekFrame(frame); }, 500);
   } else {
     console.log("onVideoLoaded2 delayedSeekFrame undefined")
     this.seekFrame(0);
-    this.afterLoadTimer = setTimeout(() => { videoControl.hardRefresh(); }, 500);
+    this.afterLoadTimer = setTimeout(() => { this.hardRefresh(); }, 500);
   }
 
   $(this).trigger("video:loaded");

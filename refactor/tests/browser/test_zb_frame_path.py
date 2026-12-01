@@ -820,3 +820,17 @@ def test_zb_cache_mode_without_a_picture_leaves_no_older_picture_under_the_overl
     assert ui.js(CORNER) != [221, 221, 221]
     ui.js("() => { videoControl.currentImage = undefined; videoControl.refresh(); }")
     assert ui.js(CORNER) == [221, 221, 221]
+
+
+def test_zb_the_page_shows_the_loaded_video_and_a_failed_load(ui, sample_dir):
+    """Slice 9 step 9i: name, links, status line and error message are written above the video control."""
+    ui.open()
+    shown = "document.querySelector('#videoName').textContent"
+    name = ui.js(shown)
+    ui.js("() => { document.querySelector('#videoName').innerHTML = ''; videoControl.onVideoLoaded2(); }")
+    assert name and ui.js(shown) == name
+    assert ui.js("[...document.querySelectorAll('a.videoinfolink')].every(a => a.href.includes('videodata?videoid='))")
+    ui.allow(r"404|Failed to load resource|could not load|ERR_")
+    ui.js("() => videoControl.loadVideo2('/labelbee/static/no-such-video.mp4').catch(() => {})")
+    ui.wait_js("[...document.querySelectorAll('.modal-message')].some(m => m.textContent.includes('could not load'))")
+    assert ui.js("videoControl.isValidVideo") is False
