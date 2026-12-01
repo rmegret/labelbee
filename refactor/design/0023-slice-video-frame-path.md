@@ -75,7 +75,8 @@ use a held copy, which is one use of the two buffers below. Today's every-frame 
 
 - What other modules need from a driver (crop, prefetch, cache status) they get through `VideoControl`, a **thin passthrough**.
 - **Cache status** belongs to the driver, which knows its own content: it tracks it and gives the raw data. `VideoControl` keeps no tracking
-  logic of its own. Today the timeline strip reads `videoCache.lrucache` itself (`chrono/VideoCacheStatus.js:89-95`); that reading goes into the driver.
+  logic of its own. The timeline strip read the LRU of the cache itself until step 9j; `VideoCache.status(url)` now reports its frames, and
+  the strip reads them through `VideoControl` (`cacheStatus()`, `watchCacheStatus()`).
 - A picture is something `drawImage` accepts, with its frame number and a way to release it. With `frameoffset` 0, driver and chronogram frame
   numbers are the same; new code adds no offset handling.
 - `VideoCache` splits into the queue with its LRU, and a **decoder** `decode(frame) -> picture`. An image sequence or WebCodecs may then only

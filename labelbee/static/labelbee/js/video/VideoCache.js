@@ -105,6 +105,23 @@ VideoCache.prototype.counts = function () {
   return { used: this.lrucache.size, capacity: this.opts.videoCacheSize, queued: this.queryQueue.length }
 }
 
+// Public names of the item states; an item in any other state is not reported
+VideoCache.FRAME_STATES = Object.freeze({ inqueue: 'queued', inprocess: 'decoding', incache: 'ready' })
+// Raw cache status of the video `url`: the counts (of the whole cache) and its frames, [{frame, state}] sorted by frame.
+// Reads the LRU without touching its recency order
+VideoCache.prototype.status = function (url) {
+  const prefix = url + ':'
+  const frames = []
+  this.lrucache.forEach(function (key, item) {
+    if (!key.startsWith(prefix)) return
+    const state = item && VideoCache.FRAME_STATES[item.state]
+    const frame = Number(key.slice(prefix.length))
+    if (state && Number.isFinite(frame)) frames.push({ frame, state })
+  })
+  frames.sort((a, b) => a.frame - b.frame)
+  return { ...this.counts(), frames }
+}
+
 VideoCache.prototype.updateStatus = function () {
   if (this.onCountsChanged) this.onCountsChanged()
   if (this.onStatusChanged) this.onStatusChanged() // set only while the chronogram cache status is shown

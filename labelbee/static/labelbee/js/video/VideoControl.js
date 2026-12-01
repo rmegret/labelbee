@@ -101,6 +101,18 @@ VideoControl.prototype.showCacheStatus = function () {
   $('#cache-status').html(`${counts.used}/${counts.capacity},Q${counts.queued}`)
 };
 
+// What the cache holds of the video shown (VideoCache.status())
+VideoControl.prototype.cacheStatus = function () {
+  return this.videoCache.status(this.video.src)
+};
+// One listener, called whenever the content or the queue of the cache changed
+VideoControl.prototype.watchCacheStatus = function (listener) {
+  this.videoCache.onStatusChanged = listener
+};
+VideoControl.prototype.unwatchCacheStatus = function (listener) {
+  if (this.videoCache.onStatusChanged === listener) this.videoCache.onStatusChanged = null
+};
+
 VideoControl.prototype.onVideoCacheParamsChanged = function (event) {
   // Read from GUI
   this.videoCache.setCacheSize($('#videoCacheSize').val())

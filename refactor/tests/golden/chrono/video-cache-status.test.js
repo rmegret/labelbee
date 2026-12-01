@@ -11,19 +11,30 @@ const load = () => import(pathToFileURL(path.join(JS_DIR, 'chrono/VideoCacheStat
 // Minimal LRUCache stand-in: forEach(fn(key, value)) oldest first
 const lru = (entries) => ({ forEach: (fn) => entries.forEach(([k, v]) => fn(k, v)) });
 
-test('collectCachedFrames keeps only loaded/pending frames of the url, shifted by the offset, sorted', async () => {
-  const { collectCachedFrames } = await load();
+test('the cache reports its frames of the url, sorted, without any other state', async () => {
+  const { VideoCache } = await import(pathToFileURL(path.join(JS_DIR, 'video/VideoCache.js')).href);
   const c = lru([
     ['a.mp4:12', { state: 'incache' }],
     ['a.mp4:10', { state: 'inqueue' }],
-    ['a.mp4:11', { state: 'incache' }],
+    ['a.mp4:11', { state: 'inprocess' }],
     ['a.mp4:13', { state: 'other' }],     // any other state: left out
     ['a.mp4:14', null],
-    ['b.mp4:11', { state: 'incache' }],   // other video
+    ['b.mp4:11', { state: 'incache' }],   // other video: counted, not listed
   ]);
-  assert.deepEqual(collectCachedFrames(c, 'a.mp4', 2), [
+  c.size = 6;
+  const cache = { lrucache: c, opts: { videoCacheSize: 9 }, queryQueue: [{}], counts: VideoCache.prototype.counts };
+  assert.deepEqual(VideoCache.prototype.status.call(cache, 'a.mp4'), {
+    used: 6, capacity: 9, queued: 1,
+    frames: [{ frame: 10, state: 'queued' }, { frame: 11, state: 'decoding' }, { frame: 12, state: 'ready' }],
+  });
+});
+
+test('collectCachedFrames turns the reported frames into statuses, shifted by the offset', async () => {
+  const { collectCachedFrames } = await load();
+  assert.deepEqual(collectCachedFrames([{ frame: 10, state: 'queued' }, { frame: 11, state: 'decoding' },
+                                        { frame: 12, state: 'ready' }], 2), [
     { frame: 8, status: 'pending' },
-    { frame: 9, status: 'loaded' },
+    { frame: 9, status: 'processing' },
     { frame: 10, status: 'loaded' },
   ]);
 });
