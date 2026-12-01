@@ -198,7 +198,7 @@ and is its own commit series and review. The next slice is chosen after the prev
 - [~] **Slice 9: video frame path and derived data** (maintainer, 2026-11-30; [ADR 0023](design/0023-slice-video-frame-path.md) proposed; [Q63](QUESTIONS.md#q63)-[Q72](QUESTIONS.md#q72) answered). Steps:
   - [x] analysis: [14](analysis/14-video-frame-path.md), frame states and derived data mapped.
   - [x] 9a measure: time marks, timing script, [baseline](analysis/14-video-frame-path.md#baseline).
-  - [ ] 9b pin: frame path browser tests, derived data goldens.
+  - [x] 9b pin: tests added; Vid17 found; label pass dominates derived timing.
   - [ ] 9c fixes: Vid1, Vid4 check, Vid7, Vid10, each approved.
   - [ ] 9d derive: computation in `derive/`, one owner.
   - [ ] 9e single result: tag intervals from derived data only.

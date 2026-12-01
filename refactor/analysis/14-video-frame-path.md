@@ -1,7 +1,7 @@
 # 14 Video frame path and derived data (slice 9)
 
 Question it answers: between a request for a frame and the picture with its overlay on screen, what happens and where can they disagree; and how the data derived from the annotations is built.
-Paths are under `labelbee/static/labelbee/js/`. Findings come from static reading: effects described with "can" were not reproduced. Timings: [baseline](#baseline). Line numbers of `video/` files are those before the step 9a time marks.
+Paths are under `labelbee/static/labelbee/js/`. Findings come from static reading unless tagged [ran]; what the 9b tests reproduced is in [Pinned](#pinned). Timings: [baseline](#baseline). Line numbers of `video/` files are those before the step 9a time marks.
 What a change must redraw is in [12](12-refresh-graph.md); this stage does not restate it.
 
 ## Frame path today
@@ -31,12 +31,25 @@ Every mode ends in `onFrameChanged` (`video/VideoControl.js:504-535`): URL hash,
 | Vid4 | | The cache decodes one frame at a time, so in normal use a picture cannot be mixed up. Nothing checks it: the frame callback only logs `mediaTime`, its only use. A cancelled (page buttons) or timed-out decode is not stopped and keeps the shared `<video>` while the next one seeks it; then a wrong picture could be cached under the requested key [inferred] | [read] `video/VideoCache.js:228-232`, `:245-252`, `:299-306`, `:382-396`; `labelbee/blueprints/labelbee/templates/labelbee_page.html:288-290` |
 | Vid5 | | `video` mode is meant to be quick and show the video directly, so a mismatch is expected there; the frame events redraw the overlay as soon as possible (maintainer, 2026-11-30). In the code, the picture on screen is the canvas copy (canvas above the `<video>`; the flag for showing the element under it is never turned off). So a redraw not caused by a new frame, or the zoom view, takes whatever the element holds, possibly new pixels with the old frame's boxes | [read] `video/VideoControl.js:40`, `overlay/Overlay.js:419-434`, `labelbee/blueprints/labelbee/templates/labelbee_page.html:226-228`, `zoom/ZoomView.js:1395-1409`, `:2075-2093` |
 | Vid6 | M | Pixels that arrive late (image difference mode, frames missing from the cache) repaint through `refreshIfLoaded`, outside the frame path and `refresh`; nothing says when the picture is complete | [read] `overlay/Overlay.js:268-348` |
-| Vid7 | M | Playback in cache mode waits until `currentFrame` equals the requested frame; a failed decode only logs, so the loop waits for ever. `video` mode plays through other code (native playback, or interval seeks in `extern/VideoFrame.js:360-390`) | [read] `video/VideoControl.js:203-207`, `:257-266` |
+| Vid7 | M | Playback in cache mode waits until `currentFrame` equals the requested frame; a failed decode only logs, so the loop waits for ever. `video` mode plays through other code (native playback, or interval seeks in `extern/VideoFrame.js:360-390`). The loop also has no end test: after the last frame it asks for one more, the request is ignored, and it keeps waiting | [read] `video/VideoControl.js:203-207`, `:257-266` |
 | Vid8 | M | "Video Time" and "Real Time" are read from the page `<video>` in every mode, which cache modes do not seek | [read] `video/VideoControl.js:370-380`, `:561-566` |
 | Vid9 | | `preview` mode is unreachable: nothing assigns it (the only assignment is commented out). Its branches remain; the preview video is still loaded | [read] `video/VideoControl.js:274` |
 | Vid10 | M | The timeline crops assume 20 fps in two of three callers | [read] `overlay/TimelinePicker.js:110`, `dialogs/TimelineDialog.js:40`; compare `overlay/TimelinePicker.js:295` |
 | Vid15 | M | Image difference and frame export use the chronogram frame as the cache frame number, without `frameoffset`, which display and hover add. With a non-zero offset they take another frame (`redrawVideoFromCache`, with no caller found, does the same). Debt, not fixed in this slice ([DEBT-848](../intent/debt.md)) | [read] `overlay/Overlay.js:232-234`, `:293-310`, `:338-353`; compare `video/VideoControl.js:257`, `video/HoverControl.js:47` |
 | Vid16 | | In `video` mode both redraw triggers follow `currentTime` (`timeupdate`; in playback a timer at twice the frame rate), not the presentation of a frame. `requestVideoFrameCallback` drives no redraw: only the cache decoder uses it. Delays: [baseline](#baseline); the one between picture and overlay on screen was not measured | [read] `extern/VideoFrame.js:51-67`, `:132-147`, `video/VideoCache.js:391` |
+| Vid17 | M | A video change does not reset the frame path. `video` mode: frame 0 is drawn although nothing requested it, and at the first `frame:changed` the label can be 0 while the canvas still shows the old picture (corrected by the refresh 500 ms later). Cache modes: the old frame number and picture stay. A pending answer is matched by frame number only, so the previous video's picture can be drawn | [ran] `refactor/tests/browser/test_zb_frame_path.py`; [read] `video/VideoControl.js:259`, `:921-981` |
+
+### <a id='pinned'></a>Pinned by the 9b tests
+
+[ran] `refactor/tests/browser/test_zb_frame_path.py` (frames told apart by comparing pixels, cache decodes held and released by hand). Tests named `test_zb_today_*` pin behavior that a fix is expected to change.
+
+| Finding | Seen |
+|---|---|
+| Vid1 | to cache mode: the previous cache picture under the current frame number (with none: nothing new drawn); back to `video` mode: where the page `<video>` was left |
+| Vid2 | cache mode: quick steps repeat one target; `video` mode: they add up, but forward is bounded by the ready frame: three steps from 38 give frame 40 with the picture of 39 |
+| Vid7 | after a failed decode, and at the end of the video, cache play stays in "playing" |
+| Vid17 | the cases above, in both modes |
+| holds | request, ready, drawn, views in this order, picture = requested frame; out-of-range requests ignored; cache: only the latest of several requests is drawn, no answer is drawn after leaving the mode; both every-frame plays skip none |
 
 ## Findings: what blocks replacing the video code
 
@@ -63,7 +76,7 @@ It does not depend on the current frame or selection (Rfr1 of [12](12-refresh-gr
 | ID | Sev | Finding | Evidence |
 |---|---|---|---|
 | Drv1 | M | `tagIntervals` is computed twice with different results (Rfr2 of [12](12-refresh-graph.md), [DEBT-311](../intent/debt.md)). Also: with the tags chronogram off the pass leaves it empty, and the drawing step fills it again | [read] `chrono/ChronoData.js:66-69`, `chrono/ChronoRender.js:429` |
-| Drv2 | M | `updateTagsLabels` loops over all observations for each tag interval, so its cost grows with the product. Its share of the ~60 ms was not measured | [read] `chrono/ChronoData.js:556-605` |
+| Drv2 | M | `updateTagsLabels` loops over all observations for each tag interval, so its cost grows with the product. Measured share: [derived timings](#derived-timing) | [read] `chrono/ChronoData.js:556-605` |
 | Drv3 | M | The pass is mixed with GUI and state: it writes the status bar and timing fields, reads `chrono.config`, and a later stage mutates entries of an earlier list (`span`, `isredundant`), which `SelectionControl.modifyCurrentObsSpan` and navigation read | [read] `chrono/ChronoData.js:37`, `:542-632` |
 | Drv4 | | The same file also holds the tag filters (state built from page fields with `Function`), the ROI filters and two commands that write | [read] `chrono/ChronoData.js:756-965` |
 
@@ -94,8 +107,23 @@ One run per canvas size. Between the two, medians of the same scenario differ by
 - The next animation frame came at most ~16 ms (medians) after `drawn`; in the worst scenario (cached step backward) its p90 from the request was 46 ms, with `drawn` at 7 ms.
 - One picture onto the 1280x720 canvas, forced by reading a pixel back: from the `<video>` (today) 22 ms; from the `<video>` into a full-size second canvas 9 ms, then onto the visible one 4 ms; from a cached `Image` 17 ms; `createImageBitmap` 62 ms before its draw (6 ms). Reading back may change how the browser stores a canvas [inferred]: to confirm on a headed browser before choosing two buffers.
 
+### <a id='derived-timing'></a>Derived data timings (step 9b)
+
+[ran] script and output `refactor/scratch/slice9-9b-derived-timing*` (two runs; headless, dirty-write detector off). Synthetic events: one tag per observation, 150 ids, 20 bees at a time, labels on ~5%.
+
+| Observations / tag intervals | Pass, ms (run 1, 2) | `refreshChronogram`, ms | `updateTagsLabels`, % of the pass |
+|---|---|---|---|
+| 4500 / 150 | 22, - | 20, - | 51, - |
+| 18000 / 600 | 148, 101 | 151, 146 | 58, 72 |
+| 36000 / 1200 | 346, 324 | 499, 489 | 69, 66 |
+| 18000 / 3000 (short tracks) | 353, 388 | 559, 561 | 83, 83 |
+
+- At equal observations, five times the intervals made the pass ~2.5 to 4 times slower: the product of Drv2.
+- The split among the other functions varied between runs (probably inlining [inferred]) and is not recorded.
+- How close this data is to a real annotation file was not checked.
+
 ## Limits
 
-No reproduction of Vid1-Vid10, Vid15 or Vid16. The timings are from a headless browser on VP9: they compare versions of the code, not what annotators see [inferred]. The derived data was not timed. The refresh trace of [12](12-refresh-graph.md) used `video` mode with a stub image.
+No reproduction of Vid3-Vid6, Vid8-Vid10, Vid15 or Vid16. The timings are from a headless browser on VP9: they compare versions of the code, not what annotators see [inferred]. The refresh trace of [12](12-refresh-graph.md) used `video` mode with a stub image.
 `video/VideoList.js` and `extern/VideoFrame.js` beyond seek, play and the frame callback were not analysed.
 `VideoControl` has no drawing call of its own: it calls the overlay, which draws.
