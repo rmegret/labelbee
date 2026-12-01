@@ -3,25 +3,22 @@
 // ## VideoControl
 // Video Control: frame/time conversion, seek
 
-import { videoManager, fromServerDialog, videoControl, overlay } from '../core/PageObjects.js';
+import { videoManager, fromServerDialog, videoControl } from '../core/PageObjects.js';
 import { statusWidget } from "../core/StatusWidget.js";
 import { instrument } from "../core/RefreshInstrumentBridge.js";
 import { VideoCache } from "./VideoCache.js";
 import { HoverControl } from "./HoverControl.js";
 import { getVideoInfo } from "./VideoInfo.js";
 import { url_for } from "../core/Utils.js";
-import { updateChronoXDomainFromVideo } from "../chrono/ChronoRender.js";
 import { tagsFromServer } from "../commands/LoadFromServer.js";
 import { logging, frameMark } from "../core/Notifier.js";
-import { selection } from "../annotation/SelectionModelBridge.js";
-
-import { hashState } from "../core/HashState.js";
 
 //import {VideoFrame} from "extern/VideoFrame.js";
 //var LRUCache = require("extern/lru_cache-master/index").LRUCache
 
 
-export function VideoControl(videoTagId) {
+// `page`: what the page does at the control's request (core/VideoPageWiring.js)
+export function VideoControl(videoTagId, page) {
   if (this === window) {
     console.log(
       'ERROR: VideoControl should be created with "new VideoControl()"'
@@ -36,6 +33,7 @@ export function VideoControl(videoTagId) {
         videosize:changed
     */
 
+  this.page = page;
   this.isValidVideo = false;
   this.flagCopyVideoToCanvas = true;
   this.seekWallTime = 0;
@@ -572,33 +570,14 @@ VideoControl.prototype.present = function (source, frame, picture) {
   this.currentFrame = frame;
   this.currentImage = picture;
   this.settlePending()
-  this.onFrameChanged()
+  this.page.frameShown()
 };
 
 // What follows a change of the shown frame; also called to draw it again (refresh.frame)
 VideoControl.prototype.onFrameChanged = function (event) {
   if (logging.frameEvents) console.log("frameChanged", this.currentFrame);
 
-  if (this.removeHashOnFrameChange) {
-    if ((this.delayedSeekFrame == undefined) & (this.currentFrame != this.removeHashOnFrameChangeFrame)) {
-      const parsedHash = new URLSearchParams(
-        location.hash.substring(1) // foo=bar&baz=qux&val=val+has+spaces
-      );
-      if (parsedHash.has('frame')) {
-        this.removeHashOnFrameChange = false
-        // Avoid infinite feedback loop by not listening to hash changes
-        removeEventListener("hashchange", onhashchange);
-        console.log('videoControl.onFrameChanged: remove hash #frame=xxx due to frame change')
-        parsedHash.delete("frame")
-        hashState.lasthash = String(parsedHash) // Save to check manually when hash really changed
-        location.hash = parsedHash
-        addEventListener("hashchange", onhashchange);
-      }
-    }
-  }
-
-  // The frame is the controller's to change, not a view's: the selection keeps its id and takes the observation of that id here
-  selection.changeFrame(this.currentFrame);
+  this.page.beforeDraw(this);
   this.hardRefresh();
   const drawnFrame = this.currentFrame;
   frameMark('drawn', drawnFrame); // picture and overlay are drawn (not: shown on the screen)
@@ -648,8 +627,6 @@ VideoControl.prototype.updateTimeFields = function () {
 
 VideoControl.prototype.updateVideoControlForm = function () {
   $('#currentFrame').val('' + this.currentFrame)
-  //$('.currentFrameDiv').text('Frame: ' + this.currentFrame)
-  $('.currentFrameDiv').html(`<a href="#video_id=${videoManager.currentVideoID}&frame=${this.currentFrame}" target="_blank">Frame: ${this.currentFrame}</a>`) // Add link to current frame in Labelbee
   this.updateTimeFields();
 };
 
@@ -668,10 +645,7 @@ VideoControl.prototype.refresh = function () {
 
   this.updateVideoControlForm();
 
-  overlay.hardRefresh();
-
-  // Zoom Overlay supposed to be updated by triggers from overlay refresh
-  // zoomOverlay.refreshZoom()
+  this.page.draw(this);
 };
 
 // #MARK ## Loading
@@ -778,7 +752,7 @@ VideoControl.prototype.onVideoSizeChanged = function () {
   }
 
   //$( this ).trigger('videosize:changed', w,h)
-  overlay.canvasSetVideoSize(w, h);
+  this.page.videoSizeChanged(w, h);
 };
 VideoControl.prototype.videoSize = function () {
   if (this.isValidVideo) {
@@ -856,9 +830,7 @@ VideoControl.prototype.onVideoInfoChanged = function () {
   getVideoInfo().nframes = Math.floor(getVideoInfo().duration * getVideoInfo().videofps);
   this.video2.frameRate = getVideoInfo().videofps;
 
-  videoManager.updateVideoInfoForm();
-
-  updateChronoXDomainFromVideo(); // Should trigger chrono refresh
+  this.page.videoInfoChanged();
   //refreshChronogram()
 };
 

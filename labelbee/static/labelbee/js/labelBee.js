@@ -27,6 +27,7 @@ import { loadEventsFromServerByID } from "./commands/LoadFromServer.js";
 import { loadTracks } from "./commands/Load.js";
 import { logging, notify } from "./core/Notifier.js";
 import { hashState } from "./core/HashState.js";
+import { videoPageWiring } from "./core/VideoPageWiring.js";
 import { refresh } from "./annotation/RefreshBridge.js";
 import { selection } from "./annotation/SelectionModelBridge.js";
 import { initNotificationCenter } from "./dialogs/NotificationCenter.js";
@@ -70,7 +71,7 @@ export function init(videoID, tagID) {
   initVideoListBrowser();
 
   // import * from "VideoNavigation";
-  setPageObject("videoControl", new VideoControl("video")); // Attach control to #video
+  setPageObject("videoControl", new VideoControl("video", videoPageWiring)); // Attach control to #video
 
   // import * from "OverlayControl.js";
   setPageObject("overlay", new OverlayControl("canvas"));
@@ -306,8 +307,8 @@ window.onhashchange = async function(event) {
   if (parsedHash.has("frame")) {
     let frame = parseInt(parsedHash.get("frame"),10)
     console.log("onhashchange: delayed seek frame="+frame)
-    videoControl.removeHashOnFrameChange = true
-    videoControl.removeHashOnFrameChangeFrame = frame
+    hashState.removeHashOnFrameChange = true
+    hashState.removeHashOnFrameChangeFrame = frame
     videoControl.delayedSeek( frame )
     parsedHash.delete("frame")
     need_push = true

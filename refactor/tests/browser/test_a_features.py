@@ -423,7 +423,7 @@ def test_a20_tag_seek_mode_walks_the_tags_stored_on_events(ui, sample_dir):
                       "p": [[x - 10, y - 10], [x + 10, y - 10], [x + 10, y + 10], [x - 10, y + 10]]}
 
     for frame in (6, 7):
-        data["data"].setdefault(str(frame), []).append(dict(template))
+        data["data"].setdefault(str(frame), []).append(dict(template, frame=frame))
     for frame in (5, 6, 7, 15):  # ID 1 keeps untagged observations at 0, 10, 20...
         tagged_obs(next(o for o in data["data"][str(frame)] if o["id"] == "1"), frame, 1)
     tagged_obs(next(o for o in data["data"]["10"] if o["id"] == "2"), 10, 2)
