@@ -64,3 +64,27 @@ def test_t5_a_decode_of_another_frame_is_rejected_and_not_cached(ui):
     assert query(ui, 7) == "rejected"                     # asked again with no new seek: still the picture of 8
     ui.js("() => { videoControl.videoCache.decoder.seekWithCallback = window.__seek; }")
     assert query(ui, 9) == "ok" and query(ui, 7) == "ok"
+
+
+# Frame 5 is decoded, then others; its picture is drawn before and after, next to a lossless-to-compare data URL of the
+# same canvas content (toDataURL and toBlob give the same JPEG)
+KEPT = """async () => { const d = videoControl.videoCache.decoder, url = videoControl.video.currentSrc;
+  const pixels = (picture) => { const c = document.createElement('canvas'); c.width = picture.width; c.height = picture.height;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(picture, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };
+  const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+  const picture = await d.decode(url, 5, 20);
+  const reference = new Image(); reference.src = d.canvas.toDataURL('image/jpeg'); await reference.decode();
+  const wanted = pixels(reference);
+  const first = same(pixels(picture), wanted);
+  for (const f of [30, 31, 32, 7, 38]) await d.decode(url, f, 20);
+  let revoked = false;
+  try { await fetch(picture.src); } catch (e) { revoked = true; }
+  return { first, later: same(pixels(picture), wanted), revoked, size: [picture.width, picture.height] }; }"""
+
+
+def test_t5_a_decoded_picture_keeps_its_content_though_its_url_is_released(ui):
+    ui.open()
+    ui.allow(r"ERR_FILE_NOT_FOUND")  # the fetch that shows the URL is released
+    r = ui.js(KEPT)
+    assert r["first"] and r["later"] and r["revoked"], r
+    assert r["size"][0] > 1, r

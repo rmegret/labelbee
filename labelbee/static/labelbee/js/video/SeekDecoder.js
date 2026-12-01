@@ -33,22 +33,28 @@ SeekDecoder.prototype.onVideoLoaded = function (event) {
 }
 SeekDecoder.prototype.decode = async function (videoUrl, frame, fps) {
   let timing = {}
-  let base64ImageData = await this.getFrameDataURLForce(videoUrl, frame, fps, timing)
+  let blob = await this.getFrameBlobForce(videoUrl, frame, fps, timing)
 
-  let image = new Image();
-  if (base64ImageData)
-    image.src = base64ImageData;
-  else
-    image.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAP7//wAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw=='
   let start = performance.now()
-  await image.decode();
-  timing.imageDecodeMs = performance.now() - start
+  let image = await loadImage(blob)
+  timing.imageLoadMs = performance.now() - start
   frameMark('decode', frame, timing)
 
   return image
 }
+// An Image of a compressed picture. It is not decoded ahead of time: `Image.decode()` took longer than it saved at the
+// first drawing (step 9k). The image keeps the compressed data, so its URL is released at once
+function loadImage(blob) {
+  return new Promise((resolve, reject) => {
+    let url = URL.createObjectURL(blob)
+    let image = new Image()
+    image.onload = () => { URL.revokeObjectURL(url); resolve(image) }
+    image.onerror = () => { URL.revokeObjectURL(url); reject(new Error('VideoCache: the encoded picture did not load')) }
+    image.src = url
+  })
+}
 // `timing` (optional) receives the cost of each part and `receivedFrame`, for the 'decode' time mark
-SeekDecoder.prototype.getFrameDataURLForce = async function (videoUrl, frame, fps, timing = {}) {
+SeekDecoder.prototype.getFrameBlobForce = async function (videoUrl, frame, fps, timing = {}) {
   let frameCallback = function (now, metadata) {
     // Draw as soon as possible
     //context.drawImage(this.video, 0, 0, w, h);
@@ -80,12 +86,14 @@ SeekDecoder.prototype.getFrameDataURLForce = async function (videoUrl, frame, fp
   timing.drawMs = performance.now() - start
 
   start = performance.now()
-  let base64ImageData = canvas.toDataURL('image/jpeg');
+  // JPEG, to hold many frames. toBlob encodes without making a base64 string of it, and holds the thread for less long
+  let blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg'))
+  if (!blob) throw new Error('VideoCache: frame ' + frame + ' could not be encoded')
   timing.encodeMs = performance.now() - start // includes what drawImage deferred
-  timing.bytes = base64ImageData.length
+  timing.bytes = blob.size
 
-  console.log('frameCallback: encoded in base64, len=', base64ImageData.length, base64ImageData.length < 30 ? base64ImageData : 'xxx')
-  return base64ImageData
+  console.log('frameCallback: encoded, bytes=', blob.size)
+  return blob
 }
 SeekDecoder.prototype.seekToFrame = async function (videoUrl, frame, fps) {
   return new Promise(async (resolve) => {

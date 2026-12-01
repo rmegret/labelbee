@@ -45,8 +45,8 @@ On the live video, play is native (dropping frames when drawing is slow; forward
 |---|---|---|---|
 | Vid11 | M | `VideoControl` holds frame source (4 modes), playback, video loading and the video controls of the page (~25 jQuery lines). It imports no page object: the frame step and the loading reach the page through the object it is built with (`core/VideoPageWiring.js`; names, links, dialog and status in `video/VideoSession.js`) | [read] `video/VideoControl.js:6-12`, `:606-623` |
 | Vid12 | | Closed in 9j: outside `video/`, no code reads `videoControl.video`, `currentImage`, `currentMode` or `videoCache`; the other modules call `VideoControl` methods. Left: the console debug global `videoCache`. The overlay still branches on the frame source (`isLiveMode()`) | [read] `video/VideoControl.js:95-151`, `labelbeeBridge.js:118-119` |
-| Vid13 | | `VideoCache` is a queue with an LRU; the decoder it calls is `SeekDecoder` (split in 9j). It has no page field: it announces its counts and `VideoControl` shows them. Neither draws in the page (decode and crop canvases are not in it) | [read] `video/VideoCache.js:149-153`, `:324`, `video/SeekDecoder.js:71-83` |
-| Vid14 | | The cache is meant to hold many frames by compressing them (maintainer). Decoding: seek, frame callback, canvas copy, JPEG data URL, `Image.decode()`; default size 1000 frames. Cost of each part: [baseline](#baseline) | [read] `video/VideoCache.js:19`, `:234-304`, `video/SeekDecoder.js:34-87` |
+| Vid13 | | `VideoCache` is a queue with an LRU; the decoder it calls is `SeekDecoder` (split in 9j). It has no page field: it announces its counts and `VideoControl` shows them. Neither draws in the page (decode and crop canvases are not in it) | [read] `video/VideoCache.js:149-153`, `:324`, `video/SeekDecoder.js:77-90` |
+| Vid14 | | The cache is meant to hold many frames by compressing them (maintainer). Decoding: seek, frame callback, canvas copy, JPEG blob (`toBlob`), `Image` loaded from an object URL (until 9k a data URL and `Image.decode()`); default size 1000 frames. Cost of each part: [baseline](#baseline) | [read] `video/VideoCache.js:19`, `:234-304`, `video/SeekDecoder.js:34-95` |
 
 ## Derived data
 
@@ -88,6 +88,7 @@ One run per canvas size. Between the two, medians of the same scenario differ by
 
 - Cache steps forward cost a full decode each: in these runs nothing had decoded the next frames in advance.
 - Decoder, median of 56 decodes: seek 76 ms, canvas copy 12, JPEG data URL 50, `Image.decode()` 58; total 193. The compression round trip (last two) is more than half of the sum of the medians. `drawImage` may defer work into the next part [inferred].
+- Step 9k replaced the data URL and `Image.decode()`; the decoder figures here are those of before. After: [ADR 0023](../design/0023-slice-video-frame-path.md#decoder-9k).
 - Decoder frame check: 0 wrong frames in 56 decodes of each run, every one checked. Cancelled and timed-out decodes were not provoked. Since step 9c the decoder rejects a picture whose `mediaTime` gives another frame number: the request fails and nothing is cached. This relies on `videofps` matching the file; only the sample was measured.
 - Live video, one request at a time: `timeupdate` came after `requestVideoFrameCallback` in 51 of 55 requests; in all 55, including the others, the picture at `timeupdate` equalled the settled one (same at 297 wide). Vid3's race, with a second seek before the first ends, was not provoked.
 - Live video, native play: at `ready`, the frame the app labels differed from the last frame reported by `requestVideoFrameCallback` in 20 of 51 drawings (-3 to +1 frames; 16 of 58 at 297 wide). The callback can itself run late [inferred], so this does not say how far picture and boxes are apart on screen.

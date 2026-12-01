@@ -195,6 +195,15 @@ It covers topic C of [ADR 0018](0018-dependency-cleanup.md#topics) and the video
 - **Compressed form** of the cached picture and the way it is made (today a JPEG data URL, Vid14). The cache stays compressed, to hold many
   frames. `createImageBitmap` keeps raw pixels (about width x height x 4 bytes a frame [inferred]), so it could only suit a small capacity.
 
+<a id='decoder-9k'></a>**9k, form of the cached picture.** The cache keeps a JPEG made by `toBlob`, in an `Image` loaded from an object URL that is released at
+once; `Image.decode()` is no longer called. The bytes are those of `toDataURL` (24 of 24 frames), about 25% fewer than the base64 string.
+[ran] `refactor/scratch/slice9-9k-compress.*`: on its own, making a picture took 55-59 ms before and 34 ms after, with the same first draw
+(12 ms); `toBlob` with `decode()` took ~124 ms; an uncompressed `ImageBitmap` takes ~0 ms and 14.75 MB a frame, so it is not kept.
+[ran] `refactor/scratch/slice9-9k-ab-decoder.txt`, in the app, cache mode, medians of 4 alternating headless runs, canvas 1280 / 297 wide:
+uncached step 230 / 232 ms before, 159 / 161 after; uncached jump 345 / 308, 229 / 243; play 4.4 / 4.7 frames per s, 5.9 / 6.6; cached jump
+unchanged (~6 ms). Encoding stayed at ~70 ms. Not measured: a headed browser with a GPU, and decodes in a hidden tab, where Chrome may
+delay `toBlob` [inferred]. (The play rates in that file are printed 1000 times too large.)
+
 ## Alternatives considered
 
 - **Write a WebCodecs driver first.** It would meet every caller that reads `video`, `currentImage` or `currentMode` (Vid12), with no common meaning of "ready".

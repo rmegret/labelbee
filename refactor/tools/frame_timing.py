@@ -333,7 +333,7 @@ def report(result):
     decodes = [d for scenarios in result["requests"].values() for samples in scenarios.values()
                for s in samples for d in s["decode"]]
     decodes += [m for p in result["play"].values() for m in p["marks"] if m["what"] == "decode"]
-    parts = ["seekMs", "drawMs", "encodeMs", "imageDecodeMs"]
+    parts = ["seekMs", "drawMs", "encodeMs", "imageLoadMs"]
     rows = [[p, stats([d[p] for d in decodes if p in d])] for p in parts]
     rows.append(["total of the four", stats([sum(d.get(p, 0) for p in parts) for d in decodes])])
     lines += table(f"Cache decoder, by part ({len(decodes)} decodes)", ["part", "ms"], rows)
