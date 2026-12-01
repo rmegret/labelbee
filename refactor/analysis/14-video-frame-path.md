@@ -13,7 +13,7 @@ What a change must redraw is in [12](12-refresh-graph.md); this stage does not r
 | `cache-preview` | `hover.query` | the same, filtered by `HoverControl` | `currentImage` | on ready, the hovered (or snapped) frame |
 | `preview` | `previewVideo.currentTime` | `timeupdate` of `previewVideo` | `previewVideo` | on ready |
 
-Every mode ends in `onFrameChanged` (`video/VideoControl.js:504-535`): URL hash, `selection.changeFrame`, then synchronously the form and `overlay.hardRefresh`, then `frame:changed` (time mark, track window).
+Every mode ends in `onFrameChanged` (`video/VideoControl.js:504-535`): URL hash, `selection.changeFrame`, then synchronously the form and `overlay.hardRefresh`, then `frame:changed` (time mark, track window). Playback pauses there at the first or last frame, and when a cache request it waits for fails.
 
 | Moment | Meaning | Represented by |
 |---|---|---|
@@ -31,7 +31,6 @@ Every mode ends in `onFrameChanged` (`video/VideoControl.js:504-535`): URL hash,
 | Vid4 | | The cache decodes one frame at a time, so in normal use a picture cannot be mixed up. Nothing checks it: the frame callback only logs `mediaTime`, its only use. A cancelled (page buttons) or timed-out decode is not stopped and keeps the shared `<video>` while the next one seeks it; then a wrong picture could be cached under the requested key [inferred] | [read] `video/VideoCache.js:228-232`, `:245-252`, `:299-306`, `:382-396`; `labelbee/blueprints/labelbee/templates/labelbee_page.html:288-290` |
 | Vid5 | | `video` mode is meant to be quick and show the video directly, so a mismatch is expected there; the frame events redraw the overlay as soon as possible (maintainer, 2026-11-30). In the code, the picture on screen is the canvas copy (canvas above the `<video>`; the flag for showing the element under it is never turned off). So a redraw not caused by a new frame, or the zoom view, takes whatever the element holds, possibly new pixels with the old frame's boxes | [read] `video/VideoControl.js:40`, `overlay/Overlay.js:419-434`, `labelbee/blueprints/labelbee/templates/labelbee_page.html:226-228`, `zoom/ZoomView.js:1395-1409`, `:2075-2093` |
 | Vid6 | M | Pixels that arrive late (image difference mode, frames missing from the cache) repaint through `refreshIfLoaded`, outside the frame path and `refresh`; nothing says when the picture is complete | [read] `overlay/Overlay.js:268-348` |
-| Vid7 | M | Playback in cache mode waits until `currentFrame` equals the requested frame; a failed decode only logs, so the loop waits for ever. `video` mode plays through other code (native playback, or interval seeks in `extern/VideoFrame.js:360-390`). The loop also has no end test: after the last frame it asks for one more, the request is ignored, and it keeps waiting | [read] `video/VideoControl.js:203-207`, `:257-266` |
 | Vid8 | M | "Video Time" and "Real Time" are read from the page `<video>` in every mode, which cache modes do not seek | [read] `video/VideoControl.js:370-380`, `:561-566` |
 | Vid9 | | `preview` mode is unreachable: nothing assigns it (the only assignment is commented out). Its branches remain; the preview video is still loaded | [read] `video/VideoControl.js:274` |
 | Vid10 | M | The timeline crops assume 20 fps in two of three callers | [read] `overlay/TimelinePicker.js:110`, `dialogs/TimelineDialog.js:40`; compare `overlay/TimelinePicker.js:295` |
@@ -46,8 +45,7 @@ Every mode ends in `onFrameChanged` (`video/VideoControl.js:504-535`): URL hash,
 | Finding | Seen |
 |---|---|
 | Vid1 | to cache mode: the previous cache picture under the current frame number (with none: nothing new drawn); back to `video` mode: where the page `<video>` was left |
-| Vid2 | cache mode: quick steps repeat one target; `video` mode: they add up, but forward is bounded by the ready frame: three steps from 38 give frame 40 with the picture of 39 |
-| Vid7 | after a failed decode, and at the end of the video, cache play stays in "playing" |
+| Vid2 | cache mode: quick steps repeat one target; `video` mode: they add up, but forward is bounded by the ready frame: three steps from 38 take the `<video>` to its very end (number and picture stay 39) |
 | Vid17 | the cases above, in both modes |
 | holds | request, ready, drawn, views in this order, picture = requested frame; out-of-range requests ignored; cache: only the latest of several requests is drawn, no answer is drawn after leaving the mode; both every-frame plays skip none |
 

@@ -74,6 +74,8 @@ export function VideoControl(videoTagId) {
   this.video = this.video2.video; // Same as $('#video')[0]
   this.video.onloadeddata = this.onVideoLoaded2.bind(this);
   this.video.onerror = this.onVideoError.bind(this);
+  // The video can end before its last announced frame (`nframes`) is reached
+  this.video.addEventListener('ended', () => this.pause());
 
   this.previewVideo = document.createElement("video");
   let videoControl = this;
@@ -130,6 +132,7 @@ VideoControl.prototype.playForwards = function (option) {
 
   this.pause();
   this.playingState = "playingForwards"
+  if (this.isPlayEnd(this.currentFrame)) { this.pause(); return; }
   if (this.currentMode == "video") {
     if (Number(option) == 2) this.video2.playForwards(1000.0 / 20 / 4);
     else {
@@ -148,6 +151,7 @@ VideoControl.prototype.playBackwards = function (option) {
 
   this.pause();
   this.playingState = "playingBackwards"
+  if (this.isPlayEnd(this.currentFrame)) { this.pause(); return; }
   if (this.currentMode == "video") {
     //this.video2.stopListen(); // Cut any other play occuring
     if (Number(option) == 2) this.video2.playBackwards(1000.0 / 20 / 4);
@@ -168,6 +172,13 @@ VideoControl.prototype.pause = function () {
   this.video2.video.pause();
   this.video2.stopListen();
   this.updateNavigationView();
+};
+
+// Whether playback in the current direction has no frame after `frame`
+VideoControl.prototype.isPlayEnd = function (frame) {
+  if (this.playingState == "playingForwards") return frame >= getVideoInfo().nframes - 1
+  if (this.playingState == "playingBackwards") return frame <= 0
+  return false
 };
 
 VideoControl.prototype.playStart = function () {
@@ -265,6 +276,8 @@ VideoControl.prototype.seekFrame = function (frame, useFastSeek) {
       }, (err) => {
         // cancelled: nobody waits for this frame any more
         if (!VideoCache.isCanceled(err)) console.error('videoControl.seekFrame getFrameImageAsync ERROR',err)
+        // playback waits for the requested frame: it stops if that one will not come
+        if (this.cacheRequestedFrame === frame && this.playingState != "paused") this.pause()
       });
   } else if (this.currentMode == "cache-preview") {
     this.cacheRequestedFrame = frame;
@@ -431,6 +444,9 @@ VideoControl.prototype.onFrameChangedVideo2 = function (event) {
   this.previewReady = true;
   //this.currentMode = "video";
   this.currentFrame = this.getCurrentVideoFrame();
+  // At the very end of the video, currentTime is its duration: the picture is still the last frame
+  if (this.currentFrame >= getVideoInfo().nframes)
+    this.currentFrame = getVideoInfo().nframes - 1;
 
   if (this.seekTiming) {
     this.seekTiming = false;
@@ -541,6 +557,7 @@ VideoControl.prototype.onFrameChanged = function (event) {
   $(this).trigger('frame:changed')
   frameMark('views', drawnFrame); // the listeners of frame:changed are done
   if (logging.frameTiming) requestAnimationFrame(() => frameMark('animationframe', drawnFrame));
+  if (this.currentMode != "cache-preview" && this.isPlayEnd(this.currentFrame)) this.pause();
 }
 
 // "Video Time" and "Real Time": they also change with the start time and the real FPS (hub step refresh.timeBase)

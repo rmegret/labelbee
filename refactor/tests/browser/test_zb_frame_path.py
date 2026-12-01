@@ -164,14 +164,15 @@ def test_zb_today_quick_steps_in_cache_mode_repeat_the_same_target(ui):
 
 
 def test_zb_today_forward_at_the_end_is_checked_against_the_ready_frame_in_video_mode(ui):
-    """Vid2: `forward` checks `currentFrame`, which is behind the pending seek."""
+    """Vid2: `forward` checks `currentFrame`, which is behind the pending seek, so the page's <video> goes to its very
+    end; the number shown stays the last frame."""
     _open(ui)
     _seek(ui, 38)
     _clear(ui)
     ui.js("() => { videoControl.forward(1); videoControl.forward(1); videoControl.forward(1); }")
     _quiet(ui, 800)
-    now = ui.js(NOW)
-    assert now["frame"] == 40 and now["shown"] == 39, now     # a frame past the end, with the last picture
+    assert ui.js(NOW) == {"frame": 39, "shown": 39, "mode": "video"}
+    assert ui.js("videoControl.video.currentTime") == 2
 
 
 def test_zb_cache_only_the_latest_of_several_requests_is_drawn(ui):
@@ -361,8 +362,7 @@ def test_zb_cache_play_waits_for_the_frame_it_asked_for(ui):
     _queue_idle(ui)
 
 
-def test_zb_today_cache_play_waits_for_ever_after_a_failed_decode(ui):
-    """Vid7."""
+def test_zb_cache_play_stops_after_a_failed_decode(ui):
     ui.allow(r"test: decode failed")
     _open(ui)
     _cache_mode(ui)
@@ -371,22 +371,45 @@ def test_zb_today_cache_play_waits_for_ever_after_a_failed_decode(ui):
     ui.js("() => { videoControl.playForwards(); }")
     ui.wait_js("__held.has(6)")
     ui.js("() => __fail(6)")
-    _quiet(ui, 800)
-    assert ui.js("[videoControl.currentFrame, videoControl.playFrame, videoControl.playingState]") == [5, 6, "playingForwards"]
-    assert ui.js("__held.size") == 0                      # nothing is decoding: the loop cannot go on
-    ui.js("() => { videoControl.pause(); }")
+    ui.wait_js("videoControl.playingState === 'paused'")
+    assert ui.js(NOW) == {"frame": 5, "shown": 5, "mode": "cache"}
 
 
-def test_zb_today_cache_play_does_not_stop_at_the_end(ui):
-    """Vid7: the request past the end is refused, and the loop waits for it."""
+# (mode, direction, option of playForwards/playBackwards, start, last frame): native, frame by frame, cache
+ENDS = [("video", "playForwards", None, 35, 39), ("video", "playForwards", 50, 36, 39),
+        ("cache", "playForwards", None, 37, 39), ("video", "playBackwards", None, 3, 0),
+        ("video", "playBackwards", 2, 3, 0), ("cache", "playBackwards", None, 2, 0)]
+
+
+@pytest.mark.parametrize("mode,play,option,start,last", ENDS)
+def test_zb_play_stops_at_the_end_of_the_video(ui, mode, play, option, start, last):
     _open(ui)
-    _cache_mode(ui)
-    _seek(ui, 37)
-    ui.js("() => { videoControl.playForwards(); }")
-    ui.wait_js("videoControl.currentFrame === 39", timeout=20000)
+    if mode == "cache":
+        _cache_mode(ui)
+    _seek(ui, start)
+    _clear(ui)
+    ui.js(f"(o) => {{ videoControl.{play}(o); }}", option)
+    ui.wait_js("videoControl.playingState === 'paused'", timeout=20000)
     _quiet(ui, 800)
-    assert ui.js("[videoControl.currentFrame, videoControl.playFrame, videoControl.playingState]") == [39, 40, "playingForwards"]
-    ui.js("() => { videoControl.pause(); }")
+    assert ui.js(NOW) == {"frame": last, "shown": last, "mode": mode}
+    assert all(0 <= f <= 39 for f in _changed_frames(ui)), _changed_frames(ui)
+    assert ui.js("videoControl.video2.playingState()") == "paused"
+    assert not ui.js("$('#play').hasClass('playing') || $('#playbackward').hasClass('playing')")
+
+
+@pytest.mark.parametrize("mode", ["video", "cache"])
+@pytest.mark.parametrize("play,frame", [("playForwards", 39), ("playBackwards", 0)])
+def test_zb_play_from_the_end_does_nothing(ui, mode, play, frame):
+    _open(ui)
+    if mode == "cache":
+        _cache_mode(ui)
+    _seek(ui, 20)
+    _seek(ui, frame)
+    _clear(ui)
+    ui.js(f"() => {{ videoControl.{play}(); }}")
+    _quiet(ui, 500)
+    assert ui.js("videoControl.playingState") == "paused" and _changed_frames(ui) == []
+    assert ui.js(NOW) == {"frame": frame, "shown": frame, "mode": mode}
 
 
 def test_zb_video_play_every_frame_skips_none(ui):

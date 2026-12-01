@@ -118,7 +118,7 @@ It covers topic C of [ADR 0018](0018-dependency-cleanup.md#topics) and the video
 |---|---|---|
 | 9a measure | time marks requested, ready, drawn, next animation frame; script per mode (step, jump, hover, play), run in Playwright Chromium (`labelbeedev` env) on a VP9 copy of `tests/webapp/data/sample_gurabo/`; video mode signals against `requestVideoFrameCallback`; canvas copy, element, two buffers; decoder cost by part; decoder frame check, log only | none (logs) |
 | 9b pin | browser tests of the frame path per mode: order, frame drawn, quick repeated seeks, hover, mode change, video change; golden tests of the derived data | none (tests) |
-| 9c fixes | one commit each, each approved first: Vid1, Vid4 (reject a wrong frame, once 9a shows no false alarm), Vid7, Vid10 | visible |
+| 9c fixes | one commit each, obvious ones without a separate approval (maintainer, 2026-11-30): playback stops at the first or last frame and at a failed request (Vid7); a video change resets the frame path (Vid17); Vid1; Vid4 (reject a wrong frame, once 9a shows no false alarm); Vid10 | visible |
 | 9d derive | move the computation to `derive/`; one owner | none |
 | 9e single result | tag intervals from the derived data only, as a fix with a test showing the screen differences for approval (the tag filters must run the full pass); overlay reads the derived result | visible |
 | 9f derive speed | index the label pass (Drv2), only if 9a shows it matters | none |
