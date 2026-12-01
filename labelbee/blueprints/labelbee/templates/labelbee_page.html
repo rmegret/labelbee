@@ -282,6 +282,9 @@
                     <button value="Image Cache" onclick="overlay.opts.toggle('useImageCache')" type="button"
                       class="btn btn-blue-toggle btn-xs x-small nopad overlayOpts overlayOpts-useImageCache"
                       title="Use image cache (yes), or open video directly (no)">Use Cache</button>
+                    <button value="Two Buffers" onclick="overlay.opts.toggle('useTwoBuffers')" type="button"
+                      class="btn btn-blue-toggle btn-xs x-small nopad overlayOpts overlayOpts-useTwoBuffers"
+                      title="Without cache, keep the next frame ready in a second buffer (yes), or use the video alone (no)">Two Buffers</button>
                     <span id="cache-status"></span>
                     <button value="Preload" onclick="videoControl.preloadCache()" type="button"
                       class="btn btn-info btn-xs x-small nopad " title="Preload images around current frame">Preload</button>

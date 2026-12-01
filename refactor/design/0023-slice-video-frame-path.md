@@ -231,13 +231,18 @@ for the cache.
 - Cleaning first, no change of behaviour: `VideoCanvas.request` (resolves with the element) becomes `seekElement`; the wait for a picture and
   its `present` is one method of `VideoControl`, for any driver; the list of expected frames comes from the options of the driver asked.
 - `VideoCanvas.opts.buffers` is 1 (default) or 2. With 2 it has `request(frame, prefetch)` as `VideoCache` does: resolves with a canvas
-  holding exactly that frame, at once when a buffer has it, then loads the first frame of `prefetch` into the other canvas. `cancel()` drops
-  what is pending.
+  holding exactly that frame, at once when a buffer has it, then loads the first frame of `prefetch` into the other canvas. A later request
+  replaces the pending one.
 - The element may then be ahead of the frame asked for. `VideoCanvas` alone knows: its current frame and time stay those asked for, it reports
   nothing of its own, and it sends the element back before native play or a return to one buffer.
-- `VideoControl` takes that path for a request of the live video with two buffers, cancels it when another source is asked, and forwards the
-  switch. The switch is the button "Two Buffers" of the video settings, next to "Use Cache"; not saved.
+- After a source change the element is not copied, nor delivered without a seek, until a frame of the new source is presented: loaded and
+  not seeking, it still draws the former picture ([ran] in the tests of 9l). As with every-frame play, a hidden tab presents none.
+- `VideoControl` takes that path for a request of the live video with two buffers while paused, and forwards the switch. The switch is the button "Two Buffers" of the video settings, next to "Use Cache"; not saved.
 - Native play (one buffer's flow, driven by the video) and every-frame play are the same in both modes.
+
+[ran] `refactor/scratch/slice9-9l-ab-buffers.txt`, in the app, video mode, `forward(1)` request to drawn, medians of 4 alternating headless
+runs (n=80), 1280 / 297 wide, one buffer against two. 300 ms between a drawn frame and the next step: 167 / 155 ms, 7 / 7 ms with two.
+Back to back: 137 / 98 ms, 124 / 103 ms with two, no clear difference. Headless VP9 only; memory of the two canvases not measured.
 
 ## Alternatives considered
 

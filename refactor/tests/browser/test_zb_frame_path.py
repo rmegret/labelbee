@@ -893,3 +893,179 @@ def test_zb_the_cache_is_reached_through_the_video_control(ui, sample_dir):
       await overlay.exportFrame(); }""")
     assert ui.js("window.__asked[0] === videoControl.getVideoUrl() && window.__asked[1] === videoControl.getCurrentFrame()")
     assert ui.js("window.__doc.querySelector('img').getAttribute('src')") == "data:,picture"
+
+
+# ---- two buffers on the live video (9l)
+
+TWO_BUTTON = ".overlayOpts-useTwoBuffers"
+BUFFERS = "videoControl.live.buffers.map((b) => b.frame).filter((f) => f !== undefined).sort((a, b) => a - b)"
+LIVE = "() => ({element: videoControl.live.api.get(), seeking: videoControl.video.seeking})"
+TIMES = "() => [$('#vidTime').text(), $('#realTime').text()]"
+
+
+def _two_buffers(ui):
+    ui.js("() => { overlay.opts.toggle('useTwoBuffers'); }")
+    assert ui.js("videoControl.live.opts.buffers") == 2
+
+
+def _ahead(ui, frame, other):
+    """Wait until the buffers hold `frame`, on screen, and `other`, loaded ahead."""
+    ui.wait_js(f"(w) => JSON.stringify({BUFFERS}) === w", f"[{min(frame, other)},{max(frame, other)}]")
+
+
+def test_zb_two_buffers_is_a_switch_of_the_video_settings(ui):
+    _open(ui)
+    assert ui.js("videoControl.live.opts.buffers") == 1
+    assert not ui.js(f"$('{TWO_BUTTON}').hasClass('active')")
+    ui.js(f"() => {{ $('{TWO_BUTTON}').trigger('click'); }}")
+    assert ui.js("videoControl.live.opts.buffers") == 2
+    assert ui.js(f"$('{TWO_BUTTON}').hasClass('active')")
+    ui.js(f"() => {{ $('{TWO_BUTTON}').trigger('click'); }}")
+    assert ui.js("videoControl.live.opts.buffers") == 1
+
+
+def test_zb_two_buffers_a_step_draws_its_picture_and_loads_the_next_frame(ui):
+    _open(ui)
+    _seek(ui, 5)
+    _two_buffers(ui)
+    _clear(ui)
+    ui.js("() => { videoControl.forward(1); }")
+    _wait_frame(ui, 6)
+    _ahead(ui, 6, 7)
+    assert ui.js(LIVE) == {"element": 7, "seeking": False}          # the element is ahead, nobody else sees it
+    assert ui.js(NOW) == {"frame": 6, "shown": 6, "mode": "video"}
+    assert ui.js("[videoControl.getRequestedFrame(), videoControl.getCurrentVideoFrame()]") == [6, 6]
+    assert ui.js("() => { overlay.hardRefresh(); return __shown(); }") == 6
+    assert ui.js("videoControl.getShownPicture() !== videoControl.video")
+    assert _changed_frames(ui) == [6]                               # the load ahead reports nothing
+    # the next step is there already: it is shown before anything else can run
+    at_once = ui.js("async () => { videoControl.forward(1); await null; await null; return "
+                    "{frame: videoControl.currentFrame, shown: __shown()}; }")
+    assert at_once == {"frame": 7, "shown": 7}
+    _ahead(ui, 7, 8)
+    assert _marks(ui)[-4:] == [["requested", 7], ["ready", 7], ["drawn", 7], ["views", 7]]
+
+
+def test_zb_two_buffers_follow_the_stride_and_a_jump_loads_nothing_ahead(ui):
+    _open(ui)
+    _seek(ui, 20)
+    _two_buffers(ui)
+    for action, frame, ahead in (("rewind(1)", 19, 18), ("rewind(5)", 14, 9), ("forward(2)", 16, 18)):
+        ui.js(f"() => {{ videoControl.{action}; }}")
+        _wait_frame(ui, frame)
+        _ahead(ui, frame, ahead)
+        assert ui.js(NOW) == {"frame": frame, "shown": frame, "mode": "video"}, action
+    _clear(ui)
+    _seek(ui, 33)
+    _quiet(ui, 500)
+    assert ui.js(LIVE) == {"element": 33, "seeking": False}
+    assert ui.js("window.__changed") == [{"frame": 33, "shown": 33, "field": "33"}]
+
+
+def test_zb_two_buffers_quick_requests_draw_only_the_latest(ui):
+    _open(ui)
+    _seek(ui, 5)
+    _two_buffers(ui)
+    _clear(ui)
+    ui.js("() => { videoControl.forward(1); videoControl.forward(1); videoControl.forward(1); }")
+    _wait_frame(ui, 8)
+    _ahead(ui, 8, 9)
+    assert ui.js("window.__changed") == [{"frame": 8, "shown": 8, "field": "8"}]
+    # a jump while the next frame loads takes over from that load
+    ui.js("async () => { videoControl.forward(1); await null; await null; videoControl.seekFrame(30); }")
+    _wait_frame(ui, 30)
+    _quiet(ui, 500)
+    assert _changed_frames(ui) == [8, 9, 30]
+    assert ui.js(NOW) == {"frame": 30, "shown": 30, "mode": "video"}
+    assert not ui.js(PENDING)
+
+
+def test_zb_two_buffers_show_the_time_fields_of_the_frame_asked_for(ui):
+    _open(ui)
+    expected = {}
+    for f in (19, 21, 39, 20):
+        _seek(ui, f)
+        _quiet(ui)
+        ui.js("() => { videoControl.refresh(); }")
+        expected[f] = ui.js(TIMES)
+    _two_buffers(ui)
+    for action, frame in (("seekFrame(19)", 19), ("forward(2)", 21), ("seekFrame(39)", 39), ("seekFrame(20)", 20)):
+        ui.js(f"() => {{ videoControl.{action}; }}")
+        _wait_frame(ui, frame)
+        _quiet(ui)
+        ui.js("() => { videoControl.refresh(); }")
+        assert ui.js(TIMES) == expected[frame], frame
+
+
+@pytest.mark.parametrize("option,play", [(1, "playForwards"), (2, "playForwards"), (1, "playBackwards"),
+                                         (2, "playBackwards")])
+def test_zb_two_buffers_play_starts_from_the_frame_on_screen(ui, option, play):
+    _open(ui)
+    _seek(ui, 20)
+    _two_buffers(ui)
+    ui.js("() => { videoControl.forward(1); }")
+    _wait_frame(ui, 21)
+    _ahead(ui, 21, 22)
+    _clear(ui)
+    ui.js(f"(o) => {{ videoControl.{play}(o); }}", option)
+    ui.wait_js("__changed.filter((c) => c.frame !== 21).length >= 4")
+    ui.js("() => { videoControl.pause(); }")
+    _quiet(ui, 800)
+    changed = ui.js("window.__changed")
+    assert all(c["shown"] == c["frame"] for c in changed), changed
+    moved = [c["frame"] for c in changed if c["frame"] != 21]
+    step = 1 if play == "playForwards" else -1
+    assert 0 < (moved[0] - 21) * step <= 3, moved
+    now = ui.js(NOW)
+    assert now["shown"] == now["frame"]
+    # and the buffers serve again after the play
+    ui.js("() => { videoControl.forward(1); }")
+    _wait_frame(ui, now["frame"] + 1)
+    assert ui.js("__shown()") == now["frame"] + 1
+
+
+def test_zb_two_buffers_switched_off_the_video_is_the_picture_again(ui):
+    _open(ui)
+    _seek(ui, 5)
+    _two_buffers(ui)
+    ui.js("() => { videoControl.forward(1); }")
+    _wait_frame(ui, 6)
+    _ahead(ui, 6, 7)
+    _clear(ui)
+    ui.js("() => { overlay.opts.toggle('useTwoBuffers'); }")
+    assert ui.js("() => { overlay.hardRefresh(); return __shown(); }") == 6     # before the element is back
+    ui.wait_js("__changed.length > 0")
+    _quiet(ui, 500)
+    assert ui.js(LIVE) == {"element": 6, "seeking": False}
+    assert ui.js("videoControl.getShownPicture() === videoControl.video")
+    assert ui.js(NOW) == {"frame": 6, "shown": 6, "mode": "video"} and set(_changed_frames(ui)) == {6}
+    _seek(ui, 20)
+    assert ui.js(NOW) == {"frame": 20, "shown": 20, "mode": "video"}
+
+
+def test_zb_two_buffers_across_a_mode_change_and_a_video_change(ui):
+    _open(ui)
+    _seek(ui, 5)
+    _two_buffers(ui)
+    ui.js("() => { videoControl.forward(1); }")
+    _wait_frame(ui, 6)
+    ui.js("() => { videoControl.setMode('cache'); videoControl.forward(3); }")
+    _wait_frame(ui, 9)
+    _quiet(ui)
+    _clear(ui)
+    ui.js("() => { videoControl.setMode('video'); }")
+    ui.wait_js("__changed.some((c) => c.frame === 9)")
+    _quiet(ui, 500)
+    assert ui.js(NOW) == {"frame": 9, "shown": 9, "mode": "video"} and set(_changed_frames(ui)) == {9}
+    ui.js("() => { videoControl.forward(1); }")
+    _wait_frame(ui, 10)
+    _ahead(ui, 10, 11)
+    _clear(ui)
+    _load_other_url(ui)
+    _wait_frame(ui, 0)
+    _quiet(ui, 800)
+    assert ui.js(NOW) == {"frame": 0, "shown": 0, "mode": "video"}
+    ui.js("() => { videoControl.forward(1); }")
+    _wait_frame(ui, 1)
+    _ahead(ui, 1, 2)
+    assert ui.js("__shown()") == 1

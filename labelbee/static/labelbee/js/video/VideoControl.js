@@ -310,7 +310,7 @@ VideoControl.prototype.dropLiveRequest = function () {
 };
 // The picture of the shown frame, for every view that draws it
 VideoControl.prototype.getShownPicture = function () {
-  return this.currentImage || this.live.element
+  return this.currentImage || this.live.getPicture()
 };
 // When frame N is there: it is copied, then N+1 is requested, so it loads while N is drawn. N+1 cannot be presented
 // before that draw is over
@@ -328,6 +328,11 @@ VideoControl.prototype.requestLivePicture = async function (frame, ticket) {
   }
   this.present("video", frame, held)
   if (held) this.awaitFrame(this.requestedFrame)
+};
+
+// Switch of the live video, to compare: one buffer (the <video> is the picture) or two (VideoCanvas.request)
+VideoControl.prototype.setTwoBuffers = function (on) {
+  this.live.setBuffers(on ? 2 : 1)
 };
 
 // #MARK # Change current frame
@@ -398,6 +403,9 @@ VideoControl.prototype.seekFrame = function (frame, useFastSeek, stride) {
       console.log("videoControl.seekFrame: VIDEO2, f=", frame);
     if (this.isPipelinedPlay()) {
       this.requestLivePicture(frame, ticket)
+    } else if (this.live.opts.buffers > 1 && this.playingState == "paused") {
+      this.liveTicket = undefined
+      this.presentWhenReady("video", this.live, frame, stride, ticket)
     } else {
       this.liveTicket = undefined
       this.live.seek(frame + getVideoInfo().frameoffset);

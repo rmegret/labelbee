@@ -2,6 +2,8 @@
  * VideoCanvas: the driver of the live video (ADR 0023). It alone handles the <video> element of the page, through
  * extern/VideoFrame.js, which seeks it and reports its frames. The element is the picture: it holds one frame, the one
  * it was last sent to, so a picture is valid until the next seek; holdPicture() copies it.
+ * With two buffers (opts.buffers = 2), request() copies the pictures into two canvases and loads the next one ahead:
+ * the element may then be past the frame asked for, which only this driver knows (`target`).
  * Frames here are those of the video file. `VideoControl` pilots it; moved from VideoControl.js (refactor slice 9
  * step 9j). Log messages keep their former names.
  *
@@ -17,6 +19,11 @@ const timeout = (promise, time, name) =>
 // loaded, error, ended
 export function VideoCanvas(videoTagId, frameRate, events) {
   this.capacity = 1 // requested or ready frames: the element holds one
+  // buffers: pictures held for request(), 1 (the element alone: no request()) or 2. lookAheadBuffer, lookBackBuffer:
+  // as in VideoCache; with two buffers, only the first frame of a prefetch is loaded
+  this.opts = { buffers: 1, lookAheadBuffer: 1, lookBackBuffer: 0 }
+  this.target = undefined // set while the frames are served from the buffers: the frame asked for last
+  this.firstPicture = undefined // after a source change, until the element can be drawn: see _newSource
   this.heldPicture = undefined; // canvas copy of a frame the element is about to leave
   this.events = events
   this.following = undefined // while set, native forward play reports the presented frames
@@ -27,7 +34,10 @@ export function VideoCanvas(videoTagId, frameRate, events) {
     // VERY IMPORTANT: all frame changes (play,next,prev...) are reported through events.frameReport. No refresh should
     // be done outside of it. VideoFrame reports from timeupdate and its timers, that is from currentTime; during native
     // forward play the presented frames are reported instead, except in a hidden tab, where no frame is presented
-    callback: () => { if (!this.following || document.visibilityState !== 'visible') events.frameReport() },
+    callback: () => {
+      if (this.target !== undefined) return // two buffers: the element loads pictures, request() delivers them
+      if (!this.following || document.visibilityState !== 'visible') events.frameReport()
+    },
   });
   this.api.onListen = function () {
     console.log("video2.onListen");
@@ -53,17 +63,26 @@ export function VideoCanvas(videoTagId, frameRate, events) {
 
 // Resolves once the first picture of `url` is there; rejects on a load error or after OPEN_TIMEOUT_MS
 VideoCanvas.prototype.open = function (url) {
+  this._leaveBuffers()
   let P = new Promise((resolve, reject)=>{
       this.element.addEventListener('loadeddata', ()=>{console.log("loadVideo2: RESOLVED loadeddata videoURL=",url); resolve()}, {once: true});
       this.element.addEventListener('error', (error)=>{console.log("loadVideo2: REJECTED loadeddata videoURL=",url); reject(new Error("could not load " + url))}, {once: true});
       this.element.src = url;
+      this._newSource()
   })
 
   return timeout(P, OPEN_TIMEOUT_MS,"loadVideo2 promise url="+url)
 };
 // Without waiting for the load
 VideoCanvas.prototype.setSource = function (url) {
+  this._leaveBuffers()
   this.element.src = url;
+  this._newSource()
+};
+// Until a frame of the new source is presented, drawing the element still gives the former picture, even once loaded
+VideoCanvas.prototype._newSource = function () {
+  const first = this.firstPicture = new Promise((resolve) => this.element.requestVideoFrameCallback(resolve))
+    .then(() => { if (this.firstPicture === first) this.firstPicture = undefined })
 };
 VideoCanvas.prototype.getUrl = function () {
   return this.element.src
@@ -76,54 +95,134 @@ VideoCanvas.prototype.getSize = function () {
   return { width: this.element.videoWidth, height: this.element.videoHeight }
 };
 VideoCanvas.prototype.setFrameRate = function (frameRate) {
+  if (frameRate !== this.api.frameRate) this.sync() // the frames of the buffers are numbered with the former rate
   this.api.frameRate = frameRate
 };
 
 // #MARK ## Frames and time
 
-// The frame the element is at, or is seeking to
+// The frame the element is at, or is seeking to; with two buffers, the one asked for
 VideoCanvas.prototype.getFrame = function () {
-  return this.api.get()
+  return this.target === undefined ? this.api.get() : this.target
 };
 VideoCanvas.prototype.getMilliseconds = function () {
-  return this.api.toMilliseconds()
+  if (this.target === undefined) return this.api.toMilliseconds()
+  // as read from the element once there
+  return this.api.toMilliseconds(this.api.toSMPTE(this.target))
 };
 VideoCanvas.prototype.formatTime = function (seconds) {
   return this.api.toHMSm(seconds)
 };
+// Whether the picture of getFrame() is still on its way
 VideoCanvas.prototype.isSeeking = function () {
-  return this.element.seeking
+  return this.target === undefined ? this.element.seeking : this.wanted !== undefined
+};
+// The picture to draw when the page holds no other: the element, or the buffer delivered last
+VideoCanvas.prototype.getPicture = function () {
+  return this.target !== undefined && this.front ? this.front.canvas : this.element
 };
 // Native flow: the frame is reported through events.frameReport
 VideoCanvas.prototype.seek = function (frame) {
-  if (this.following) this.following.frame = undefined // the last presented frame is no longer where the element is
-  this.api.seekTo({ frame: frame });
+  this._leaveBuffers()
+  this._seekTo(frame)
 };
 // Controlled flow: seeks, and resolves with the element once it holds the picture of `frame`
 VideoCanvas.prototype.seekElement = function (frame) {
-  const video = this.element
-  if (!video.seeking && this.getFrame() === frame) return Promise.resolve(video) // no new picture will be presented
-  const seeked = new Promise((resolve) => video.addEventListener('seeked', resolve, { once: true }))
-  const presented = new Promise((resolve) => video.requestVideoFrameCallback(resolve))
-  this.seek(frame)
-  return Promise.all([seeked, presented]).then(() => video)
+  this._leaveBuffers()
+  return this._load(frame)
 };
-// A copy of the picture the element holds
+// A copy of the picture of getPicture()
 VideoCanvas.prototype.holdPicture = function () {
   if (!this.heldPicture) this.heldPicture = document.createElement('canvas')
-  const canvas = this.heldPicture
+  this._copy(this.getPicture(), this.heldPicture)
+  return this.heldPicture
+};
+VideoCanvas.prototype._seekTo = function (frame) {
+  if (this.following) this.following.frame = undefined // the last presented frame is no longer where the element is
+  this.api.seekTo({ frame: frame });
+};
+VideoCanvas.prototype._load = function (frame) {
+  const video = this.element
+  if (!video.seeking && this.api.get() === frame) // no seek: no new picture will be presented
+    return Promise.resolve(this.firstPicture).then(() => video)
+  const seeked = new Promise((resolve) => video.addEventListener('seeked', resolve, { once: true }))
+  const presented = new Promise((resolve) => video.requestVideoFrameCallback(resolve))
+  this._seekTo(frame)
+  return Promise.all([seeked, presented]).then(() => video)
+};
+VideoCanvas.prototype._copy = function (picture, canvas) {
   const { width, height } = this.getSize()
   if (canvas.width !== width || canvas.height !== height) {
     canvas.width = width
     canvas.height = height
   }
-  canvas.getContext('2d').drawImage(this.element, 0, 0)
-  return canvas
+  canvas.getContext('2d').drawImage(picture, 0, 0)
+};
+
+// #MARK ## Two buffers
+
+VideoCanvas.prototype.setBuffers = function (count) {
+  this.opts.buffers = count
+  if (count < 2) this.sync()
+};
+// With two buffers: resolves with a canvas holding the picture of `frame`, valid until the delivery of another one.
+// Then the first frame of `prefetch` is loaded into the other canvas. A later request replaces this one, whose promise
+// then never settles
+VideoCanvas.prototype.request = function (frame, prefetch = []) {
+  if (this.target === undefined) this._enterBuffers()
+  this.target = frame
+  this.next = prefetch[0]
+  return new Promise((resolve) => {
+    this.wanted = { frame, resolve }
+    this._fillBuffers()
+  })
+};
+// Sends the element back to the frame asked for, and leaves the buffers: it is reported as after a seek()
+VideoCanvas.prototype.sync = function () {
+  if (this.target !== undefined) this.seek(this.target)
+};
+VideoCanvas.prototype._enterBuffers = function () {
+  if (!this.buffers)
+    this.buffers = [{ canvas: document.createElement('canvas') }, { canvas: document.createElement('canvas') }]
+  for (const buffer of this.buffers) buffer.frame = undefined
+  this.front = undefined // the buffer delivered last: it is never written to
+  if (this.element.seeking || this.firstPicture) return
+  this.front = this.buffers[0] // the picture of the element is the first one held
+  this._copy(this.element, this.front.canvas)
+  this.front.frame = this.api.get()
+};
+VideoCanvas.prototype._leaveBuffers = function () {
+  this.target = this.wanted = this.next = this.loading = undefined
+};
+// Delivers the wanted frame once a buffer holds it, and has the element load what is missing: the wanted frame, which
+// takes over from any other load, or else the next one
+VideoCanvas.prototype._fillBuffers = function () {
+  const holder = (frame) => this.buffers.find((buffer) => buffer.frame === frame)
+  const wanted = this.wanted
+  if (wanted && holder(wanted.frame)) {
+    this.wanted = undefined
+    this.front = holder(wanted.frame)
+    wanted.resolve(this.front.canvas)
+  }
+  const frame = this.wanted ? this.wanted.frame : this.next
+  if (frame === undefined || holder(frame)) return
+  if (this.loading && (this.loading.frame === frame || !this.wanted)) return
+  const loading = this.loading = { frame }
+  const back = this.buffers.find((buffer) => buffer !== this.front)
+  back.frame = undefined
+  this._load(frame).then(() => {
+    if (this.loading !== loading) return // replaced, or the buffers were left
+    this.loading = undefined
+    this._copy(this.element, back.canvas)
+    back.frame = frame
+    this._fillBuffers()
+  })
 };
 
 // #MARK ## Native play
 
 VideoCanvas.prototype.play = function (direction) {
+  this.sync() // play starts from the frame asked for, not from one loaded ahead
   if (direction < 0) {
     //this.api.stopListen(); // Cut any other play occuring
     this.api.playBackwards(); // no native backward play: one seek after the other, at the frame rate

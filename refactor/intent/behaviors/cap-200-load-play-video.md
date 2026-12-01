@@ -357,6 +357,7 @@ The toggle "Use Cache" (`overlay.optsClick('useImageCache')`; same option as "Im
 No seek is made when the mode changes: after switching on, the display shows what `currentImage` holds (nothing until the next seek, see BEH-235 for the grey strip [unverified]); after switching off the `#video` element shows the position it had before cache mode (DEBT-213).
 These are the writes of `currentMode` seen from outside `VideoControl` in the code read (a full search was not made).
 Default of the option: off [unverified]. Image Diff (`showImageDiff`) uses the cache as well (owner overlay).
+The toggle "Two Buffers" next to it (`overlay.opts.toggle('useTwoBuffers')`, off by default, not saved; since slice 9 step 9l) sets `videoControl.live.opts.buffers` to 2 or 1 and only affects `video` mode while paused. With 2, `seekFrame` calls `VideoCanvas.request(frame, prefetch)` and presents the canvas it resolves with: at once when one of the two canvases holds that frame. The `<video>` then loads the first expected frame (as in BEH-235) into the other canvas; its reports are ignored, and `getFrame()`, the time fields and `getShownPicture()` stay on the frame asked for. Play first sends the `<video>` back to that frame; switching the toggle off does the same. Native and every-frame play are as with one buffer.
 
 - **Group:** CAP-202
 - **Origin:** intentional
