@@ -13,7 +13,7 @@ What a change must redraw is in [12](12-refresh-graph.md); this stage does not r
 | `cache-preview` | `hover.query` | the same, filtered by `HoverControl` | `currentImage` | on ready, the hovered (or snapped) frame |
 | `preview` | `previewVideo.currentTime` | `timeupdate` of `previewVideo` | `previewVideo` | on ready |
 
-Every mode ends in `onFrameChanged` (`video/VideoControl.js:504-535`): URL hash, `selection.changeFrame`, then synchronously the form and `overlay.hardRefresh`, then `frame:changed` (time mark, track window). Playback pauses there at the first or last frame, and when a cache request it waits for fails. Loading a video drops the whole frame path of the previous one (`resetFramePath`: playback, hover, decoder queue, frame numbers and pictures) and requests frame 0, unless another frame is asked for during the load.
+Every mode ends in `onFrameChanged` (`video/VideoControl.js:504-535`): URL hash, `selection.changeFrame`, then synchronously the form and `overlay.hardRefresh`, then `frame:changed` (time mark, track window). Playback pauses there at the first or last frame, and when a cache request it waits for fails. Loading a video drops the whole frame path of the previous one (`resetFramePath`: playback, hover, decoder queue, frame numbers and pictures) and requests frame 0, unless another frame is asked for during the load. A mode change (`setMode`) pauses, ends a hover, and requests the latest requested frame from the new source.
 
 | Moment | Meaning | Represented by |
 |---|---|---|
@@ -25,7 +25,6 @@ Every mode ends in `onFrameChanged` (`video/VideoControl.js:504-535`): URL hash,
 
 | ID | Sev | Finding | Evidence |
 |---|---|---|---|
-| Vid1 | H | Changing mode repaints without seeking: the cache option sets `currentMode` and calls `hardRefresh`. The new source is not at `currentFrame`: `currentImage` is written only by the cache handlers, so it is the last cache frame (or none: "not in cache"); and cache modes do not seek the page `<video>`. An older picture can appear under the current frame's boxes | [read] `overlay/OverlayOptions.js:92-108`, `video/VideoControl.js:478`, `:494` |
 | Vid2 | M | Relative steps depend on the mode. `video`: relative to `video.currentTime`, which already holds the last request. Cache modes: relative to `currentFrame`, the last ready frame, so steps made before it is ready repeat the same target. Only `forward` checks bounds in `video` mode | [read] `video/VideoControl.js:301-321`, `extern/VideoFrame.js:278-283` |
 | Vid3 | M | `video` mode reads the frame number from `currentTime`, which changes when a seek is requested, so a late `timeupdate` of an earlier seek reports the later target (the comment on `forceFrameChanged` describes this race; the value is never reset). Whether the pixels are then still the old ones was not tested | [read] `extern/VideoFrame.js:54-61`, `:345-349` |
 | Vid4 | | The cache decodes one frame at a time, so in normal use a picture cannot be mixed up. Nothing checks it: the frame callback only logs `mediaTime`, its only use. A cancelled (page buttons) or timed-out decode is not stopped and keeps the shared `<video>` while the next one seeks it; then a wrong picture could be cached under the requested key [inferred] | [read] `video/VideoCache.js:228-232`, `:245-252`, `:299-306`, `:382-396`; `labelbee/blueprints/labelbee/templates/labelbee_page.html:288-290` |
@@ -43,7 +42,6 @@ Every mode ends in `onFrameChanged` (`video/VideoControl.js:504-535`): URL hash,
 
 | Finding | Seen |
 |---|---|
-| Vid1 | to cache mode: the previous cache picture under the current frame number (with none: nothing new drawn); back to `video` mode: where the page `<video>` was left |
 | Vid2 | cache mode: quick steps repeat one target; `video` mode: they add up, but forward is bounded by the ready frame: three steps from 38 take the `<video>` to its very end (number and picture stay 39) |
 | holds | request, ready, drawn, views in this order, picture = requested frame; out-of-range requests ignored; cache: only the latest of several requests is drawn, no answer is drawn after leaving the mode; both every-frame plays skip none |
 

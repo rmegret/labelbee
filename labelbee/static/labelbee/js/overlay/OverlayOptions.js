@@ -88,27 +88,8 @@ export class OverlayOptions {
     this.updateButtons()
 
     if (option=="useImageCache") {
-      if (this[option]) { // Enable cache
-        if (videoControl.currentMode != "cache") {
-          console.log('opts.toggle: changing videoControl.currentMode to cache')
-          videoControl.currentMode = "cache"
-          videoControl.hardRefresh()
-          return
-        } else {
-          overlay.hardRefresh()
-          return
-        }
-      } else { // Disable cache
-        if (videoControl.currentMode == "cache") {
-          console.log('opts.toggle: changing videoControl.currentMode to video')
-          videoControl.currentMode = "video"
-          videoControl.hardRefresh()
-          return
-        } else {
-          overlay.hardRefresh()
-          return
-        }
-      }
+      videoControl.setMode(this[option] ? "cache" : "video")
+      return
     }
     if (option=="fixedAspect") {
       if (this[option]) { // Enable fixed aspect ratio

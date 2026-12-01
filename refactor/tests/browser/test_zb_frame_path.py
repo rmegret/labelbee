@@ -228,55 +228,67 @@ def _toggle_cache(ui):
     _quiet(ui)
 
 
-def test_zb_today_to_cache_mode_with_no_cache_frame_yet_nothing_new_is_drawn(ui):
-    """Vid1: the mode changes without a request for the current frame."""
+# (mode left, frames sought: [mode, frame], in order)
+SWITCHES = [("video", [["video", 12]]),                                   # no cache frame yet
+            ("video", [["cache", 9], ["video", 31]]),                     # the cache was left on another frame
+            ("cache", [["video", 4], ["cache", 22]])]                     # the page's <video> was left on another frame
+
+
+@pytest.mark.parametrize("left,seeks", SWITCHES)
+def test_zb_mode_change_requests_and_draws_the_current_frame(ui, left, seeks):
     _open(ui)
-    _seek(ui, 12)
+    mode = "video"
+    for to, frame in seeks:
+        if to != mode:
+            _toggle_cache(ui)
+            mode = to
+        _seek(ui, frame)
+    assert mode == left
     _clear(ui)
     _toggle_cache(ui)
-    now = ui.js(NOW)
-    # the canvas keeps what it had, under a "not in cache" message
-    assert now["frame"] == 12 and now["mode"] == "cache" and now["shown"] in (12, None), now
-    assert ui.js("videoControl.currentImage === undefined") and _marks(ui) == []
+    other = "cache" if left == "video" else "video"
+    frame = seeks[-1][1]
+    _wait_frame(ui, frame)
+    _quiet(ui)
+    assert ui.js(NOW) == {"frame": frame, "shown": frame, "mode": other}
+    assert _marks(ui)[0] == ["requested", frame]
+    assert all(w["shown"] in (frame, None) for w in ui.js("window.__changed")), ui.js("window.__changed")
 
 
-def test_zb_today_to_cache_mode_shows_the_last_cache_frame_under_the_current_number(ui):
-    """Vid1."""
-    _open(ui)
-    _toggle_cache(ui)                                     # to cache
-    _seek(ui, 9)
-    _toggle_cache(ui)                                     # to video
-    _seek(ui, 31)
-    _clear(ui)
-    _toggle_cache(ui)                                     # back to cache
-    assert ui.js(NOW) == {"frame": 31, "shown": 9, "mode": "cache"}
-    assert _marks(ui) == []
-
-
-def test_zb_today_to_video_mode_shows_where_the_page_video_was_left(ui):
-    """Vid1."""
-    _open(ui)
-    _seek(ui, 4)
-    _toggle_cache(ui)
-    _seek(ui, 22)
-    _clear(ui)
-    _toggle_cache(ui)                                     # back to video
-    assert ui.js(NOW) == {"frame": 22, "shown": 4, "mode": "video"}
-    assert _marks(ui) == []
-
-
-def test_zb_cache_answer_after_leaving_cache_mode_is_not_drawn(ui):
+def test_zb_mode_change_keeps_the_latest_requested_frame(ui):
     _open(ui)
     _toggle_cache(ui)
     _seek(ui, 3)
     ui.js(HOLD_JS)
     ui.js("() => { videoControl.seekFrame(17); }")
     ui.wait_js("__held.has(17)")
-    _toggle_cache(ui)
+    _toggle_cache(ui)                                     # to video before 17 is decoded
+    _wait_frame(ui, 17)
+    assert ui.js(NOW) == {"frame": 17, "shown": 17, "mode": "video"}
     _clear(ui)
-    _let_decode(ui, 17)
+    _let_decode(ui, 17)                                   # the cache answer comes after the mode was left
     _queue_idle(ui)
-    assert _changed_frames(ui) == [] and ui.js(NOW)["frame"] == 3
+    assert _changed_frames(ui) == [] and ui.js(NOW) == {"frame": 17, "shown": 17, "mode": "video"}
+
+
+@pytest.mark.parametrize("mode", ["video", "cache"])
+def test_zb_mode_change_stops_playback_and_ends_the_hover(ui, mode):
+    _open(ui)
+    if mode == "cache":
+        _toggle_cache(ui)
+    _seek(ui, 6)
+    ui.js("() => { videoControl.seekFrame(25, 'preview'); }")
+    _wait_frame(ui, 25)
+    _toggle_cache(ui)
+    other = "cache" if mode == "video" else "video"
+    _wait_frame(ui, 6)
+    assert ui.js(NOW) == {"frame": 6, "shown": 6, "mode": other}
+    ui.js("() => { videoControl.playForwards(); }")
+    _toggle_cache(ui)
+    _quiet(ui, 800)
+    now = ui.js(NOW)
+    assert ui.js("videoControl.playingState") == "paused" and now["mode"] == mode
+    assert now["shown"] == now["frame"], now
 
 
 # ---- video change

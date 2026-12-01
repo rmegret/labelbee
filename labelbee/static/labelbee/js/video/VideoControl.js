@@ -226,6 +226,28 @@ VideoControl.prototype.playTick = function (timestamp) {
 };
 
 // #MARK # Change current frame
+
+// Changes the frame source ("video" or "cache") and shows the current frame (the latest requested one) from it
+VideoControl.prototype.setMode = function (mode) {
+  this.pause()
+  let frame = this.currentFrame
+  if (this.currentMode == "cache-preview") {
+    this.hover.end()
+    this.currentMode = this.savedMode
+    frame = this.savedFrame
+  } else if (this.currentMode == "cache") {
+    if (this.cacheRequestedFrame !== undefined) frame = this.cacheRequestedFrame
+  } else if (this.currentMode == "video" && this.isValidVideo) {
+    // the <video> is already at the time of a pending request
+    frame = Math.min(this.getCurrentVideoFrame(), getVideoInfo().nframes - 1)
+  }
+  this.currentMode = mode
+  // The picture kept by the cache modes may be of another frame: never drawn under this frame number
+  if (this.cacheFrame !== this.currentFrame) this.currentImage = undefined
+  // No video to ask: nothing to show yet (a load requests its own frame)
+  if (!this.isValidVideo || this.flagLoadingVideo) this.hardRefresh()
+  else this.seekFrame(frame)
+};
 VideoControl.prototype.startSeekTimer = function () {
   this.seekWallTime = new Date().getTime();
   this.seekTiming = true;
