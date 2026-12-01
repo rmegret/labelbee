@@ -294,9 +294,9 @@ In `onKeyDown` the `e.target == #I` Escape branch comes after a first test that 
 
 ## DEBT-209: Cache seeks have no staleness check
 
-`seekFrame` in `cache` mode stores `cacheRequestedFrame` but nobody compares it; the `.then` of `getFrameImageAsync` always applies its own image and frame (`onFrameChangedCache` does not compare either), so out-of-order completions show an older frame [read]. A rejection is logged by `.catch` and then `.then` runs with `img === undefined`, which shows "not in cache" for that frame [read for the control flow]. The frame-sync design (README 9.1) wants a token, latest wins.
+**Fixed.** Stale answers are dropped; since slice 9 step 9g by a ticket (video generation and request number), also when the same frame was asked for again (BEH-235).
 - **Code:**
-  - `VideoControl.js`: `VideoControl.seekFrame`, `VideoControl.onFrameChangedCache`
+  - `VideoControl.js`: `VideoControl.seekFrame`, `VideoControl.isLatest`
 - **Links:** BEH-235, INV-002
 
 ## DEBT-210: VideoCache queue defects

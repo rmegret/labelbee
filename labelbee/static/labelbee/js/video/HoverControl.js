@@ -18,8 +18,7 @@ import { getVideoInfo } from './VideoInfo.js';
  * Moved as is from HoverControl.js, a classic script (refactor slice 8 step 5, ADR 0015); installed as a global by
  * labelbeeBridge.js, read by `VideoControl` at `init()` time.
  *
- * @param {VideoControl} videoControl  provides videoCache, video.src, cacheImage/cacheFrame
- *                                     and onFrameChangedCachePreview()
+ * @param {VideoControl} videoControl  provides videoCache, video.src and present()
  */
 export function HoverControl(videoControl) {
   this.videoControl = videoControl;
@@ -87,7 +86,5 @@ HoverControl.prototype._apply = function (key, frame, img) {
   this.stats.applied++;
   frameMark('ready', frame);
   let vc = this.videoControl;
-  vc.cacheImage = img;
-  vc.cacheFrame = frame;
-  vc.onFrameChangedCachePreview();
+  vc.present("cache-preview", frame, img);
 };

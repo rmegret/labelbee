@@ -268,7 +268,8 @@ def test_zb_cache_back_to_a_pending_frame_draws_it(ui):
     _let_decode(ui, 10)
     _let_decode(ui, 20)
     _queue_idle(ui)
-    assert set(_changed_frames(ui)) == {10} and ui.js(NOW)["shown"] == 10
+    # both requests of 10 wait for the same decode: only the answer to the second one is shown
+    assert _changed_frames(ui) == [10] and ui.js(NOW)["shown"] == 10
 
 
 # ---- hover

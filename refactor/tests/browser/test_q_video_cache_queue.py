@@ -176,7 +176,7 @@ def test_q10_preload_resolves_when_its_frames_are_loaded_even_if_the_queue_was_a
 def test_q11_seek_ignores_answers_for_frames_that_are_not_the_requested_one_any_more(ui, sample_dir):
     _start(ui, sample_dir)
     ui.js("""() => { window.__shown = []; videoControl.currentMode = 'cache';
-      videoControl.onFrameChangedCache = function () { window.__shown.push(this.cacheFrame); };
+      videoControl.present = function (source, frame) { window.__shown.push(frame); };
       videoControl.seekFrame(10); videoControl.seekFrame(11); videoControl.seekFrame(12); }""")
     ui.wait_js("window.__dec.length === 1")                  # 10 in process, queue [12, 11]
     assert ui.js(QUEUE) == [12 + ui.video_info()["frameoffset"], 11 + ui.video_info()["frameoffset"]]

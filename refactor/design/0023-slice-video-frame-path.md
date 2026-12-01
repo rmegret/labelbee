@@ -115,6 +115,10 @@ parallel, using the main or the preview video according to bandwidth or need. Ho
 - 9g, requested frame: a step pauses playback; a seek during playback is followed; a hover makes cache playback wait; a step past an end is
   ignored in every mode (before, the live video went back to frame 0 on a rewind that crossed it).
 
+- 9g, ticket and present: `shown` is `currentFrame` with `currentImage`, set by `present` only (the reset of a video change aside);
+  `cacheImage`, `cacheFrame`, `cacheRequestedFrame` and the two cache handlers are removed. `video` mode needs no ticket: the element
+  holds the latest request. `HoverControl` keeps its rule for repeated queries of one frame.
+
 ## Link with refresh
 
 This slice makes the pictures a proper late source of the refresh graph and removes the backward write that blocks it (Rfr2).

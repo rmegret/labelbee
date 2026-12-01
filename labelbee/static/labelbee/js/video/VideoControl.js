@@ -44,8 +44,13 @@ export function VideoControl(videoTagId) {
   this.playingState = 'paused'
   this.videoname = "unknownVideo";
   this.currentMode = "video";
+  // The frame states (ADR 0023). Requested: set at once by every seek and step, see getRequestedFrame()
+  this.requestedFrame = 0;
+  // Shown, exactly one: currentFrame with currentImage (its picture in the cache modes). Set by present() only
   this.currentFrame = 0;
-  this.requestedFrame = 0; // frame of the latest request to show one: see getRequestedFrame()
+  // Ticket of a request: only the answer to the latest one may be shown, see isLatest()
+  this.videoGeneration = 0;
+  this.requestCount = 0;
 
   this.delayedSeekFrame = undefined;
 
@@ -238,8 +243,6 @@ VideoControl.prototype.setMode = function (mode) {
     frame = this.savedFrame
   }
   this.currentMode = mode
-  // The picture kept by the cache modes may be of another frame: never drawn under this frame number
-  if (this.cacheFrame !== this.currentFrame) this.currentImage = undefined
   // No video to ask: nothing to show yet (a load requests its own frame)
   if (!this.isValidVideo || this.flagLoadingVideo) this.hardRefresh()
   else this.seekFrame(frame)
@@ -275,29 +278,26 @@ VideoControl.prototype.seekFrame = function (frame, useFastSeek) {
     return;
   }
   this.requestedFrame = frame;
+  const ticket = this.newTicket();
   this.startSeekTimer();
   frameMark('requested', frame, { mode: this.currentMode });
 
   if (this.currentMode == "cache") {
-    this.cacheRequestedFrame = frame;
     //this.currentMode = "cache";
     if (logging.frameEvents)
       console.log("videoControl.seekFrame: CACHE, f=", frame);
     this.videoCache.getFrameImageAsync(this.video.src, frame + getVideoInfo().frameoffset, getVideoInfo().videofps)
       .then((img) => {
-        if (this.cacheRequestedFrame !== frame) return // stale answer: a newer frame was requested since
+        if (!this.isLatest(ticket)) return // a newer request was made since
         frameMark('ready', frame)
-        this.cacheImage = img
-        this.cacheFrame = frame
-        this.onFrameChangedCache()
+        this.present("cache", frame, img)
       }, (err) => {
         // cancelled: nobody waits for this frame any more
         if (!VideoCache.isCanceled(err)) console.error('videoControl.seekFrame getFrameImageAsync ERROR',err)
         // playback waits for the requested frame: it stops if that one will not come
-        if (this.cacheRequestedFrame === frame && this.playingState != "paused") this.pause()
+        if (this.isLatest(ticket) && this.playingState != "paused") this.pause()
       });
   } else if (this.currentMode == "cache-preview") {
-    this.cacheRequestedFrame = frame;
     if (logging.frameEvents)
       console.log("videoControl.seekFrame: CACHE PREVIEW, f=", frame);
     this.hover.query(frame); // shows the frame when available, if still hovered then
@@ -308,6 +308,14 @@ VideoControl.prototype.seekFrame = function (frame, useFastSeek) {
     this.video2.seekTo({ frame: frame + getVideoInfo().frameoffset });
     // will call onFrameChangedVideo2 when seeked
   }
+};
+VideoControl.prototype.newTicket = function () {
+  this.requestCount += 1
+  return { generation: this.videoGeneration, request: this.requestCount }
+};
+// Whether nothing was requested since, in the same video
+VideoControl.prototype.isLatest = function (ticket) {
+  return ticket.generation === this.videoGeneration && ticket.request === this.requestCount
 };
 // The frame asked for last, shown or not yet. The <video> of video mode holds it itself (also while it plays)
 VideoControl.prototype.getRequestedFrame = function () {
@@ -435,66 +443,43 @@ VideoControl.prototype.onFrameChangedVideo2 = function (event) {
     return;
   }
   //this.currentMode = "video";
-  this.currentFrame = this.getCurrentVideoFrame();
-  // At the very end of the video, currentTime is its duration: the picture is still the last frame
-  if (this.currentFrame >= getVideoInfo().nframes)
-    this.currentFrame = getVideoInfo().nframes - 1;
+  // The <video> reports the frame it is at, which is the latest requested one: no ticket needed.
+  // At its very end, currentTime is its duration: the picture is still the last frame
+  const frame = Math.min(this.getCurrentVideoFrame(), getVideoInfo().nframes - 1);
 
   if (this.seekTiming) {
     this.seekTiming = false;
     let elapsed = (new Date().getTime() - this.seekWallTime) / 1000.0;
     if (logging.frameEvents)
       console.log(
-        "Seek frame " + this.currentFrame + ": elapsed=" + elapsed + " s"
+        "Seek frame " + frame + ": elapsed=" + elapsed + " s"
       );
   }
 
-  if (logging.frameEvents) console.log("videoControl.onFrameChangedVideo2", this.currentFrame);
-  frameMark('ready', this.currentFrame);
+  if (logging.frameEvents) console.log("videoControl.onFrameChangedVideo2", frame);
+  frameMark('ready', frame);
 
   if (!this.isValidVideo) {
     console.log("videoControl.onFrameChangedVideo2 ABORT, no valid video");
     return
   }
 
-  this.onFrameChanged()
+  this.present("video", frame)
 }
 
-VideoControl.prototype.onFrameChangedCache = function (event) {
-  console.log("videoControl.onFrameChangedCache");
-  if (this.currentMode != "cache") {
-    console.log("onFrameChangedCache: DISMISSED event, currentMode=", this.currentMode);
+// The one step that shows a frame: it becomes the shown one, then picture and overlay are drawn and the other views
+// told, all in the same turn. `source` is the mode the frame comes from; `picture` is its image in the cache modes
+VideoControl.prototype.present = function (source, frame, picture) {
+  if (this.currentMode != source) {
+    console.log("VideoControl.present: DISMISSED frame", frame, "of", source, ", currentMode=", this.currentMode);
     return;
   }
-
-  //this.currentMode = "cache";
-  this.currentFrame = this.cacheFrame;
-  this.currentImage = this.cacheImage;
-
-  if (logging.frameEvents) console.log("cache frameChanged", this.currentFrame);
-
+  this.currentFrame = frame;
+  this.currentImage = picture;
   this.onFrameChanged()
 };
 
-VideoControl.prototype.onFrameChangedCachePreview = function (event) {
-  console.log("videoControl.onFrameChangedCachePreview");
-  if (this.currentMode != "cache-preview") {
-    console.log("onFrameChangedCachePreview: DISMISSED event, currentMode=", this.currentMode);
-    return;
-  }
-
-  //this.currentMode = "cache";
-  this.currentFrame = this.cacheFrame;
-  this.currentImage = this.cacheImage;
-
-  if (logging.frameEvents) console.log("cache preview frameChanged", this.currentFrame);
-
-  this.onFrameChanged()
-};
-
-// Final callback when frame changed
-// Mode specific frame changed callbacks should call it
-// after making sure currentMode and currentFrame are updated
+// What follows a change of the shown frame; also called to draw it again (refresh.frame)
 VideoControl.prototype.onFrameChanged = function (event) {
   if (logging.frameEvents) console.log("frameChanged", this.currentFrame);
 
@@ -604,9 +589,7 @@ VideoControl.prototype.resetFramePath = function () {
   if (this.currentMode == "cache-preview") this.currentMode = this.savedMode
   this.hover.end()
   this.videoCache.cancelQueue()
-  this.cacheRequestedFrame = undefined
-  this.cacheFrame = undefined
-  this.cacheImage = undefined
+  this.videoGeneration += 1 // no answer asked for the previous video is shown
   this.currentImage = undefined
   this.currentFrame = 0
   this.requestedFrame = 0

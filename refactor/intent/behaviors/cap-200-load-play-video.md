@@ -407,14 +407,14 @@ The loop ends when `playingState` becomes `paused` (the tick checks it). At the 
 ## BEH-226: Preview while Ctrl+moving over the chronogram (cache-preview mode)
 
 The chronogram (while Ctrl is held and the mouse moves over its plot, owner CAP-300) calls `videoControl.seekFrame(frame, "preview")`; at the end of the preview `endPreview` (ChronoControl) calls `seekFrame(-1, "end-preview")`.
-`seekFrame(f, "preview")`: if not already in `cache-preview`, saves `savedMode` and `savedFrame = getRequestedFrame()` and sets `currentMode = "cache-preview"`. Then (range check as BEH-218) it enqueues frame `f + frameoffset` in `VideoCache`, calls `processQueue()` and looks the frame up synchronously (`getFrameImageSync`): if it is already cached, `cacheImage`/`cacheFrame` are set and `onFrameChangedCachePreview` runs (it feeds the frame-changed pipeline, BEH-224 [unverified]) so overlay and marks show the previewed frame; if not cached the display is unchanged until a later seek of the same frame hits the cache (the queue fill does not trigger a refresh).
+`seekFrame(f, "preview")`: if not already in `cache-preview`, saves `savedMode` and `savedFrame = getRequestedFrame()` and sets `currentMode = "cache-preview"`. Then (range check as BEH-218) it enqueues frame `f + frameoffset` in `VideoCache`, calls `processQueue()` and looks the frame up synchronously (`getFrameImageSync`): if it is already cached, `present("cache-preview", f, img)` runs (it feeds the frame-changed pipeline, BEH-224 [unverified]) so overlay and marks show the previewed frame; if not cached the display is unchanged until a later seek of the same frame hits the cache (the queue fill does not trigger a refresh).
 `seekFrame(-1, "end-preview")`: ignored with a message if the mode is not `cache-preview`; otherwise restores `currentMode = savedMode` and `frame = savedFrame` (when `frame == -1`), then seeks that frame in the restored mode (in `video` mode this goes through `video2.seekTo` again).
 While in `cache-preview`, `onFrameChangedVideo2` events are dismissed; selection/annotation edits made during preview apply to the previewed `currentFrame` [unverified].
 
 - **Group:** CAP-202
 - **Origin:** intentional
 - **Code:**
-  - `VideoControl.js`: `VideoControl.seekFrame`, `VideoControl.onFrameChangedCachePreview`
+  - `VideoControl.js`: `VideoControl.seekFrame`, `VideoControl.present`
   - `ChronoControl.js`: `endPreview`
   - `ChronoControlInteraction.js`: `onAxesMoved`
 - **Links:** BEH-224, BEH-229, CAP-301, DEBT-208, DEBT-213, SEAM-201
@@ -523,16 +523,15 @@ Loading a new video does not clear `Tracks`/`Tags` (the warning in BEH-203 says 
 
 ## BEH-235: Seek and display in cache mode
 
-In `cache` mode `seekFrame(f)` sets `cacheRequestedFrame = f` and calls `videoCache.getFrameImageAsync(video.src, f + frameoffset, videofps)`; when that promise settles, whether it resolved or rejected (a rejection is logged first), it stores `cacheImage` (possibly `undefined`) and `cacheFrame = f` and calls `onFrameChangedCache`. If the mode is still `cache`, that sets `currentFrame = cacheFrame` and `currentImage = cacheImage` and runs the common frame-changed path (BEH-224); otherwise the event is dismissed.
-Because `cacheRequestedFrame` is never compared, the last response to arrive wins, not the last request (DEBT-209).
+In `cache` mode `seekFrame(f)` takes a ticket (video generation and request number) and calls `videoCache.getFrameImageAsync(video.src, f + frameoffset, videofps)`. When the image arrives and nothing was requested since (`isLatest(ticket)`), `present("cache", f, img)` sets `currentFrame` and `currentImage` and runs the common frame-changed path (BEH-224), only if the mode is still `cache`. An older answer is dropped. A failure is logged unless it is a cancellation, and pauses playback if its request is the latest.
 When `currentImage` is missing, the overlay draws a grey strip "Frame N not in cache" and clears the annotation layer [unverified].
 Frames are exact decoded images (BEH-229), so stepping in this mode is exact but waits for the queue (BEH-231).
 
 - **Group:** CAP-202
 - **Origin:** intentional
 - **Code:**
-  - `VideoControl.js`: `VideoControl.seekFrame`, `VideoControl.onFrameChangedCache`
-- **Links:** BEH-222, BEH-224, BEH-229, BEH-231, DEBT-209, OQ-204
+  - `VideoControl.js`: `VideoControl.seekFrame`, `VideoControl.present`
+- **Links:** BEH-222, BEH-224, BEH-229, BEH-231, OQ-204
 
 ## BEH-250: Global keyboard handler: scope and dispatch order
 
