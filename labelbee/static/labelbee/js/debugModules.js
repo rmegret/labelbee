@@ -41,6 +41,7 @@ import * as SaveToFile from './commands/SaveToFile.js';
 import * as SaveToServer from './commands/SaveToServer.js';
 import * as Alerts from './core/Alerts.js';
 import * as ChoiceDialog from './dialogs/ChoiceDialog.js';
+import * as FileHead from './core/FileHead.js';
 import * as HashState from './core/HashState.js';
 import * as Notifier from './core/Notifier.js';
 import * as RefreshInstrumentBridge from './core/RefreshInstrumentBridge.js';
@@ -83,6 +84,7 @@ import * as TimelinePicker from './overlay/TimelinePicker.js';
 import * as Transform from './overlay/Transform.js';
 import * as SelectionControl from './SelectionControl.js';
 import * as Login from './session/Login.js';
+import * as FirstFrameImage from './video/FirstFrameImage.js';
 import * as HoverControl from './video/HoverControl.js';
 import * as VideoCache from './video/VideoCache.js';
 import * as VideoControl from './video/VideoControl.js';
@@ -100,5 +102,5 @@ export const DEBUG_MODULES = Object.freeze({
   FilePickerFromServerDialog, VideoListBrowser, FromServerDialog, IdChangeDialog, LabelListFromServerDialog, NotificationCenter, ChoiceMenu, SwapIdDialog, TimelineDialog, WrongIdDialog, EventsNotes, EventTree, Form, VisitControl,
   Csrf, LocalFile, ServerIO, labelBee, ChronoLayout, FitControls, NavMenu, PanelRows, ShowHide, SplitLayout, TouchResize,
   VideoSettings, BeeRect, Drawing, LongPress, Mouse, SelectedAnnotation, Overlay, OverlayOptions, TimelinePicker, Transform, SelectionControl, Login,
-  HoverControl, VideoCache, VideoControl, VideoInfo, VideoList, ZoomView,
+  HoverControl, VideoCache, VideoControl, VideoInfo, VideoList, ZoomView, FileHead, FirstFrameImage,
 });

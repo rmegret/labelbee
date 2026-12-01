@@ -92,7 +92,7 @@ def test_c11_tracks_csv_from_the_data_picker(ui):
     ui.page.click("a[onclick*='pickEventsCSVDialog']")
     ui.page.wait_for_selector(".modal.in")
     ui.page.click(".modal.in button:has-text('sample/')")
-    ui.page.click(".modal.in button:has-text('tracks.csv [data]')")
+    ui.page.click(".modal.in button:has-text('tracks.csv')")
     ui.page.click(".modal.in .modal-footer button:has-text('Load')")
     ui.wait_js("Object.keys(events.toObject()).length > 0")
     assert ui.n_observations() == 20

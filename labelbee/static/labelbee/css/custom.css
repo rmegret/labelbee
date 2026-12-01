@@ -1249,6 +1249,31 @@ table, th, td {
 .event-tree-string { color: #a33; }
 .event-tree-boolean { color: #7a3ea8; }
 .event-tree-null, .event-tree-empty { color: #888; }
+/* Server file picker: as tall as the window. Between the fixed rows, .modal-split holds the file list and, when open,
+ * the preview pane (50% unless the split is dragged by its header); each scrolls on its own */
+#dialog-filepicker-from-server .modal-content { display: flex; flex-direction: column; height: calc(100vh - 60px); max-height: calc(100vh - 60px); }
+#dialog-filepicker-from-server .modal-content > * { flex: none; }
+/* the jQuery UI resize handles stick 5px out, which would give the whole dialog a scrollbar */
+#dialog-filepicker-from-server .modal-content > .ui-resizable-s { bottom: 0; }
+#dialog-filepicker-from-server .modal-content > .ui-resizable-e { right: 0; }
+#dialog-filepicker-from-server .modal-content > .modal-split { flex: 1 1 0; display: flex; flex-direction: column; min-height: 150px; }
+#dialog-filepicker-from-server .modal-split > .modal-body { flex: 1 1 0; min-height: 0; overflow: auto; }
+#dialog-filepicker-from-server .file-preview-pane { flex: 0 0 50%; display: flex; flex-direction: column; min-height: 0; }
+#dialog-filepicker-from-server .file-preview-header { flex: none; display: flex; justify-content: space-between; align-items: center;
+  padding: 2px 15px; background: #eee; border-top: 1px solid #bbb; border-bottom: 1px solid #ddd;
+  cursor: row-resize; user-select: none; touch-action: none; }
+#dialog-filepicker-from-server .file-preview-pane > .modal-message { flex: 1 1 0; min-height: 0; overflow: auto; padding: 4px 15px; }
+#dialog-filepicker-from-server .modal-filter { display: flex; align-items: center; gap: 4px; padding: 4px 15px; }
+#dialog-filepicker-from-server .modal-filter label { margin: 0; }
+#dialog-filepicker-from-server .file-filter-text { flex: 1; min-width: 80px; border: 1px solid #ccc; }
+#dialog-filepicker-from-server .modal-status:not(:empty) { padding: 0 15px; }
+#dialog-filepicker-from-server .file-preview-info { color: #666; font-size: 12px; margin-bottom: 4px; }
+#dialog-filepicker-from-server .file-info { border: 0; margin-bottom: 4px; font-size: 12px; }
+#dialog-filepicker-from-server .file-info th { border: 0; padding: 0 10px 0 0; color: #666; font-weight: normal; }
+#dialog-filepicker-from-server .file-info td { border: 0; padding: 0; }
+#dialog-filepicker-from-server .file-preview-frame { max-width: 100%; height: auto; }
+/* raw: the lines are not wrapped, the pane scrolls both ways */
+#dialog-filepicker-from-server .modal-message pre { white-space: pre; word-break: normal; word-wrap: normal; overflow: visible; font-size: 11px; width: max-content; min-width: 100%; }
 .file-schema-badge { font-size: 11px; margin-left: 6px; padding: 0 5px; border-radius: 3px; background: #ddd; }
 .file-schema-badge.loadable { background: #cfe8cf; }
 .file-schema-validation .ok { color: #2a7a2a; }
@@ -1257,6 +1282,8 @@ table, th, td {
 .file-schema-badge[data-schema="tags"], .file-schema-badge[data-schema="tags_pipeline"] { background: #f3dcb0; }
 .file-schema-badge[data-schema="events"] { background: #d3d9f3; }
 .file-schema-badge[data-schema="detections"] { background: #f0cfe6; }
+.file-schema-badge[data-schema="video only"] { background: #ddd; }
+.file-schema-badge[data-schema="video+info"] { background: #d9c2f0; }
 .file-schema-badge[data-schema="pollentag"], .file-schema-badge[data-schema="packets"] { background: #ddd; }
 .file-schema-badge:not(.loadable) { opacity: 0.7; }
 .file-schema-mapping { font-size: 11px; border-collapse: collapse; margin-top: 4px; }

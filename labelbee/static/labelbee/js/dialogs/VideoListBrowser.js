@@ -47,6 +47,7 @@ export function initVideoListBrowser() {
         showLoadSuccess("Video loaded from " + uri + ".");
       }, reportLoadError("loading video " + uri));
     },
+    videoPicker: true,
     dialogName: "Load Video Manually from Server",
   });
   $("#loadVideoFromData, #videoListLoadFromData").on("click", () => filePicker.openDialog());

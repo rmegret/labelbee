@@ -2,6 +2,51 @@
 import { url_for } from "../core/Utils.js"
 import { showAjaxError, listingError, mainAlert } from "../core/Alerts.js"
 import { notify } from "../core/Notifier.js"
+import { fetchTextHead, formatBytes } from "../core/FileHead.js"
+import { videoFirstFrameImage, videoMetadata } from "../video/FirstFrameImage.js"
+
+// The suffixes of the files that count as videos: containers, then raw streams
+const VIDEO_EXTENSIONS = [
+  "mp4", "m4v", "mov", "mkv", "webm", "ogv", "avi", "mpg", "mpeg", "wmv", "flv", "3gp", "mts", "m2ts", "ivf",
+  "h264", "264", "h265", "265", "hevc", "vp8", "vp9", "av1", "mjpg", "mjpeg",
+];
+const STREAM_INFO_SUFFIX = ".stream.json"; // <video file name>.stream.json: what ffprobe says of the video stream
+// The files next to a video, <video file name><suffix>, that make it "video+info" when all are there
+const VIDEO_SIDECARS = [STREAM_INFO_SUFFIX, ".packets.csv"];
+
+/** Whether a file name or address is the one of a video, by its suffix. It decides what "Video only" keeps, which rows
+ * of the video picker get a label, and which files are previewed by a frame instead of by their first bytes. */
+export function isVideoFile(name) {
+  const suffix = /\.([^./]+)$/.exec(name.split("?")[0]);
+  return suffix != null && VIDEO_EXTENSIONS.includes(suffix[1].toLowerCase());
+}
+
+/** The main fields of the content of a .stream.json file (its `video_info`): {fps, width, height, frames, duration (s),
+ * codec}, without the ones it does not tell (missing, "N/A", "0/0"...) */
+export function streamInfoFields(json) {
+  const stream = (json && json.video_info) || {};
+  const positive = (value) => (Number(value) > 0 && isFinite(value) ? Number(value) : undefined);
+  const rate = (text) => {
+    const [num, den = 1] = String(text).split("/");
+    return positive(num / den);
+  };
+  const codec = stream.codec_name && stream.codec_name + (stream.profile ? " (" + stream.profile + ")" : "");
+  const fields = {
+    fps: rate(stream.r_frame_rate) || rate(stream.avg_frame_rate),
+    width: positive(stream.width),
+    height: positive(stream.height),
+    frames: positive(stream.nb_frames),
+    duration: positive(stream.duration),
+    codec: codec || undefined,
+  };
+  return Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));
+}
+
+/** Seconds as "HH:MM:SS", to the nearest second */
+export function formatDuration(seconds) {
+  const s = Math.round(seconds);
+  return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, "0")).join(":");
+}
 
 // The dialog that picks a file in a directory of the server (`/rest/...` listing, preview, load) (ES module, refactor slice 8 step 13c, ADR 0015), moved unchanged from labelBee.js.
 // Used by dialogs/EventsCSVManualFilePicker.js and video/VideoList.js (imports). Page globals read at call time: `url_for`...
@@ -44,6 +89,12 @@ export function FilePickerFromServerDialog() {
     //   categories() -> [{key, label, loadable}], classify(uri) -> {key, label, loadable} or null,
     //   inspect(uri) -> Promise<detection result of CsvSchemas.detectSchema>
     theDialog.schemaProvider = params.schemaProvider ? params.schemaProvider : null;
+
+    // Optional: () -> file name of the loaded video ("" without one); shows the "From Video" button of the filter
+    theDialog.videoName = params.videoName ? params.videoName : null;
+
+    // Optional: the picker is for videos: they get a "video" or "video+meta" label, and "Video only" hides the other files
+    theDialog.videoPicker = params.videoPicker === true;
   };
   
   this.openDialog = function () {
@@ -79,7 +130,6 @@ export function FilePickerFromServerDialog() {
       handle: ".modal-header",
     });
     div.find(".modal-content").resizable({
-      alsoResize: ".modal-content",
       minHeight: 300,
       minWidth: 300,
     });
@@ -97,12 +147,15 @@ export function FilePickerFromServerDialog() {
       .find(".dir-uri-btn-preview")
       .off("click")
       .on("click", theDialog.onClickPreview);
+    div.find(".dir-uri-btn-info").toggle(theDialog.videoPicker).off("click").on("click", theDialog.onClickInfo);
+    div.find(".dir-uri-btn-headers").toggle(theDialog.schemaProvider != null).off("click").on("click", theDialog.onClickHeaders);
 
     theDialog.setupFilter();
+    theDialog.setupPreviewPane();
 
     div.find(".modal-body").html("[...]");
     div
-      .find(".modal-message")
+      .find(".modal-status")
       .html("<div>Loading file list from server. Please wait...</div>");
 
     div.modal("show");
@@ -151,7 +204,7 @@ export function FilePickerFromServerDialog() {
           !("dirs" in json)
         ) {
           div.find(".modal-body").html("No valid JSON");
-          div.find(".modal-message").html("Format error in server response");
+          div.find(".modal-status").html("Format error in server response");
           mainAlert("Format error in server response", "load");
           return;
         }
@@ -159,6 +212,7 @@ export function FilePickerFromServerDialog() {
         let listdiv = div.find(".modal-body").html("");
 
         //let html = ""
+        const names = new Set(json.files.map((item) => item["filename"])); // where the sidecars of a video are looked up
         for (let item of json.files) {
 
           if (theDialog.schemaProvider != null) {
@@ -168,20 +222,22 @@ export function FilePickerFromServerDialog() {
           
           // Use direct download uri if defined (faster download)
           // Otherwise, use the uri to the api (less efficient)
+          // One row per file, which the name filter shows or hides
+          const row = $("<div class='file-row'>").attr("data-name", item["filename"]);
+          listdiv.append(row);
           if (item['download_uri'] != null) {
             //let button2 = $("<button class='btn-xs btn-default'>Direct download</button>");
-            let button2 = $("<button>" + item["filename"] + " [data]</button>");
+            let button2 = $("<button>").text(item["filename"]);
             button2.attr("data-uri", item["download_uri"]);
             button2.on("click", theDialog.onClickFile);
-            listdiv.append(button2);
+            row.append(button2);
           } else {
             let button = $("<button>" + item["filename"] + "[api]</button>");
             button.attr("data-uri", item["uri"]);
             button.on("click", theDialog.onClickFile);
-            listdiv.append(button);
+            row.append(button);
           }
-
-          listdiv.append($("<br>"));
+          if (theDialog.videoPicker && isVideoFile(item["filename"])) row.append(theDialog.makeVideoBadge(item["filename"], names));
 
           //html += '<button onclick="filePickerFromServerDialog.onClickFile(' + "'" + item['uri'] + "'" + ')">' + item['filename'] + '</button> <br>'
         }
@@ -202,7 +258,8 @@ export function FilePickerFromServerDialog() {
         theDialog.currentRoute = route;
         theDialog.updateUpButton();
 
-        div.find(".modal-message").html("");
+        div.find(".modal-status").html("");
+        theDialog.closePreview();
         theDialog.applyFilter();
 
         // Nothing else to do here:
@@ -210,7 +267,7 @@ export function FilePickerFromServerDialog() {
         // and filled with links to each Track file
         // Clicking on one of the link will trigger eventsFromServer()
       },
-      error: listingError("the folder " + route, (text) => div.find(".modal-message").text(text)),
+      error: listingError("the folder " + route, (text) => div.find(".modal-status").text(text)),
     });
   };
 
@@ -278,9 +335,28 @@ export function FilePickerFromServerDialog() {
 
   // #region SCHEMA DETECTION (only with a schemaProvider)
 
+  // The label of a video in the video picker. `names`: the file names of its folder
+  this.makeVideoBadge = function (filename, names) {
+    const withMeta = VIDEO_SIDECARS.every((suffix) => names.has(filename + suffix));
+    return $("<span class='file-schema-badge loadable'>")
+      .attr("data-schema", withMeta ? "video+info" : "video only")
+      .attr("title", (withMeta ? "Video with its " : "Video without both its ") + VIDEO_SIDECARS.join(" and ") + " files")
+      .text(withMeta ? "video+info" : "video only");
+  };
+
+  // The filter row: by name (all pickers), by type (only with a schemaProvider), videos only (only in a video picker)
   this.setupFilter = function () {
+    div.find(".file-filter-videos-only-box").toggle(theDialog.videoPicker);
+    div.find(".file-filter-videos-only").prop("checked", true).off("change").on("change", () => theDialog.applyFilter());
+
+    div.find(".file-filter-text").val("").off("input").on("input", () => theDialog.applyFilter());
+    div.find(".file-filter-clear").off("click").on("click", () => theDialog.setNameFilter(""));
+    const videoName = theDialog.videoName ? theDialog.videoName() : "";
+    div.find(".file-filter-video").toggle(theDialog.videoName != null).prop("disabled", !videoName)
+      .off("click").on("click", () => theDialog.setNameFilter(videoName));
+
     const provider = theDialog.schemaProvider;
-    const box = div.find(".modal-filter");
+    const box = div.find(".file-filter-type-box");
     if (provider == null) {
       box.hide();
       return;
@@ -298,14 +374,22 @@ export function FilePickerFromServerDialog() {
     box.show();
   };
 
+  this.setNameFilter = function (text) {
+    div.find(".file-filter-text").val(text);
+    theDialog.applyFilter();
+  };
+
+  // Hides files only: the folders stay, to go on navigating with the same filter
   this.applyFilter = function () {
-    if (theDialog.schemaProvider == null) return;
-    const wanted = div.find(".file-filter-type").val() || "";
+    const wanted = theDialog.schemaProvider == null ? "" : div.find(".file-filter-type").val() || "";
+    const text = div.find(".file-filter-text").val();
+    const videosOnly = theDialog.videoPicker && div.find(".file-filter-videos-only").prop("checked");
     div.find(".file-row").each(function () {
       const row = $(this);
-      let show = true;
-      if (wanted === "*loadable") show = row.attr("data-loadable") === "true";
-      else if (wanted !== "") show = row.attr("data-category") === wanted;
+      let show = row.attr("data-name").includes(text);
+      if (videosOnly) show = show && isVideoFile(row.attr("data-name"));
+      if (wanted === "*loadable") show = show && row.attr("data-loadable") === "true";
+      else if (wanted !== "") show = show && row.attr("data-category") === wanted;
       row.toggle(show);
     });
   };
@@ -314,9 +398,10 @@ export function FilePickerFromServerDialog() {
     const uri = item["download_uri"] != null ? item["download_uri"] : item["uri"];
     const cat = theDialog.schemaProvider.classify(item["filename"]);
     const row = $("<div class='file-row'>");
+    row.attr("data-name", item["filename"]);
     row.attr("data-category", cat ? cat.key : "");
     row.attr("data-loadable", cat && cat.loadable ? "true" : "false");
-    const button = $("<button>").text(item["filename"] + (item["download_uri"] != null ? " [data]" : "[api]"));
+    const button = $("<button>").text(item["filename"] + (item["download_uri"] != null ? "" : "[api]"));
     button.attr("data-uri", uri);
     button.on("click", theDialog.onClickFile);
     row.append(button);
@@ -331,14 +416,16 @@ export function FilePickerFromServerDialog() {
 
   // Show the detected schema and the column validation of the file in the message area
   this.validateFile = function (uri) {
-    const msg = div.find(".modal-message");
+    const msg = theDialog.openPreview();
+    const ticket = theDialog.previewTicket;
     msg.html("Reading header of " + $("<span>").text(uri).html() + "...");
     return theDialog.schemaProvider.inspect(uri).then(function (res) {
       if (div.find(".dir-uri-text").val() !== uri) return res; // another file was clicked meanwhile
+      if (ticket !== theDialog.previewTicket) return res; // the pane was closed or shows something else by now
       msg.empty().append(theDialog.describeDetection(res));
       return res;
     }).catch(function (e) {
-      msg.empty().append($("<div class='file-schema-validation'>").append(
+      if (ticket === theDialog.previewTicket) msg.empty().append($("<div class='file-schema-validation'>").append(
         $("<span class='bad'>").text("Could not read the header: " + e.message)));
       notify("error", "Could not read the header: " + e.message, { source: "load", shownInline: true });
       throw e;
@@ -372,6 +459,45 @@ export function FilePickerFromServerDialog() {
 
   // #endregion
 
+  // #region PREVIEW PANE: the lower part of the split, shown while it has something to say about a file
+
+  this.previewTicket = 0; // changes with each new content and on closing: a late answer must not write over a later one
+
+  // At each opening of the dialog: closed, with the split back at 50%
+  this.setupPreviewPane = function () {
+    const pane = div.find(".file-preview-pane").css("flex-basis", "");
+    theDialog.closePreview();
+    div.find(".file-preview-close").off("click").on("click", () => theDialog.closePreview());
+    let grab = 0; // where the header was grabbed, below the top of the pane
+    div.find(".file-preview-header").off("pointerdown pointermove")
+      .on("pointerdown", function (evt) {
+        if ($(evt.target).closest("button").length) return;
+        grab = evt.clientY - pane[0].getBoundingClientRect().top;
+        this.setPointerCapture(evt.originalEvent.pointerId);
+      })
+      .on("pointermove", function (evt) {
+        if (!this.hasPointerCapture(evt.originalEvent.pointerId)) return;
+        const split = div.find(".modal-split")[0].getBoundingClientRect();
+        const percent = 100 * (split.bottom - evt.clientY + grab) / split.height;
+        pane.css("flex-basis", Math.min(80, Math.max(20, percent)) + "%");
+      });
+  };
+
+  // Opens the pane for a new content and returns its message area
+  this.openPreview = function () {
+    theDialog.previewTicket++;
+    div.find(".file-preview-pane").show();
+    return div.find(".modal-message");
+  };
+
+  this.closePreview = function () {
+    theDialog.previewTicket++;
+    div.find(".modal-message").empty();
+    div.find(".file-preview-pane").hide();
+  };
+
+  // #endregion
+
   this.onClickLoad = function (evt) {
     console.log("FilePickerFromServerDialog: onClickLoad ", evt);
     const uri = div.find(".dir-uri-text").val();
@@ -384,6 +510,14 @@ export function FilePickerFromServerDialog() {
 
     theDialog.previewFile(uri);
   };
+  this.onClickInfo = function () {
+    const uri = div.find(".dir-uri-text").val();
+    if (uri) theDialog.showInfo(uri);
+  };
+  this.onClickHeaders = function () {
+    const uri = div.find(".dir-uri-text").val();
+    if (uri) theDialog.validateFile(uri).catch(() => {}); // validateFile shows the error
+  };
   this.loadFile = function (uri) {
     console.log(
       "FilePickerFromServerDialog: importing file from URL '" + uri + "'..."
@@ -394,7 +528,7 @@ export function FilePickerFromServerDialog() {
       return
     }
 
-    div.find(".modal-message").html("Loading file from " + uri + "...");
+    theDialog.openPreview().html("Loading file from " + uri + "...");
 
     $.ajax({
       url: uri,
@@ -434,26 +568,101 @@ export function FilePickerFromServerDialog() {
       "FilePickerFromServerDialog: preview file from URL '" + uri + "'..."
     );
     if (uri == null) {
-      div.find(".modal-message").html("");
+      theDialog.closePreview();
       return;
     }
 
-    div.find(".modal-message").html("Loading file from " + uri + "...");
+    return theDialog.showInPane("Loading preview of " + uri + "...", "Could not preview the file: ",
+      () => (isVideoFile(uri) ? theDialog.describeVideo(uri) : theDialog.describeTextHead(uri)));
+  };
 
-    $.ajax({
-      url: uri,
-      type: "GET", //passing data as post method
-      contentType: "plain/text",
-      error: showAjaxError(
-        "FilePickerFromServerDialog.previewFile: Ajax ERROR"
-      ),
-      success: function (content) {
-        console.log("FilePickerFromServerDialog: GET " + uri + " ajax SUCCESS");
-        console.log("content=", content);
+  this.showInfo = function (uri) {
+    return theDialog.showInPane("Reading the info of " + uri + "...", "Could not read the info of the file: ",
+      () => theDialog.describeInfo(uri));
+  };
 
-        console.log("FilePickerFromServerDialog: file loaded");
-        div.find(".modal-message").append($("<pre>").text(content));
-      },
+  // Opens the pane, then shows the elements that `describe()` resolves to, or why it could not
+  this.showInPane = function (waiting, failure, describe) {
+    const msg = theDialog.openPreview();
+    msg.text(waiting);
+    const ticket = theDialog.previewTicket;
+    return describe().then(function (elements) {
+      if (ticket !== theDialog.previewTicket) return; // the pane was closed or shows something else by now
+      msg.empty().append(elements);
+    }).catch(function (e) {
+      if (ticket !== theDialog.previewTicket) return;
+      msg.empty().append(theDialog.reportInPane(failure + e.message));
+    });
+  };
+
+  // A problem to show in the pane, also kept in the notifications
+  this.reportInPane = function (text) {
+    notify("error", text, { source: "load", shownInline: true });
+    return $("<div class='file-schema-validation'>").append($("<span class='bad'>").text(text));
+  };
+
+  // The preview of a video: its info, then its first frame. The info stays when there is no frame.
+  this.describeVideo = function (uri) {
+    const ticket = theDialog.previewTicket;
+    return videoFirstFrameImage(uri).then((img) => ({ img }), (error) => ({ error })).then(({ img, error }) => {
+      const seen = img ? { width: img.width, height: img.height, duration: Number(img.dataset.duration) } : null;
+      return theDialog.describeInfo(uri, seen).then((info) => {
+        if (ticket !== theDialog.previewTicket) return [];
+        if (!img) return [...info, theDialog.reportInPane("Could not preview the file: " + error.message)];
+        return [...info,
+          $("<div class='file-preview-info file-preview-caption'>").text("First frame, " + img.width + " × " + img.height +
+            (img.dataset.black ? " (the browser gives a black picture)" : "")),
+          $(img).removeAttr("width height").addClass("file-preview-frame")];
+      });
+    });
+  };
+
+  // The content of the .stream.json file of a video, null without a readable one. Not asked for when the folder has none.
+  this.readStreamInfo = function (uri) {
+    const files = (theDialog.json && theDialog.json.files) || [];
+    const listed = files.find((item) => uri === item["uri"] || uri === item["download_uri"]);
+    if (listed && !files.some((item) => item["filename"] === listed["filename"] + STREAM_INFO_SUFFIX))
+      return Promise.resolve(null);
+    return fetch(uri + STREAM_INFO_SUFFIX).then((response) => (response.ok ? response.json() : null)).catch(() => null);
+  };
+
+  // The main info of the file: from its .stream.json, else what the browser reads of the video (`seen`, when the caller
+  // has it already: {width, height, duration}). "unknown": not available; "N/A": no sense for a file that is not a video.
+  this.describeInfo = async function (uri, seen = null) {
+    const video = isVideoFile(uri);
+    const [head, json] = await Promise.all([fetchTextHead(uri, 1), video ? theDialog.readStreamInfo(uri) : null]);
+    const stream = streamInfoFields(json);
+    let info = stream;
+    if (video && !(stream.width && stream.height && stream.duration)) {
+      const browser = seen || await videoMetadata(uri).catch(() => null);
+      const known = Object.entries(browser || {}).filter(([, value]) => value > 0 && isFinite(value));
+      info = { ...Object.fromEntries(known), ...stream };
+    }
+    const show = (value, format) => (!video ? "N/A" : value === undefined ? "unknown" : format(value));
+    const rows = [
+      ["Frame rate", show(info.fps, (fps) => Number(fps.toFixed(3)) + " fps")],
+      ["Image size", show(info.width && info.height ? [info.width, info.height] : undefined, (s) => s.join(" × "))],
+      ["Frames", show(info.frames, String)],
+      ["Duration", show(info.duration, formatDuration)],
+      ["File size", head.size == null ? "unknown" : formatBytes(head.size)],
+      ["Codec", show(info.codec, String)],
+    ];
+    const table = $("<table class='file-info'>");
+    for (const [label, value] of rows) table.append($("<tr>").append($("<th>").text(label), $("<td>").text(value)));
+    if (!video) return [table];
+    const source = Object.keys(stream).length ? "Stream info from the " + STREAM_INFO_SUFFIX + " file"
+      : "No readable " + STREAM_INFO_SUFFIX + " file: only what the browser can tell";
+    return [table, $("<div class='file-preview-info file-info-source'>").text(source)];
+  };
+
+  // The first bytes of the file, as they are
+  this.describeTextHead = function (uri) {
+    return fetchTextHead(uri).then(function (head) {
+      const size = head.size == null ? "size unknown" : formatBytes(head.size);
+      const info = head.truncated
+        ? "Start of the file: first " + formatBytes(head.bytes) + " (file size: " + size + ")"
+        : "Whole file (" + size + ")";
+      return [$("<div class='file-preview-info'>").text(info), $("<pre>").text(head.text)];
     });
   };
   // #endregion

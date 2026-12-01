@@ -9,8 +9,15 @@ import { loadCSVFromServer } from "../commands/LoadFromServer.js"
 import * as CsvSchemas from "../codecs/CsvSchemas.js"
 import { showLoadSuccess } from "../core/Alerts.js";
 import { notify } from "../core/Notifier.js";
+import { getVideoInfo } from "../video/VideoInfo.js";
 
 // ## Manual load of events
+
+// The file name of the loaded video, which the names of its CSV files contain; "" before a video is loaded
+function loadedVideoName() {
+  const info = getVideoInfo();
+  return info.videoPath ? info.name.split("/").pop() : "";
+}
 
 class EventsCSVManualFilePicker {
   constructor() {
@@ -29,6 +36,7 @@ class EventsCSVManualFilePicker {
         },
         inspect: (uri) => CsvSchemas.inspectUri(uri),
       },
+      videoName: loadedVideoName,
       dialogName: "Load tracks CSV Manually",
     });
   }
