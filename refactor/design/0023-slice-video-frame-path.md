@@ -73,6 +73,14 @@ use a held copy, which is one use of the two buffers below. Today's every-frame 
 | `crop(frame, rect)` | for the timeline pictures |
 | `status()`, `onStatusChanged` | raw cache status: held and queued counts, capacity, and which frames are ready or pending ([ADR 0012](0012-video-cache-status.md)) |
 
+As of step 9j the two drivers have the names of the table, with these differences:
+`VideoCanvas` (`video/VideoCanvas.js`): `open(url)` resolves on the first picture and gives no values (`getSize()` has the size);
+`request(frame)` never rejects, a superseded request being dropped by its ticket; native frames are reported through the `frameReport`
+callback given when it is built, not through `play`; it has no `peek`, `state`, `prefetch`, `cancel`, `crop` or `status`.
+`VideoCache`: `open(source)` takes getters of the URL and frame rate, still owned by the live driver and the video information;
+`request` has one priority. The video generation and ticket are held by `VideoControl`, which still chooses the driver from its mode,
+not from a configuration, and runs the pipelined and cache plays. These close when a third driver needs them.
+
 - What other modules need from a driver (crop, prefetch, cache status) they get through `VideoControl`, a **thin passthrough**.
 - **Cache status** belongs to the driver, which knows its own content: it tracks it and gives the raw data. `VideoControl` keeps no tracking
   logic of its own. The timeline strip read the LRU of the cache itself until step 9j; `VideoCache.status(url)` now reports its frames, and

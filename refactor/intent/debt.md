@@ -313,7 +313,7 @@ The decoding functions named below are in `SeekDecoder` since slice 9 step 9j (`
 
 ## DEBT-211: Play button state display
 
-`updateNavigationView` assigns `$("#play").value = ...` on a jQuery object (no effect on the button text) and derives the `playing` class from `video2.playingState()` [read]. In cache modes `video2.playingState()` stays `paused` (the rAF loop uses `VideoControl.playingState`), so the buttons never show the playing state when the cache is used [inferred]. `VideoControl.playingState` (own copy, read by `playPauseVideo`) and `video2.playingState()` can disagree [read: both are read in different functions].
+`updateNavigationView` assigns `$("#play").value = ...` on a jQuery object (no effect on the button text) [read]. Its `playing` class follows `VideoControl.playingState` since slice 9 step 9g, so cache play shows it too; before, it came from the state of the `<video>` helper.
 - **Code:**
   - `VideoControl.js`: `VideoControl.updateNavigationView`, `VideoControl.playPauseVideo`
 - **Links:** BEH-223
@@ -373,7 +373,7 @@ Globals created by assignment without declaration [read unless noted]: `videoLis
 
 ## DEBT-221: Time conversions disagree on frameoffset; local ISO formatting
 
-`getCurrentRealDate` (shown as "Real Time") is `starttime + toMilliseconds() * videofps / realfps` on the media time, which includes `frameoffset` (`seekFrame` requests media frame `f + frameoffset`), while `frameToTime(f)` subtracts it: `(f - frameoffset) / realfps` [read]. Which one is correct when `frameoffset != 0` is not known (OQ-206). `getCurrentVideoTime` is `video2.toMilliseconds() / 1000` [read]; how `toMilliseconds` rounds (VideoFrame library) is not verified. The local ISO formatter (`toLocaleISOString` in `updateVideoControlForm`) drops the timezone and appends milliseconds without zero padding (`.5` for 5 ms) [read].
+`getCurrentRealDate` (shown as "Real Time") is `starttime + toMilliseconds() * videofps / realfps` on the media time, which includes `frameoffset` (`seekFrame` requests media frame `f + frameoffset`), while `frameToTime(f)` subtracts it: `(f - frameoffset) / realfps` [read]. Which one is correct when `frameoffset != 0` is not known (OQ-206). `getCurrentVideoTime` is `live.getMilliseconds() / 1000` [read]; how `toMilliseconds` rounds (VideoFrame library) is not verified. The local ISO formatter (`toLocaleISOString` in `updateVideoControlForm`) drops the timezone and appends milliseconds without zero padding (`.5` for 5 ms) [read].
 - **Code:**
   - `VideoControl.js`: `VideoControl.getCurrentRealDate`, `VideoControl.frameToTime`, `VideoControl.getCurrentVideoTime`, `VideoControl.updateVideoControlForm`
 - **Links:** BEH-210, BEH-211, BEH-228, OQ-206

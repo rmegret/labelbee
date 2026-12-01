@@ -42,7 +42,7 @@ HoverControl.prototype.isRelevant = function (key) {
 HoverControl.prototype.query = function (frame) {
   if (this.snap) frame = this.snap(frame);
   let vc = this.videoControl;
-  let url = vc.video.src;
+  let url = vc.getVideoUrl();
   let cacheFrame = frame + getVideoInfo().frameoffset;
   let key = this._key(url, cacheFrame);
 

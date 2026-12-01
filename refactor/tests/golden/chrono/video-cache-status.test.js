@@ -22,8 +22,9 @@ test('the cache reports its frames of the url, sorted, without any other state',
     ['b.mp4:11', { state: 'incache' }],   // other video: counted, not listed
   ]);
   c.size = 6;
-  const cache = { lrucache: c, opts: { videoCacheSize: 9 }, queryQueue: [{}], counts: VideoCache.prototype.counts };
-  assert.deepEqual(VideoCache.prototype.status.call(cache, 'a.mp4'), {
+  const cache = { lrucache: c, opts: { videoCacheSize: 9 }, queryQueue: [{}], counts: VideoCache.prototype.counts,
+                  source: { url: () => 'a.mp4' } };
+  assert.deepEqual(VideoCache.prototype.status.call(cache), {
     used: 6, capacity: 9, queued: 1,
     frames: [{ frame: 10, state: 'queued' }, { frame: 11, state: 'decoding' }, { frame: 12, state: 'ready' }],
   });

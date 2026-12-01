@@ -15,7 +15,7 @@ classDiagram
         +videoListFromServer/FromDB/File
     }
     class VideoControl {
-        +video2 : VideoFrame
+        +live : VideoCanvas
         +video : HTMLVideoElement
         +currentFrame
         +currentMode : video, cache, preview or cache-preview
@@ -229,7 +229,7 @@ sequenceDiagram
     participant ZO as zoomOverlay
     participant CH as chrono
     X->>VC: seekFrame(f)
-    VC->>VC: video2.seekTo -> callback onFrameChangedVideo2
+    VC->>VC: live.seek -> callback onFrameChangedVideo2
     VC->>VC: onFrameChanged()
     VC->>VC: hardRefresh() -> refresh()
     VC->>VC: updateVideoControlForm() (DOM)

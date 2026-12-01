@@ -528,7 +528,7 @@ def test_zb_play_stops_at_the_end_of_the_video(ui, mode, play, option, start, la
     _quiet(ui, 800)
     assert ui.js(NOW) == {"frame": last, "shown": last, "mode": mode}
     assert all(0 <= f <= 39 for f in _changed_frames(ui)), _changed_frames(ui)
-    assert ui.js("videoControl.video2.playingState()") == "paused"
+    assert ui.js("videoControl.live.api.playingState()") == "paused"
     assert not ui.js("$('#play').hasClass('playing') || $('#playbackward').hasClass('playing')")
 
 
@@ -662,9 +662,9 @@ def test_zb_pending_is_not_left_by_a_repeated_hover_or_a_quick_live_seek(ui):
 
 # a pipelined request is complete only when the test releases it; the element has its picture before that
 GATE_JS = r"""() => {
-  const load = videoControl.loadLivePicture.bind(videoControl);
+  const load = videoControl.live.request.bind(videoControl.live);
   window.__gates = new Map();
-  videoControl.loadLivePicture = async (frame) => {
+  videoControl.live.request = async (frame) => {
     await load(frame);
     await new Promise((resolve) => __gates.set(frame, resolve));
   };
@@ -697,7 +697,7 @@ def test_zb_redraws_during_a_pipelined_load_keep_the_shown_picture(ui):
     ui.js("() => { videoControl.playForwards(2); }")
     _release(ui, 6)
     ui.wait_js("__gates.has(7)")                          # the element holds 7, frame 6 is on screen
-    assert ui.js("videoControl.video2.get()") == 7
+    assert ui.js("videoControl.live.api.get()") == 7
     assert ui.js(NOW) == {"frame": 6, "shown": 6, "mode": "video"}
     assert ui.js("() => { overlay.hardRefresh(); return __shown(); }") == 6
     assert ui.js("videoControl.getShownPicture() !== videoControl.video")

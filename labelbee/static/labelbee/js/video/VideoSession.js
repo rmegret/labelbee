@@ -73,7 +73,7 @@ export function loadVideoInfo(videoControl, infourl) {
 
     if ($.isNumeric(videojsoninfo.videofps)) {
       getVideoInfo().videofps = Number(videojsoninfo.videofps);
-      videoControl.video2.frameRate = getVideoInfo().videofps;
+      videoControl.live.setFrameRate(getVideoInfo().videofps);
     }
     if ($.isNumeric(videojsoninfo.realfps)) {
       getVideoInfo().realfps = Number(videojsoninfo.realfps);

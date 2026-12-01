@@ -105,12 +105,36 @@ VideoCache.prototype.counts = function () {
   return { used: this.lrucache.size, capacity: this.opts.videoCacheSize, queued: this.queryQueue.length }
 }
 
+// #MARK ## As a driver (ADR 0023)
+// The member names of the driver interface, over the functions below, which take the video and its frame rate with each
+// call. `source` gives both at call time: {url(), frameRate()}. Frames are those of the video file
+VideoCache.prototype.open = function (source) {
+  this.source = source
+}
+Object.defineProperty(VideoCache.prototype, 'capacity', { get: function () { return this.opts.videoCacheSize } })
+// Resolves with the picture of exactly that frame, ahead of the prefetches; rejects CANCELED, QUEUE_FULL or an error
+VideoCache.prototype.request = function (frame) {
+  return this.getFrameImageAsync(this.source.url(), frame, this.source.frameRate())
+}
+VideoCache.prototype.peek = function (frame) {
+  return this.getFrameImageSync(this.source.url(), frame)
+}
+VideoCache.prototype.prefetch = function (frames) {
+  return this.preloadFrames(this.source.url(), frames, this.source.frameRate())
+}
+VideoCache.prototype.cancel = function () {
+  this.cancelQueue()
+}
+VideoCache.prototype.crop = function (frame, rect) {
+  return this.getFrameCropDataURL(this.source.url(), frame, this.source.frameRate(), rect)
+}
+
 // Public names of the item states; an item in any other state is not reported
 VideoCache.FRAME_STATES = Object.freeze({ inqueue: 'queued', inprocess: 'decoding', incache: 'ready' })
-// Raw cache status of the video `url`: the counts (of the whole cache) and its frames, [{frame, state}] sorted by frame.
+// Raw cache status of the video open: the counts (of the whole cache) and its frames, [{frame, state}] sorted by frame.
 // Reads the LRU without touching its recency order
-VideoCache.prototype.status = function (url) {
-  const prefix = url + ':'
+VideoCache.prototype.status = function () {
+  const prefix = this.source.url() + ':'
   const frames = []
   this.lrucache.forEach(function (key, item) {
     if (!key.startsWith(prefix)) return
@@ -147,8 +171,8 @@ VideoCache.prototype.getFrameState = function (videoUrl, frame) {
   return item.state
 }
 // The state of a frame under its public name (FRAME_STATES), 'absent' when the cache has nothing of it
-VideoCache.prototype.state = function (videoUrl, frame) {
-  return VideoCache.FRAME_STATES[this.getFrameState(videoUrl, frame)] || 'absent'
+VideoCache.prototype.state = function (frame) {
+  return VideoCache.FRAME_STATES[this.getFrameState(this.source.url(), frame)] || 'absent'
 }
 VideoCache.prototype.setFrameState = function (videoUrl, frame, state, image, promise) {
   let key = videoUrl + ':' + frame
