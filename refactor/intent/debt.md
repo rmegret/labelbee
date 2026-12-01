@@ -1860,3 +1860,15 @@ Visible state: an orange outline around the video and chronogram area while the 
   - `labelbee/static/labelbee/css/custom.css`
 - **Tests:** `test_a21`
 - **Links:** ADR 0019
+
+## DEBT-848: `frameoffset` is applied in some frame lookups only
+
+_Maintainer, 2026-11-30: debt. Work from slice 9 on assumes `frameoffset` is 0; the existing offset handling is kept where that is easy._
+
+Display and hover look up the video frame `frame + frameoffset`; image difference and frame export use `frame`. With a non-zero offset (a page field) they take another frame. Not reproduced.
+
+- **Code:**
+  - `video/VideoControl.js`: `seekFrame`; `video/HoverControl.js`: `query` (offset added)
+  - `overlay/Overlay.js`: `exportFrame`, `redrawVideoFrameDiff`, `redrawVideoFromCache` (offset left out)
+  - `video/VideoList.js`: the handler that sets `frameoffset`
+- **Links:** [analysis 14](../analysis/14-video-frame-path.md) Vid15, ADR 0023

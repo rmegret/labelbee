@@ -884,3 +884,74 @@ _Proposed_: two parts: a small signal file that imports no view, in its own fold
 _Significance_: none of these wait for the refresh step.
 _Proposed_: 18a, 18b, 18c, 18d, then 15a-15f, on a new branch after step 17 and the merge of slice 8 ([Q50](#q50)).
 **Answered** (maintainer, 2026-11-28): only 18c; 18d too vague; no hard rule against new wrong-way dependencies. Step 15 approved, on this branch.
+
+**<a id='q63'>Q63</a>: Are the scope and order of slice 9 right?**
+[ADR 0023, steps](design/0023-slice-video-frame-path.md#steps): measure, pin with tests, fix, derived data (9d-9f), then the video path (9g-9k). The two parts are nearly independent.
+Image-sequence and WebCodecs sources, and the ordered refresh list of [Q55](#q55), are left out.
+_Significance_: eleven steps; either part could be a slice of its own, and the video part could go first.
+_Proposed_: one slice, in that order: the derived data is the smaller, safer part.
+**Answered** (maintainer, 2026-11-30): yes.
+
+**<a id='q64'>Q64</a>: While a frame is pending, which frame do edits and steps use?**
+[ADR 0023, three states](design/0023-slice-video-frame-path.md#model). Proposed rule: all that is on screen and every edit use the shown frame; the next relative step counts from the requested frame.
+So five quick presses of "next" move five frames in every mode. Today they do in `video` mode, but not in cache mode ([Vid2](analysis/14-video-frame-path.md#findings-frame-path)).
+_Significance_: it decides what a box drawn during a slow seek is attached to.
+_Proposed_: the rule above; a box can only be drawn on the picture the user sees.
+**Answered** (maintainer, 2026-11-30): frame states agreed: shown is only one; requested or ready may be several; for the video element those lists may be limited to 1 or 2 next frames. Edits use the shown frame. Relative steps count from the latest requested frame: three presses must give +3 whatever the loading speed, and a frame that takes too long is skipped. Play differs: by default every frame is shown, even if not at full speed. Later, a skip play could keep the correct speed, by asking for the next frame with a stride when the predicted load and display time exceeds the frame time ([ADR 0023, play](design/0023-slice-video-frame-path.md#play)).
+
+**<a id='q65'>Q65</a>: When requests come faster than frames, what is shown?**
+Choices: (a) only the answer to the latest request, so the old picture stays until it arrives (today in cache mode); (b) also earlier answers as they arrive, if newer than the shown one, so the picture moves while scrubbing.
+Also: should a pending frame be indicated (for example, in the frame field after a short delay)?
+_Significance_: it fixes the ticket rule of step 9g.
+_Proposed_: (a) as today, plus an indicator after about 200 ms; (b) can be tried once 9a gives real delays.
+**Answered** (maintainer, 2026-11-30): late answers to old requests are dropped, (a). A pending indicator, yes, but not obtrusive.
+
+**<a id='q66'>Q66</a>: May the redraw stop recomputing the tag intervals?**
+[ran] [Rfr2](analysis/12-refresh-graph.md): `updateChrono` rebuilds `tagIntervals` and drops the labels, the virtual intervals and the hide-invalid filter. [OQ-303](#oq-303) was closed with nothing fixed, as to "UnlabeledTag".
+Removing the call changes what is on screen: virtual and filtered intervals would then reach the tag rows and "Tag" navigation; with the tags chronogram off, the list would stay empty ([Drv1](analysis/14-video-frame-path.md#derived-data)).
+The tag filters must then trigger the full pass (today `onTagsParametersChanged` does).
+_Significance_: with the call, the derived data has no single value, and 9e cannot be done.
+_Proposed_: remove it as a fix of its own, with a browser test showing the differences for your review.
+**Answered** (maintainer, 2026-11-30): tag intervals are computed as part of the derived data, not by the redraw. The fix is still shown for approval, with its test (step 9e).
+
+**<a id='q67'>Q67</a>: Can the `preview` mode be removed?**
+[read] Nothing sets `currentMode` to `preview` ([Vid9](analysis/14-video-frame-path.md#findings-frame-path)). The preview video and its information are still loaded and shown in the page.
+Choices: (a) remove the unreachable mode only; (b) remove also the loading of the preview video and its page fields.
+_Significance_: each mode kept must follow the new frame states and source interface.
+_Proposed_: (a); (b) if you no longer use preview videos.
+**Answered** (maintainer, 2026-11-30): yes, remove it. Put it back only once the live video driver (named `VideoCanvas`, to avoid a clash with the backend `VideoAPI`) is encapsulated enough to run two of them in parallel and to use the main or the preview video according to bandwidth or need.
+_Reading to confirm before step 9g_: the whole preview video goes, with its loading and page fields, (b).
+
+**<a id='q68'>Q68</a>: Must smooth native playback remain?**
+In `video` mode, play uses the browser's playback; in cache mode the page asks for one frame at a time.
+Choices: (a) a source may play by itself and report the frames it presents; (b) playback is always frame by frame through requests.
+_Significance_: (a) makes the source interface larger; (b) is simpler but the speed of playback then depends on the decoder.
+_Proposed_: (a), kept for the live `<video>` source. How exactly the overlay follows native playback is measured in 9a.
+**Answered** (maintainer, 2026-11-30): yes, continuous play, with the caveat that the overlay may skip frames when drawing the current one takes too long. No prediction needed: a frame draw only waits until the previous one has finished.
+
+**<a id='q69'>Q69</a>: Where is speed measured, and what is fast enough?**
+Which browser and machine do annotators use, with which video size, frame rate and keyframe spacing? Which actions feel slow: single step, jumps, playback, hover, first load?
+The test browser (Playwright Chromium) does not decode H.264: may the measurements use an installed Chrome and a sample video you name?
+_Significance_: it decides what 9a measures and what 9k optimizes.
+_Proposed_: Chrome on your machine with a sample video; measure step, jump, hover and playback; no target before the baseline.
+**Answered** (maintainer, 2026-11-30): Chrome, with the Gurabo sample. Then: use a VP9 version of it, with the Chromium available through Playwright in the `labelbeedev` conda env. The sample is taken as `tests/webapp/data/sample_gurabo/` (H.264, 2560x1440).
+
+**<a id='q70'>Q70</a>: How does the generic video control reach the page?**
+Choices: (a) the page gives it a function to call to present a frame, and that function calls `refresh.frame()`; (b) the video code calls `refresh` itself ([ADR 0018](design/0018-dependency-cleanup.md#topics), topic C), which needs the signal object of [Q61](#q61) first; (c) it emits events.
+_Significance_: with (a) the video code depends on nothing in the page, and Q61 can wait.
+_Proposed_: (a).
+**Answered** (maintainer, 2026-11-30): yes, a direct callback.
+
+**<a id='q71'>Q71</a>: In video mode, canvas copy or the video element itself?**
+[read] Video mode is meant to show the video directly. Today each redraw copies the `<video>` onto the canvas above it; the code that leaves the element visible under a clear canvas exists, but `flagCopyVideoToCanvas` is never turned off ([Vid5](analysis/14-video-frame-path.md#findings-frame-path)).
+Choices: (a) keep the copy: the picture changes only when the overlay is redrawn, at the cost of one copy and of waiting for the redraw signal; (b) show the element: the picture appears as soon as the browser has it, and the overlay may trail it.
+_Significance_: it decides what "shown" means for the live video, and how smooth playback looks.
+_Proposed_: keep today's behavior; 9a measures both before a choice.
+**Answered** (maintainer, 2026-11-30): the canvas copy seems the safest choice. A double buffer of two canvases may even be better for performance: the next frame is loaded while the current one gets its overlay. The code must tell apart native play, where the video driver drives the updates, from controlled play, where the app requests a frame and receives it asynchronously.
+
+**<a id='q72'>Q72</a>: On the live video, which play does the play button use?**
+[read] Today the Play button and Space use native play; Ctrl+Space steps through the video by seeks, each waiting for the previous one (`labelbee/static/labelbee/js/labelBee.js:466-476`, `labelbee/static/labelbee/js/extern/VideoFrame.js:374-390`).
+[Q64](#q64) asks that play show every frame by default; [Q68](#q68) keeps continuous play, where the overlay may skip frames.
+_Significance_: it fixes the default of each driver in step 9g.
+_Proposed_: keep today's keys on the live video (native on the button and Space, every frame on Ctrl+Space); "every frame by default" applies to controlled play, as with the cache.
+**Answered** (maintainer, 2026-11-30): on `VideoCache`, every frame by default. On `VideoCanvas`, live play is fully asynchronous, so frames must be dropped if drawing takes too long; that is the default there. The other option is frame by frame, with the next frame requested exactly at the `requestVideoFrameCallback` callback, to load it in the background while overlay and chronogram are updated ([ADR 0023, play](design/0023-slice-video-frame-path.md#play)).

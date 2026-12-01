@@ -24,6 +24,7 @@ Snapshot of stages 1-7: branch `refactor` @ `eafbd6ac`, before the refactor; sta
 | 11 | [11-events.md](11-events.md) | Events: listeners in run order, call chains per action, findings; every site in [11-events-table.md](11-events-table.md) (generated) (slice 8) |
 | 12 | [12-refresh-graph.md](12-refresh-graph.md) | What a change must recompute and redraw: sources, derived values, sinks; present code against it; tables in [12-refresh-graph-table.md](12-refresh-graph-table.md) (generated) (slice 8) |
 | 13 | [13-messages.md](13-messages.md) | What is shown to the user and where; every use of the message box above the video (slice 8 step 15) |
+| 14 | [14-video-frame-path.md](14-video-frame-path.md) | From a frame request to the frame shown with its overlay, per video mode; the derived data (slice 9) |
 
 Diagrams are Mermaid (render in GitHub / VS Code / any Mermaid viewer).
 

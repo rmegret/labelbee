@@ -195,6 +195,19 @@ and is its own commit series and review. The next slice is chosen after the prev
   - (23) phones and narrow layout [x] Done key, long press creates a box, sidebar covers handles
   - (24) quick fixes [x] blank or taken ID refused (DEBT-844), listing errors shown, C13 runs
   - (25) review fixes [x] default safe; failed edits stay consistent; tap position; smallest ID
+- [~] **Slice 9: video frame path and derived data** (maintainer, 2026-11-30; [ADR 0023](design/0023-slice-video-frame-path.md) proposed; [Q63](QUESTIONS.md#q63)-[Q72](QUESTIONS.md#q72) answered). Steps:
+  - [x] analysis: [14](analysis/14-video-frame-path.md), frame states and derived data mapped.
+  - [ ] 9a measure: delays and decoder cost, VP9 in Playwright Chromium.
+  - [ ] 9b pin: frame path browser tests, derived data goldens.
+  - [ ] 9c fixes: Vid1, Vid4 check, Vid7, Vid10, each approved.
+  - [ ] 9d derive: computation in `derive/`, one owner.
+  - [ ] 9e single result: tag intervals from derived data only.
+  - [ ] 9f derive speed: label pass, if measured worthwhile.
+  - [ ] 9g frame states and play flows; preview video removed first.
+  - [ ] 9h present callback: cached pictures cannot mix with overlays.
+  - [ ] 9i page fields: none in drivers; video session file.
+  - [ ] 9j driver interface, `VideoCanvas`, decoder split from cache.
+  - [ ] 9k speed: changes chosen from the 9a numbers.
 
 Backlog, unordered, not commitments (module names from `intent/modules.md`):
 
@@ -245,3 +258,4 @@ budget. They can be revisited when a slice needs them.
 - [ADR 0020](design/0020-dev-webapp-data-roots.md): dev webapp, allowed data folders (accepted 2026-11-27)
 - [ADR 0021](design/0021-notification-center.md): notification center (accepted 2026-11-28)
 - [ADR 0022](design/0022-id-conflict-policy-wrongid-dialog.md): taken-ID policy, wrongID dialog (implemented; some defaults await review)
+- [ADR 0023](design/0023-slice-video-frame-path.md): slice 9, video frame path, replaceable video driver, derived data (proposed)

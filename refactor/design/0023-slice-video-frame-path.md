@@ -1,0 +1,153 @@
+# ADR 0023: slice 9, frame path, replaceable video driver, derived data
+
+Status: proposed. [Q63](../QUESTIONS.md#q63)-[Q72](../QUESTIONS.md#q72) answered 2026-11-30.
+Findings: [14](../analysis/14-video-frame-path.md); refresh graph: [12](../analysis/12-refresh-graph.md).
+Paths are under `labelbee/static/labelbee/js/`.
+
+## Context
+
+Maintainer (2026-11-30): a slice on the refresh issue, with a refactoring of the derived data and more modularization of `videoControl`, which
+should behave closer to `VideoCache` and be faster. Final aim: a modular, generic `VideoControl`, replaceable later by an image-based or
+WebCodecs implementation. Care is needed with the delay between intent (seek), frame ready, and frame displayed with its overlay.
+New code assumes `frameoffset` is 0 ([DEBT-848](../intent/debt.md)); the existing offset arithmetic stays where that is easy.
+
+## <a id='model'></a>Decision 1: three named frame states
+
+| State | Set when | Content | Used by |
+|---|---|---|---|
+| requested (may be several) | synchronously by every seek, step, hover or prefetch (in native play: by the driver's reports) | frames, tickets | relative steps, controlled play, the pending indicator |
+| ready (may be several) | the driver holds the pixels | frames, pictures | `VideoControl` only |
+| shown (exactly one) | after one synchronous draw of that picture and its overlay | frame, picture | every view and every edit; `getCurrentFrame()` returns it |
+
+- **Capacity** belongs to the driver: the cache holds many frames, compressed; the live video keeps raw pictures, which is faster but takes
+  memory, so its lists are limited to 1 or 2 next frames.
+- **Steps count from the latest requested frame**: three presses give +3, whatever the loading speed. A frame that takes too long is skipped.
+- **Ticket**: video generation plus request number. Only the answer to the latest display request is shown; late answers to older ones are not,
+  decided in one place for all modes (today: `cacheRequestedFrame`, `HoverControl.latest`, `forceFrameChanged`, mode tests in four handlers).
+- **Pending indicator**: shown when the requested frame is slow to appear, without being obtrusive (delay about 200 ms, to be tried).
+- **Present** is one step: set `shown`, draw picture and overlay, then the other views of the frame, with no `await` between picture and overlay.
+- **Cached pictures**: overlay, zoom and image difference draw the picture of `shown`, so picture and overlay cannot mix.
+- **Live video**: quick first. The canvas copy stays ([Q71](../QUESTIONS.md#q71)). Today every redraw copies the element again, so a pending
+  seek can show through (Vid5, accepted); the present redraws the overlay as soon as the driver reports a new frame (Vid16).
+- Pictures that complete later (image difference) are a new present of the same frame, not a private repaint (Vid6).
+- "Displayed" in measurements means the animation frame after the present. The page cannot observe the screen itself.
+
+## <a id='play'></a>Play: two update flows
+
+The code tells them apart; a driver says which it offers.
+
+| Flow | Who sets the pace | Rule |
+|---|---|---|
+| **native** | the driver plays continuously, fully asynchronously, and reports each new frame | frames are dropped if drawing takes too long: no frame draw starts until the previous one has finished; of the reports that wait, only the latest is drawn. No prediction |
+| **controlled** | the app requests a frame and receives it later | every frame is shown, slower than real time if needed |
+
+Not in this slice: a controlled "skip" play at the correct speed, which would predict load and draw time and request the next frame with a stride.
+Defaults and options ([Q72](../QUESTIONS.md#q72)):
+
+| Driver | Default play | Option |
+|---|---|---|
+| `VideoCache` | controlled, every frame: the next one is requested after the previous is shown | |
+| `VideoCanvas` | native, dropping frames | controlled, every frame, **pipelined**: the next frame is requested exactly in the `requestVideoFrameCallback` callback of the current one, so it loads while overlay and chronogram are updated |
+
+Pipelined order [inferred]: in the callback of frame N, copy N to the canvas **before** seeking to N+1, then draw overlay and chronogram. N+1 is
+presented only once it is ready and the draw of N has finished. While N+1 loads, the element no longer holds N: a redraw of N (zoom, edit) must
+use a held copy, which is one use of the two buffers below. Today's every-frame play on the live video (Ctrl+Space) waits for each redraw.
+
+## <a id='source'></a>Decision 2: `VideoControl` pilots a video driver
+
+| Layer | Role |
+|---|---|
+| rest of the app | talks to `VideoControl` only |
+| `VideoControl` | frame states, seek, step, play, the video controls of the page; picks a driver by configuration |
+| common driver interface | table below |
+| drivers | `VideoCanvas` (the live `<video>`, over `extern/VideoFrame.js`, unchanged and protected); the cached driver (`VideoCache`); later `VideoWebCodec`, image sequence |
+
+| Member | Contract |
+|---|---|
+| `capacity` | how many requested or ready frames the driver can hold |
+| `open(url, options)` | resolves with size, frame rate and frame count when known; a new video generation |
+| `request(frame, {priority})` | controlled flow: resolves with the picture of exactly that frame (live video: the element, valid until its next seek); rejects `CANCELED`, `QUEUE_FULL` or an error |
+| `play(options, onFrame)`, `pause()` | native flow, only in drivers that offer it |
+| `peek(frame)`, `state(frame)` | synchronous: picture if held; `absent`, `queued`, `decoding`, `ready` |
+| `prefetch(frames)`, `cancel()` | lower priority than `request` ([ADR 0013](0013-video-cache-priority-queue.md)) |
+| `crop(frame, rect)` | for the timeline pictures |
+| `status()`, `onStatusChanged` | raw cache status: held and queued counts, capacity, and which frames are ready or pending ([ADR 0012](0012-video-cache-status.md)) |
+
+- What other modules need from a driver (crop, prefetch, cache status) they get through `VideoControl`, a **thin passthrough**.
+- **Cache status** belongs to the driver, which knows its own content: it tracks it and gives the raw data. `VideoControl` keeps no tracking
+  logic of its own. Today the timeline strip reads `videoCache.lrucache` itself (`chrono/VideoCacheStatus.js:89-95`); that reading goes into the driver.
+- A picture is something `drawImage` accepts, with its frame number and a way to release it. With `frameoffset` 0, driver and chronogram frame
+  numbers are the same; new code adds no offset handling.
+- `VideoCache` splits into the queue with its LRU, and a **decoder** `decode(frame) -> picture`. An image sequence or WebCodecs may then only
+  need a decoder. The seek-based decoder keeps decoding one frame at a time and gains a check of the frame it received, which it lacks (Vid4).
+- `cache-preview` (hover) becomes a request policy (latest hover wins) over the cached driver, not a mode of its own; `HoverControl` keeps it.
+
+## Decision 3: what stays in `VideoControl`
+
+| Item | Place |
+|---|---|
+| play buttons and the other video controls (frame and time fields) | stay in `VideoControl` |
+| `#cache-status`, `#videoCacheSize` | the page fields move up to `VideoControl`, which only shows and forwards; data and tracking stay in the driver |
+| selection, URL hash, overlay, form, chronogram calls on a new frame or video | the page wiring, through a callback `VideoControl` is given ([Q70](../QUESTIONS.md#q70)) |
+| video list, metadata and info form, server loads | a video session file, above `VideoControl` |
+
+Neither `VideoControl` nor `VideoCache` draws on the screen. `VideoControl` and the drivers import no page object.
+Outside modules use `VideoControl` (`shown`, `getCurrentFrame()`, its methods), not `video`, `currentImage`, `currentMode`, `videoCache` (Vid12).
+
+**Preview video** ([Q67](../QUESTIONS.md#q67)): removed. It comes back only once `VideoCanvas` is encapsulated enough to run two of them in
+parallel, using the main or the preview video according to bandwidth or need. Hover and keyframe preview are another thing and stay.
+
+## Decision 4: derived data
+
+- `derive/`: pure functions, inputs passed in (events, filter settings, id map, tag filters), result returned. No DOM, no `chrono.config`.
+- Tag intervals are computed there, not by a redraw ([Q66](../QUESTIONS.md#q66)). One owner holds the last result; drawing steps only read it.
+- `ttags`, `flatTags`, `allTagsID` belong to it ([DEBT-736](../intent/debt.md)); the overlay no longer depends on a chronogram refresh (Rfr5).
+- It depends on no navigation state, so it never runs on a frame or selection change (Rfr1). A frame change must stay free of it.
+- Golden tests of the present results come before any move.
+
+## Link with refresh
+
+This slice makes the pictures a proper late source of the refresh graph and removes the backward write that blocks it (Rfr2).
+It does not build the ordered node list of [Q55](../QUESTIONS.md#q55), nor change the notification signals ([Q61](../QUESTIONS.md#q61)).
+Slice 6 follow-ups are taken only where a step touches them (the track window span drawn twice on a frame change, Rfr7).
+It covers topic C of [ADR 0018](0018-dependency-cleanup.md#topics) and the video part of topic I.
+
+## <a id='steps'></a>Steps (scope and order agreed, [Q63](../QUESTIONS.md#q63); each its own review)
+
+| Step | Content | Behavior change |
+|---|---|---|
+| 9a measure | time marks requested, ready, drawn, next animation frame; script per mode (step, jump, hover, play), run in Playwright Chromium (`labelbeedev` env) on a VP9 copy of `tests/webapp/data/sample_gurabo/`; video mode signals against `requestVideoFrameCallback`; canvas copy, element, two buffers; decoder cost by part; decoder frame check, log only | none (logs) |
+| 9b pin | browser tests of the frame path per mode: order, frame drawn, quick repeated seeks, hover, mode change, video change; golden tests of the derived data | none (tests) |
+| 9c fixes | one commit each, each approved first: Vid1, Vid4 (reject a wrong frame, once 9a shows no false alarm), Vid7, Vid10 | visible |
+| 9d derive | move the computation to `derive/`; one owner | none |
+| 9e single result | tag intervals from the derived data only, as a fix with a test showing the screen differences for approval (the tag filters must run the full pass); overlay reads the derived result | visible |
+| 9f derive speed | index the label pass (Drv2), only if 9a shows it matters | none |
+| 9g frame states | first, own commit: remove the preview video. Then requested, ready, shown, ticket and present; steps from the requested frame; indicator; the two play flows, with pipelined play on the live video as an option | cached modes: steps add up; indicator; live every-frame play |
+| 9h callback | page effects through the callback; cached pictures drawn from `shown` | cached pictures no longer mix |
+| 9i page fields | drivers without page fields; `VideoControl` keeps the video controls; video session file | none |
+| 9j drivers | driver interface, `VideoCanvas`, cache status in the driver, cache split from decoder; outside users moved to `VideoControl` | none |
+| 9k speed | drawing, decoder and cache changes chosen from the 9a numbers, compared with them | speed; maybe memory |
+
+`VideoWebCodec` and image-sequence drivers are not in this slice.
+
+## Decided later, from measurements
+
+- **Two canvas buffers** (maintainer's idea): prepare the next picture in one while the other, holding `shown`, gets its overlay. It would also let
+  redraws and zoom read the shown picture instead of the element. To weigh [inferred]: decoding can overlap the overlay drawing, but the copy and
+  the overlay drawing share one thread; a buffer of the size of the view must be rebuilt on pan or zoom, so it may need the full frame size.
+- **Compressed form** of the cached picture and the way it is made (today a JPEG data URL, Vid14). The cache stays compressed, to hold many
+  frames. `createImageBitmap` keeps raw pixels (about width x height x 4 bytes a frame [inferred]), so it could only suit a small capacity.
+
+## Alternatives considered
+
+- **Write a WebCodecs driver first.** It would meet every caller that reads `video`, `currentImage` or `currentMode` (Vid12), with no common meaning of "ready".
+- **Cache mode only, drop the live `<video>`.** One path instead of two, but playback speed and first display would depend on the decoder.
+- **Show the `<video>` element under the canvas** ([Q71](../QUESTIONS.md#q71)): the canvas copy is the safer choice.
+- **Events from `VideoControl`** instead of a callback: order becomes implicit ([ADR 0009](0009-slice-refresh-logic.md) chose explicit calls).
+
+## Limits
+
+Reading only: Vid findings are not reproduced until 9b; the present tests stub the decoder.
+[ran] Playwright Chromium 129 of the `labelbeedev` env reports VP9 as playable, H.264 not, and has `requestVideoFrameCallback`; the env's ffmpeg
+has `libvpx-vp9`. No video was played. The VP9 numbers compare one version of the code with another [inferred]: H.264 decoding in the annotators'
+browser, and a headed browser with a GPU, may differ.
