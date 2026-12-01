@@ -316,7 +316,7 @@ VideoControl.prototype.getShownPicture = function () {
 // before that draw is over
 VideoControl.prototype.requestLivePicture = async function (frame, ticket) {
   this.liveTicket = ticket // until then, the reports of the element are not what shows a frame
-  await this.live.request(frame + getVideoInfo().frameoffset)
+  await this.live.seekElement(frame + getVideoInfo().frameoffset)
   if (!this.isLatest(ticket)) return
   this.liveTicket = undefined
   frameMark('ready', frame)
@@ -387,20 +387,7 @@ VideoControl.prototype.seekFrame = function (frame, useFastSeek, stride) {
     //this.currentMode = "cache";
     if (logging.frameEvents)
       console.log("videoControl.seekFrame: CACHE, f=", frame);
-    const offset = getVideoInfo().frameoffset
-    this.videoCache.request(frame + offset, this.expectedFrames(frame, stride).map(f => f + offset))
-      .then((img) => {
-        if (!this.isLatest(ticket)) return // a newer request was made since
-        frameMark('ready', frame)
-        this.present("cache", frame, img)
-      }, (err) => {
-        // cancelled: nobody waits for this frame any more
-        if (!VideoCache.isCanceled(err)) console.error('videoControl.seekFrame getFrameImageAsync ERROR',err)
-        // playback waits for the requested frame: it stops if that one will not come
-        if (!this.isLatest(ticket)) return
-        this.settlePending() // nothing more will come
-        if (this.playingState != "paused") this.pause()
-      });
+    this.presentWhenReady("cache", this.videoCache, frame, stride, ticket)
   } else if (this.currentMode == "cache-preview") {
     if (logging.frameEvents)
       console.log("videoControl.seekFrame: CACHE PREVIEW, f=", frame);
@@ -418,11 +405,28 @@ VideoControl.prototype.seekFrame = function (frame, useFastSeek, stride) {
     }
   }
 };
-// The frames likely to be asked for after `frame`, reached by `stride`, in order of priority: the cache decodes them
-// after it. Its options say how many further on (lookAheadBuffer) and behind (lookBackBuffer)
-VideoControl.prototype.expectedFrames = function (frame, stride) {
+// Asks `driver` for the picture of `frame`, and for the frames expected after it; shows it once there, unless another
+// frame was asked for meanwhile
+VideoControl.prototype.presentWhenReady = function (source, driver, frame, stride, ticket) {
+  const offset = getVideoInfo().frameoffset
+  driver.request(frame + offset, this.expectedFrames(frame, stride, driver.opts).map(f => f + offset))
+    .then((img) => {
+      if (!this.isLatest(ticket)) return // a newer request was made since
+      frameMark('ready', frame)
+      this.present(source, frame, img)
+    }, (err) => {
+      // cancelled: nobody waits for this frame any more
+      if (!VideoCache.isCanceled(err)) console.error('videoControl.seekFrame getFrameImageAsync ERROR',err)
+      // playback waits for the requested frame: it stops if that one will not come
+      if (!this.isLatest(ticket)) return
+      this.settlePending() // nothing more will come
+      if (this.playingState != "paused") this.pause()
+    });
+};
+// The frames likely to be asked for after `frame`, reached by `stride`, in order of priority. The options of the driver
+// say how many further on (lookAheadBuffer) and behind (lookBackBuffer)
+VideoControl.prototype.expectedFrames = function (frame, stride, { lookAheadBuffer, lookBackBuffer }) {
   if (!stride) return []
-  const { lookAheadBuffer, lookBackBuffer } = this.videoCache.opts
   const frames = []
   for (let k = 1; k <= lookAheadBuffer; k++) frames.push(frame + k * stride)
   for (let k = 1; k <= lookBackBuffer; k++) frames.push(frame - k * stride)

@@ -674,9 +674,9 @@ def test_zb_pending_is_not_left_by_a_repeated_hover_or_a_quick_live_seek(ui):
 
 # a pipelined request is complete only when the test releases it; the element has its picture before that
 GATE_JS = r"""() => {
-  const load = videoControl.live.request.bind(videoControl.live);
+  const load = videoControl.live.seekElement.bind(videoControl.live);
   window.__gates = new Map();
-  videoControl.live.request = async (frame) => {
+  videoControl.live.seekElement = async (frame) => {
     await load(frame);
     await new Promise((resolve) => __gates.set(frame, resolve));
   };

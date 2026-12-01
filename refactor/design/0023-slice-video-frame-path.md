@@ -222,6 +222,23 @@ runs, 1280 / 297 wide, `lookAheadBuffer` 0 against 1. Uncached step made ~150 ms
 gain, as the next decode has barely started. Cache play: 6.0 / 6.3 frames per s, 6.5 / 6.7. (The first file labels its pauses 0, 150 and
 500 ms; its timing helper adds 150 ms to each.)
 
+<a id='buffers-9l'></a>**9l, two buffers on the live video** ([Q74](../QUESTIONS.md#q74)).
+
+Every-frame play already keeps two pictures: the shown one, copied, while the element loads the next. A second canvas there alone would change
+nothing. So two buffers means two pictures held in every flow where the page asks for the frames: the shown one and the next one, as 9k does
+for the cache.
+
+- Cleaning first, no change of behaviour: `VideoCanvas.request` (resolves with the element) becomes `seekElement`; the wait for a picture and
+  its `present` is one method of `VideoControl`, for any driver; the list of expected frames comes from the options of the driver asked.
+- `VideoCanvas.opts.buffers` is 1 (default) or 2. With 2 it has `request(frame, prefetch)` as `VideoCache` does: resolves with a canvas
+  holding exactly that frame, at once when a buffer has it, then loads the first frame of `prefetch` into the other canvas. `cancel()` drops
+  what is pending.
+- The element may then be ahead of the frame asked for. `VideoCanvas` alone knows: its current frame and time stay those asked for, it reports
+  nothing of its own, and it sends the element back before native play or a return to one buffer.
+- `VideoControl` takes that path for a request of the live video with two buffers, cancels it when another source is asked, and forwards the
+  switch. The switch is the button "Two Buffers" of the video settings, next to "Use Cache"; not saved.
+- Native play (one buffer's flow, driven by the video) and every-frame play are the same in both modes.
+
 ## Alternatives considered
 
 - **Write a WebCodecs driver first.** It would meet every caller that reads `video`, `currentImage` or `currentMode` (Vid12), with no common meaning of "ready".

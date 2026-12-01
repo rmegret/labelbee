@@ -100,7 +100,7 @@ VideoCanvas.prototype.seek = function (frame) {
   this.api.seekTo({ frame: frame });
 };
 // Controlled flow: seeks, and resolves with the element once it holds the picture of `frame`
-VideoCanvas.prototype.request = function (frame) {
+VideoCanvas.prototype.seekElement = function (frame) {
   const video = this.element
   if (!video.seeking && this.getFrame() === frame) return Promise.resolve(video) // no new picture will be presented
   const seeked = new Promise((resolve) => video.addEventListener('seeked', resolve, { once: true }))
