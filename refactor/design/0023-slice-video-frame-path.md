@@ -31,6 +31,11 @@ New code assumes `frameoffset` is 0 ([DEBT-848](../intent/debt.md)); the existin
   seek can show through (Vid5, accepted); the present redraws the overlay as soon as the driver reports a new frame (Vid16).
 - A picture that completes later (image difference) replaces the shown one with its overlay in one turn (changed in 9h, see below).
 - "Displayed" in measurements means the animation frame after the present. The page cannot observe the screen itself.
+- **Runs of steps** (maintainer, 2026-12-01: quick arrow presses showed no frame). While only steps in one direction are asked, an answer that is
+  newer than the frame shown is shown too: the display goes forward and ends on the latest request. A jump, the other direction, a mode or video
+  change or a play start ends the run, and its older answers are dropped as above. On the live video a paused step does not take the element away
+  from a step still loading: when it is there it is drawn, and the latest step asked meanwhile is loaded (frames between are skipped). A load
+  that has not come after 1 s is given up for the element's own report.
 
 ## <a id='play'></a>Play: two update flows
 
@@ -185,6 +190,7 @@ It covers topic C of [ADR 0018](0018-dependency-cleanup.md#topics) and the video
 | 9j drivers | driver interface, `VideoCanvas`, cache status in the driver, cache split from decoder; outside users moved to `VideoControl` | none |
 | 9k speed | drawing, decoder and cache changes chosen from the 9a numbers, compared with them | speed; maybe memory |
 | 9l two buffers | a mode of the live video with two canvas buffers, and a button to compare it with one ([Q74](../QUESTIONS.md#q74)); first, `VideoCanvas` cleaned until the mode changes only a few connections | none unless switched on |
+| 9m step runs | quick arrow steps draw frames on the way, forward only; on the live video one step load at a time (Decision 1, runs of steps) | frames shown during quick steps |
 
 `VideoWebCodec` and image-sequence drivers are not in this slice.
 
@@ -243,6 +249,12 @@ for the cache.
 [ran] `refactor/scratch/slice9-9l-ab-buffers.txt`, in the app, video mode, `forward(1)` request to drawn, medians of 4 alternating headless
 runs (n=80), 1280 / 297 wide, one buffer against two. 300 ms between a drawn frame and the next step: 167 / 155 ms, 7 / 7 ms with two.
 Back to back: 137 / 98 ms, 124 / 103 ms with two, no clear difference. Headless VP9 only; memory of the two canvases not measured.
+
+<a id='runs-9m'></a>**9m, runs of steps.** [ran] before the change, 15 `forward(1)` calls in the app (headless, 40-frame sample), frames drawn while they came:
+every 0 / 5 / 15 / 33 ms: video 1 / 1 / 15 / 15; two buffers 0 / 1 / 13 / 15; cold cache 0 / 2 / 4 / 15 (the 4 with the decode stall fixed since).
+After: video 5-8 / 7-8 / 13-14 / 15; two buffers 3 / 4-6 / 12-15 / 15; cold cache 5-6 / 9-15 / 14-15 / 15. A warm cache drew all 15 both times.
+Every run ended on frame 15 and no picture differed from its frame. The cache queue order is unchanged: its next answer is the latest one.
+A timeline drag is a series of jumps, so it still shows only the answer to the latest.
 
 ## Alternatives considered
 

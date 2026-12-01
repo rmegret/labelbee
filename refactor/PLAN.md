@@ -209,6 +209,7 @@ and is its own commit series and review. The next slice is chosen after the prev
   - [x] 9j drivers behind `VideoControl`; native play reports the presented frames.
   - [x] 9k speed: no `Image.decode()`; the cache decodes one frame ahead.
   - [x] 9l two-buffer mode on the live video, with a switch (off).
+  - [x] 9m a run of arrow steps draws frames on the way.
 
 Backlog, unordered, not commitments (module names from `intent/modules.md`):
 

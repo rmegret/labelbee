@@ -150,7 +150,8 @@ def test_zb_quick_steps_in_video_mode_add_up(ui):
     _wait_frame(ui, 8)
     _quiet(ui)
     assert ui.js(NOW) == {"frame": 8, "shown": 8, "mode": "video"}
-    assert set(_changed_frames(ui)) == {8}               # how many times it is drawn is up to the browser
+    drawn = _changed_frames(ui)                          # how many times each is drawn is up to the browser
+    assert set(drawn) == {6, 8} and drawn == sorted(drawn)   # the first step on the way, then the latest one
 
 
 def test_zb_quick_steps_in_cache_mode_add_up(ui):
@@ -165,9 +166,9 @@ def test_zb_quick_steps_in_cache_mode_add_up(ui):
     _let_decode(ui, 6)                                    # already decoding; then the latest one, before 7
     _let_decode(ui, 8)
     _let_decode(ui, 9)                                    # decoded ahead of the latest step, before the older request
-    _let_decode(ui, 7)
+    _let_decode(ui, 7)                                    # older than the frame shown: not drawn
     _queue_idle(ui)
-    assert ui.js("window.__changed") == [{"frame": 8, "shown": 8, "field": "8"}]
+    assert ui.js("window.__changed") == [{"frame": f, "shown": f, "field": str(f)} for f in (6, 8)]
     assert ui.js(NOW) == {"frame": 8, "shown": 8, "mode": "cache"}
 
 
@@ -962,7 +963,7 @@ def test_zb_two_buffers_follow_the_stride_and_a_jump_loads_nothing_ahead(ui):
     assert ui.js("window.__changed") == [{"frame": 33, "shown": 33, "field": "33"}]
 
 
-def test_zb_two_buffers_quick_requests_draw_only_the_latest(ui):
+def test_zb_two_buffers_quick_steps_draw_on_the_way_and_a_jump_takes_over(ui):
     _open(ui)
     _seek(ui, 5)
     _two_buffers(ui)
@@ -970,12 +971,12 @@ def test_zb_two_buffers_quick_requests_draw_only_the_latest(ui):
     ui.js("() => { videoControl.forward(1); videoControl.forward(1); videoControl.forward(1); }")
     _wait_frame(ui, 8)
     _ahead(ui, 8, 9)
-    assert ui.js("window.__changed") == [{"frame": 8, "shown": 8, "field": "8"}]
+    assert ui.js("window.__changed") == [{"frame": f, "shown": f, "field": str(f)} for f in (6, 8)]
     # a jump while the next frame loads takes over from that load
     ui.js("async () => { videoControl.forward(1); await null; await null; videoControl.seekFrame(30); }")
     _wait_frame(ui, 30)
     _quiet(ui, 500)
-    assert _changed_frames(ui) == [8, 9, 30]
+    assert _changed_frames(ui) == [6, 8, 9, 30]
     assert ui.js(NOW) == {"frame": 30, "shown": 30, "mode": "video"}
     assert not ui.js(PENDING)
 
@@ -1081,3 +1082,117 @@ def test_zb_during_native_play_a_step_counts_from_the_frame_on_screen(ui):
     ui.js("() => { videoControl.pause(); }")
     pairs = ui.js("__pairs")
     assert pairs and all(shown == requested for shown, requested in pairs), pairs
+
+
+# ---- runs of steps: frames are drawn on the way
+# each load of the live video waits until the test lets it be answered (`__answer`); `__loads` lists the frames asked
+LIVE_HOLD_JS = r"""() => {
+  window.__loads = [];
+  const held = new Map();
+  for (const name of ['seekElement', 'request']) {
+    const raw = videoControl.live[name].bind(videoControl.live);
+    videoControl.live[name] = (frame, ...rest) => {
+      __loads.push(frame);
+      const picture = raw(frame, ...rest);
+      return new Promise((resolve) => held.set(frame, () => picture.then(resolve)));
+    };
+  }
+  window.__answer = (f) => { held.get(f)(); held.delete(f); };
+}"""
+STEPS = "(n) => { for (let i = 0; i < Math.abs(n); i++) videoControl.step(Math.sign(n)); }"
+
+
+def _held_steps(ui, buffers, start=10):
+    _open(ui)
+    _seek(ui, start)
+    if buffers == 2:
+        _two_buffers(ui)
+    _quiet(ui)
+    ui.js(LIVE_HOLD_JS)
+    _clear(ui)
+
+
+def _answer(ui, frame):
+    ui.js(f"() => __answer({frame})")
+    _wait_frame(ui, frame)
+
+
+@pytest.mark.parametrize("buffers", [1, 2])
+def test_zb_a_step_does_not_take_the_video_from_a_step_that_loads(ui, buffers):
+    _held_steps(ui, buffers)
+    ui.js(STEPS, 4)
+    assert ui.js("window.__loads") == [11]
+    assert ui.js("videoControl.getRequestedFrame()") == 14
+    _answer(ui, 11)                                       # drawn, then the latest one is loaded: not 12 or 13
+    assert ui.js("window.__loads") == [11, 14]
+    ui.js(STEPS, 2)
+    _answer(ui, 14)
+    _answer(ui, 16)
+    _quiet(ui)
+    assert ui.js("window.__loads") == [11, 14, 16]
+    assert ui.js("window.__changed") == [{"frame": f, "shown": f, "field": str(f)} for f in (11, 14, 16)]
+
+
+@pytest.mark.parametrize("buffers", [1, 2])
+def test_zb_the_other_direction_does_not_wait_and_drops_the_older_steps(ui, buffers):
+    _held_steps(ui, buffers)
+    ui.js(STEPS, 3)
+    ui.js(STEPS, -1)
+    assert ui.js("window.__loads") == [11, 12]            # at once: 12, one back from 13
+    ui.js("() => __answer(11)")
+    _answer(ui, 12)
+    _quiet(ui)
+    assert _changed_frames(ui) == [12]
+
+
+def test_zb_cache_the_other_direction_drops_the_older_steps(ui):
+    _open(ui)
+    _cache_mode(ui)
+    _seek(ui, 10)
+    ui.js(HOLD_JS)
+    _clear(ui)
+    ui.js(STEPS, 3)
+    ui.js(STEPS, -2)                                      # back to 11, already asked for
+    _let_decode(ui, 11)
+    for _ in range(10):                                   # the older ones are decoded too
+        ui.page.wait_for_timeout(100)
+        for f in ui.js("[...__held.keys()]"):
+            _let_decode(ui, f)
+    _queue_idle(ui)
+    assert _changed_frames(ui) == [11]
+
+
+@pytest.mark.parametrize("buffers", [1, 2])
+def test_zb_play_started_while_steps_load_goes_on_from_the_latest_one(ui, buffers):
+    _held_steps(ui, buffers)
+    ui.js(STEPS, 4)
+    ui.js("() => { videoControl.playForwards(); }")
+    ui.page.wait_for_function("() => videoControl.currentFrame > 16")
+    ui.js("() => { videoControl.pause(); }")
+    assert min(_changed_frames(ui)) >= 14
+
+
+@pytest.mark.parametrize("buffers", [1, 2])
+def test_zb_the_buffer_switch_does_not_leave_a_step_waiting(ui, buffers):
+    _held_steps(ui, buffers)
+    ui.js(STEPS, 3)
+    ui.js(f"() => {{ videoControl.setTwoBuffers({'false' if buffers == 2 else 'true'}); }}")
+    _wait_frame(ui, 13)
+    ui.js(STEPS, 1)
+    assert ui.js("window.__loads").count(14) >= 1         # not held behind the load given up
+    ui.js("() => __answer(14)")
+    _wait_frame(ui, 14)
+    _quiet(ui)
+    assert ui.js(NOW) == {"frame": 14, "shown": 14, "mode": "video"}
+
+
+@pytest.mark.parametrize("buffers", [1, 2])
+def test_zb_a_step_that_does_not_load_is_given_up(ui, buffers):
+    _held_steps(ui, buffers)
+    ui.js("() => { videoControl.stepTimeout = 200; }")
+    ui.js(STEPS, 3)                                       # never answered
+    _wait_frame(ui, 13)
+    _quiet(ui)
+    assert ui.js(NOW) == {"frame": 13, "shown": 13, "mode": "video"}
+    assert not ui.js(PENDING)
+
