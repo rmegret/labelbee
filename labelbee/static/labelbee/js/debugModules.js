@@ -29,6 +29,9 @@ import * as ListenerBag from './chrono/ListenerBag.js';
 import * as VideoCacheStatus from './chrono/VideoCacheStatus.js';
 import * as VideoKeyframes from './chrono/VideoKeyframes.js';
 import * as PageObjects from './core/PageObjects.js';
+import * as EventRows from './derive/EventRows.js';
+import * as FlatTracks from './derive/FlatTracks.js';
+import * as TagIntervals from './derive/TagIntervals.js';
 import * as AnnotationCodec from './codecs/AnnotationCodec.js';
 import * as CsvSchemas from './codecs/CsvSchemas.js';
 import * as Decode from './codecs/Decode.js';
@@ -103,4 +106,5 @@ export const DEBUG_MODULES = Object.freeze({
   Csrf, LocalFile, ServerIO, labelBee, ChronoLayout, FitControls, NavMenu, PanelRows, ShowHide, SplitLayout, TouchResize,
   VideoSettings, BeeRect, Drawing, LongPress, Mouse, SelectedAnnotation, Overlay, OverlayOptions, TimelinePicker, Transform, SelectionControl, Login,
   HoverControl, VideoCache, VideoControl, VideoInfo, VideoList, ZoomView, FileHead, FirstFrameImage,
+  EventRows, FlatTracks, TagIntervals,
 });

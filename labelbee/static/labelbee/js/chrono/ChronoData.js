@@ -1,12 +1,15 @@
 /*jshint esversion: 6, asi: true */
 // Data of the chronogram (ES module, refactor slice 8 step 8d): from the stored events to `chronoState` (flat tracks, tag
 // intervals, ...), the motion direction and the removal of obsolete events. Part of the former ChronoControl.js (now Chrono.js).
-// It reads `chronoState` and `chrono.config` at call time.
+// Owner of the derived data (ADR 0023 step 9d): the computations are the pure stages of derive/; this module gives them the
+// events, `chrono.config` and the tag filters, read at call time, and is the one that writes the results to `chronoState`.
 
 import { videoControl, chrono } from '../core/PageObjects.js';
 import { instrument } from "../core/RefreshInstrumentBridge.js"
-import { contains as containsLabel, has as hasLabel } from "../annotation/Labels.js"
-import * as Labels from "../annotation/Labels.js"
+import { has as hasLabel } from "../annotation/Labels.js"
+import { flattenTracks } from "../derive/FlatTracks.js"
+import { eventRows, eventIntervals } from "../derive/EventRows.js"
+import * as Tags from "../derive/TagIntervals.js"
 import { cacheTags, getTags } from "../annotation/Model.js"
 import { refreshChronogram } from "./ChronoRender.js"
 import { logging } from "../core/Notifier.js"
@@ -19,13 +22,14 @@ var __section__chronogram_data_preparation_tracks
 
 // Top-level
 // updateChronoData   : top-level, do all updates
-// Calling:
-// augmentTrackWithTag: Tracks, Tags    => mutated Tracks
-// updateFlatTracks   : Tracks          => flatTracks and its variants
-// createIntervalList : chronogramData  => allIntervals
-// getFlatTags        : Tags            => flatTags    (used in refreshChronogram)
-// getTTags           : flatTags        => ttags       (used in refreshChronogram)
-// updateTagIntervals : ttags           => tagIntervals, allTagsID
+// Stages (derive/):
+// eventRows          : events          => chronogramData
+// eventIntervals     : chronogramData  => allIntervals
+// updateFlatTracks   : events          => flatTracks and its variants
+// trackTags          : flatTracksAll   => flatTags
+// tagIndex           : flatTags        => ttags, allTagsID
+// updateTagIntervals : ttags           => tagIntervals
+// labelTagIntervals  : tagIntervals, flatTracksAll => tagIntervals with their labels
 
 /* Top-level update all chrono data. Do not render */
 export function updateChronoData() {
@@ -43,22 +47,27 @@ export function updateChronoData() {
   if (chrono.config.chronoDisplay.showObsChrono) {
     // Tracks => chronogramData
     // chronogramData[flatk].x, .y, .Activity, .labels, .pollen, .tag, .obs
-    updateChronogramData()
+    const rows = eventRows(events.observations(), chrono.config.filter, chrono.config.region.ROI,
+                           chrono.config.idMap.idAxisMap, (F, id) => events.checkValid(F, id));
+    for (const row of rows) chronoState.chronogramData.push(row);   // the same array is kept
 
     // chronogramData => allIntervals, ...
-    createIntervalList()
+    chronoState.allIntervals = eventIntervals(chronoState.chronogramData, chrono.config.region.useROI);
   }
 
   // Tracks => flatTracks...
   updateFlatTracks();
 
   // PREPARE TAGS DATA
+  const legacy = chronoState.tagMode != 'Tracks';
 
-  chronoState.flatTags = getFlatTags(false); // noFilter
+  chronoState.flatTags = legacy ? Tags.rawFlatTags(AnnotationStore.getTags(), null)
+                                : Tags.trackTags(chronoState.flatTracksAll);
 
-  chronoState.ttags = getTTags(); // reverse index ttags[id][frame]
-
-  chronoState.allTagsID = [...chronoState.allTagsID];
+  const index = legacy ? Tags.rawTagIndex(AnnotationStore.getTags(), chrono.config.filter)
+                       : Tags.tagIndex(chronoState.flatTags);
+  chronoState.ttags = index.ttags; // reverse index ttags[id][frame]
+  chronoState.allTagsID = index.allTagsID;
 
   if (logging.chrono)
     console.log("updateChronoData: convert tags to intervals...");
@@ -70,7 +79,8 @@ export function updateChronoData() {
 
   // Augment tags with tracks labels
   // Also generate virtual tag intervals for wrongid annotations
-  updateTagsLabels();
+  chronoState.tagIntervals = Tags.labelTagIntervals(chronoState.tagIntervals, chronoState.flatTracksAll,
+                                                    chronoState.flatTracksValidGroupById);
 
   // Filter tagIntervals
   if (chrono.config.filter.flag_hideInvalid) {
@@ -103,533 +113,14 @@ export function augmentTrackWithTag() {
 
 /* Tracks => flatTracks, flatTracksAll, flatTracksValid, flatTracksAllGroupById, flatTracksValidGroupById */
 export function updateFlatTracks() {
-  // All obs sorted by frame,id
-  chronoState.flatTracksAll = [];
-  for (const [obs, F, id] of events.observations()) {
-
-    // TODO: filter in only one place instead of both updateObsTable and refreshChronogram
-    if (chrono.config.filter.frameFilter.active) {
-      if ((F < chrono.config.filter.frameFilter.frameMin) || (F > chrono.config.filter.frameFilter.frameMax)) continue // Just skip out of active zone
-    }
-
-    if (chrono.config.filter.flag_restrictID) {
-      if ($.inArray(String(id), chrono.config.filter.restrictIDArray) < 0) continue;
-    }
-    if (chrono.config.filter.flag_excludeID) {
-      if ($.inArray(String(id), chrono.config.filter.excludeIDArray) >= 0) continue;
-    }
-
-    // XX Define y
-    let y = chrono.config.idMap.idAxisMap(id)
-    let chronoObs = { frame: F, id: id, y: y, labels: obs.labels, obs: obs };
-
-    chronoState.flatTracksAll.push(chronoObs);
-  }
-  chronoState.flatTracksValid = chronoState.flatTracksAll.filter(function (d) {
-    return (
-      !containsLabel(d.labels, "falsealarm") &&
-      !containsLabel(d.labels, "wrongid")
-    );
-  });
-  var groupBy = function (array, key) {
-    return array.reduce(function (groups, x) {
-      // Appends x to groups[x[key]]
-      (groups[x[key]] = groups[x[key]] || []).push(x);
-      return groups;
-    }, {});
-  }; // Keep order of frames
-  chronoState.flatTracksAllGroupById = groupBy(chronoState.flatTracksAll, "id");
-  chronoState.flatTracksValidGroupById = groupBy(chronoState.flatTracksValid, "id");
-
-  if (chrono.config.filter.flag_hideInvalid) {
-    chronoState.flatTracks = chronoState.flatTracksValid;
-  } else {
-    chronoState.flatTracks = chronoState.flatTracksAll;
-  }
-}
-
-
-/* Tracks => chronogramData */
-function updateChronogramData() {
-  chronoState.chronogramData.length = 0;
-
-  for (const [obs, F, id] of events.observations()) {   // a generator: the loop body uses continue
-
-      if (chrono.config.filter.frameFilter.active) {
-        if ((F < chrono.config.filter.frameFilter.frameMin) || (F > chrono.config.filter.frameFilter.frameMax)) continue // Just skip out of active zone
-      }
-
-        const id_eff = String(Number(id)%50)
-
-        let labelArray = (obs.labels || '').split(",")
-
-        if (chrono.config.filter.flag_restrictID) {
-          if ($.inArray(String(id), chrono.config.filter.restrictIDArray) < 0) continue;
-        }
-        if (chrono.config.filter.flag_excludeID) {
-          if ($.inArray(String(id), chrono.config.filter.excludeIDArray) >= 0) continue;
-        }
-        if (chrono.config.filter.flag_hideInvalid) {
-          if (hasLabel(obs, "falsealarm") || hasLabel(obs, "wrongid")) continue;
-        }
-        if (chrono.config.filter.flag_hideFlowers) {
-            if (String(id).startsWith('F')) continue;
-        }
-        let inROI = true
-
-        // Assume cx, cy already correct
-        //events.update(F, id, { cx: obs.x + obs.width/2, cy: obs.y + obs.height/2 })
-        events.checkValid(F, id)
-
-        //if (chrono.config.region.useROI) {  // TODO; Check x vs cx
-            inROI = (obs.cx >= chrono.config.region.ROI.left &&
-              obs.cx <= chrono.config.region.ROI.right &&
-              obs.cy >= chrono.config.region.ROI.top &&
-              obs.cy <= chrono.config.region.ROI.bottom
-            );
-        //};
-
-        let b = Labels.bool_acts(obs);
-        let b0 = b[0];
-        let b1 = b[1];
-        let b2 = b[2];
-        let b3 = b[3];
-        //                 let b0 = hasLabel(obs,'fanning')
-        //                 let b1 = hasLabel(obs,'pollen')
-        //                 let b2 = hasLabel(obs,'entering')
-        //                 let b3 = hasLabel(obs,'leaving')
-
-        // XXX Define y
-        let y = chrono.config.idMap.idAxisMap(id)
-        if (!b0 && !b2 && !b3) {
-          chronoState.chronogramData.push({
-            x: F,
-            y: y, 
-            id: id,
-            Activity: "",
-            labels: obs.labels,
-            pollen: b1,
-            tag: obs.tag,
-            obs: obs,
-            inROI: inROI
-          });
-        }
-        if (b2) {
-          chronoState.chronogramData.push({
-            x: F,
-            y: y,
-            id: id,
-            Activity: "entering",
-            labels: obs.labels,
-            pollen: b1,
-            tag: obs.tag,
-            obs: obs,
-            inROI: inROI
-          });
-        }
-        if (b3) {
-          chronoState.chronogramData.push({
-            x: F,
-            y: y,
-            id: id,
-            Activity: "leaving",
-            labels: obs.labels,
-            pollen: b1,
-            tag: obs.tag,
-            obs: obs,
-            inROI: inROI
-          });
-        }
-        if (b0) {
-          chronoState.chronogramData.push({
-            x: F,
-            y: y,
-            id: id,
-            Activity: "fanning",
-            labels: obs.labels,
-            pollen: b1,
-            tag: obs.tag,
-            obs: obs,
-            inROI: inROI
-          });
-        }
-      }
-}
-
-// chronogramData => allIntervals  
-// // New version is simplified: has only one interval by sequential track. not separated by activity type
-function createIntervalList() {
-  //initiliaze allIntervals to update data
-  let tempCoordinates = {};
-
-  for (var i = 0; i < chronoState.chronogramData.length; i++) {
-    if (chronoState.chronogramData[i].id in tempCoordinates) {
-      //Make sure y coordinate is not in tempCoordiantes
-      tempCoordinates[chronoState.chronogramData[i].id].push(i);
-    } else {
-      //Create new beeId key with it's x coordiantes as value
-      tempCoordinates[chronoState.chronogramData[i].id] = [];
-      tempCoordinates[chronoState.chronogramData[i].id].push(i);
-    }
-  }
-  //initiliaze allIntervals to update data
-  chronoState.allIntervals = [];
-  for (var id in tempCoordinates) {
-    let xValues = [];
-
-    let iArray = tempCoordinates[id];
-
-    // iArray = iArray.filter(function (i) {
-    //   return chronogramData[i].Activity == a;
-    // });
-
-    if (iArray.length == 0) {
-      continue;
-    }
-
-    let passThroughROI=false
-    for (let j = 0; j < iArray.length; j++) {
-      xValues[j] = Number(chronoState.chronogramData[iArray[j]].x);
-    }
-
-    let iData = chronoState.chronogramData[iArray[0]];
-    let tempInterval = {
-      x1: xValues[0],
-      x2: xValues[0],
-      y: iData.y,  // XXX Reuse y
-      id: id,
-      Activity: "",
-      labels: iData.labels,
-      haslabel: {},
-      pollen: iData.pollen,
-      tag: iData.tag,
-      obs: iData.obs,
-      passThroughROI: iData.inROI,
-      startInsideROI: iData.inROI,
-      endInsideROI: iData.inROI
-    };
-    if (iData.labels != "")
-      for (let label of iData.labels.split(",")) {
-        tempInterval.haslabel[label] = true
-      }
-
-    // let tempInterval = { x1: xValues[0], x2: xValues[0], y: y,
-    //     Activity: iData.Activity, pollen: iData.pollen, issue: "" };
-
-    for (var i = 1; i < xValues.length; i++) {
-      let iData = chronoState.chronogramData[iArray[i]];
-      // console.log("Act temp interval IN: ", tempInterval[i].Activity);
-      if (xValues[i] - xValues[i - 1] == 1) {
-        tempInterval.x2 = xValues[i]; //Extend the existing interval
-        tempInterval.pollen |= iData.pollen;
-        tempInterval.passThroughROI |= iData.inROI
-        tempInterval.endInsideROI = iData.inROI
-        
-        if (iData.labels != "")
-          for (let label of iData.labels.split(",")) {
-            tempInterval.haslabel[label] = true
-        }
-      } else {
-        chronoState.allIntervals.push(tempInterval);
-        tempInterval = {
-          x1: xValues[i],
-          x2: xValues[i],
-          y: iData.y,  // XXX Reuse y
-          id: id,
-          Activity: iData.Activity,
-          labels: iData.labels,
-          haslabel: {},
-          pollen: iData.pollen,
-          tag: iData.tag,
-          obs: iData.obs,
-          passThroughROI: iData.inROI,
-          startInsideROI: iData.inROI,
-          endInsideROI: iData.inROI
-        }; // New interval
-        
-        if (iData.labels != "")
-          for (let label of iData.labels.split(",")) {
-            tempInterval.haslabel[label] = true
-        }
-      }
-    }
-    tempInterval.labels = Object.keys(tempInterval.haslabel).join(',')
-    chronoState.allIntervals.push(tempInterval);
-  }
-
-  // Filter out
-  if (chrono.config.region.useROI)
-    chronoState.allIntervals = chronoState.allIntervals.filter( interval => interval.passThroughROI )
-
-  // Pass extra data from chronogramData to allInterval
-  for (let interval of chronoState.allIntervals) {
-    var tempArray = interval.labels.split(",");
-    if (tempArray.includes("wrongid")) {
-      interval.wrongid = true;
-      interval.newid = interval.obs.newid;
-    }
-  }
-
-}
-
-
-
-
-/* Tags => flatTags */
-/* flatTags[k] is tag, with fields id, ... */
-function getFlatTags(useFilter) {
-  let flatTags = [];
-
-  if (chronoState.tagMode == 'Tracks') {
-    // Asume we already have flatTracks
-    for (let chronoObs of chronoState.flatTracksAll) {
-      if (chronoObs.obs.tag) {
-        flatTags.push(chronoObs.obs.tag);
-      }
-    }
-  } else { // Legacy
-    for (let F in AnnotationStore.getTags()) {
-      let tags = AnnotationStore.getTags()[F].tags;
-      for (let i in tags) {
-        let id = tags[i].id;
-
-        if (useFilter) {
-          if (chrono.config.filter.flag_restrictID) {
-            if ($.inArray(String(id), chrono.config.filter.restrictIDArray) < 0) continue;
-          }
-          if (chrono.config.filter.flag_excludeID) {
-            if ($.inArray(String(id), chrono.config.filter.excludeIDArray) >= 0) continue;
-          }
-        }
-
-        flatTags.push(tags[i]);
-      }
-    }
-  }
-  return flatTags;
-}
-
-/* Tags => allTagsID, ttags */
-/* ttags[id][frame] is tag */
-function getTTags() {
-  chronoState.allTagsID = new Set();
-
-  /* Transpose Tags data structure */
-  let ttags = {};
-  if (chronoState.tagMode == 'Tracks') {
-    // Asume we already have flatTags
-    for (let tag of chronoState.flatTags) {
-      let id = String(tag.id);
-      let F = tag.frame;
-      chronoState.allTagsID.add(id);
-      // Assume restrictID and excludeId already applied before flatTags
-      if (typeof ttags[id] === "undefined") ttags[id] = {};
-      ttags[id][String(F)] = tag;
-    }
-  } else { // Legacy
-    for (let F in AnnotationStore.getTags()) {
-      let tags = AnnotationStore.getTags()[F].tags;
-      for (let i in tags) {
-        let id = String(tags[i].id);
-
-        chronoState.allTagsID.add(id);
-
-        if (chrono.config.filter.flag_restrictID) {
-          if ($.inArray(String(id), chrono.config.filter.restrictIDArray) < 0) continue;
-        }
-        if (chrono.config.filter.flag_excludeID) {
-          if ($.inArray(String(id), chrono.config.filter.excludeIDArray) >= 0) continue;
-        }
-
-        if (typeof ttags[id] === "undefined") ttags[id] = {};
-        ttags[id][String(F)] = tags[i];
-      }
-    }
-  }
-
-  return ttags;
+  Object.assign(chronoState, flattenTracks(events.observations(), chrono.config.filter, chrono.config.idMap.idAxisMap));
 }
 
 
 /* ttags => tagIntervals */
 export function updateTagIntervals() {
-  // ttags => tagIntervals
-  chronoState.tagIntervals = [];
-
-  /* Convert to intervals */
-  for (let id in chronoState.ttags) {
-    let obsarray = chronoState.ttags[id];
-    let activeInterval = [];
-    let isActive = false;
-    for (let frame in obsarray) {
-      let tags = obsarray[frame];
-      let f = Number(frame);
-
-      if (!filters.sample(tags)) {
-        continue;
-      }
-
-      if (isActive) {
-        let doPush = false;
-        if (activeInterval.end == f - 1) {
-          // Extend active interval
-          activeInterval["end"] = f;
-
-          if (tags.hamming < 1000) {
-            activeInterval.hammingavg =
-              activeInterval.hammingavg + tags.hamming;
-            activeInterval.dmavg = activeInterval.dmavg + tags.dm;
-          } else {
-            activeInterval.hammingavg = activeInterval.hammingavg + 0;
-          }
-        } else {
-          // Do not extend active interval
-          doPush = true;
-        }
-        if (doPush) {
-          // Close previous
-          //activeInterval['end']++
-          if (filters.interval(activeInterval)) {
-            let len = activeInterval["end"] - activeInterval["begin"] + 1;
-            activeInterval.hammingavg = activeInterval.hammingavg / len;
-            activeInterval.dmavg = activeInterval.dmavg / len;
-            chronoState.tagIntervals.push(activeInterval);
-          }
-          // XXX Define y
-          let y = chrono.config.idMap.idAxisMap(id)
-          // Open new one
-          activeInterval = {
-            id: id,
-            y: y,
-            begin: f,
-            end: f,
-            hammingavg: tags.hamming,
-            dmavg: tags.dm,
-            labeling: {},
-          };
-        }
-      } else {
-        // XXX Define y
-        let y = chrono.config.idMap.idAxisMap(id)
-        // Open new one
-        activeInterval = {
-          id: id,
-          y: y,
-          begin: f,
-          end: f,
-          hammingavg: tags.hamming,
-          dmavg: tags.dm,
-          labeling: {},
-        };
-        isActive = true;
-      }
-    }
-    // Close if active
-    if (isActive)
-      if (filters.interval(activeInterval)) {
-        //activeInterval['end']++
-        let len = activeInterval["end"] - activeInterval["begin"] + 1;
-        activeInterval.hammingavg = activeInterval.hammingavg / len;
-        activeInterval.dmavg = activeInterval.dmavg / len;
-        chronoState.tagIntervals.push(activeInterval);
-      }
-  }
-}
-
-/* augment tagIntervals with labels from Tracks with same (frame,id) */
-/* flatTracksAll, tagIntervals => tagIntervals
-   also mark track obs on overlapping span as redundant */
-function updateTagsLabels() {
-  for (let ann of chronoState.flatTracksAll) {
-    if ("span" in ann.obs) {
-      ann.span = { f1: Number(ann.obs.span.f1), f2: Number(ann.obs.span.f2) };
-      ann.span.b1 = "manual";
-      ann.span.b2 = "manual";
-    } else {
-      let f = Number(ann.frame);
-      ann.span = { f1: f, f2: f };
-      ann.span.b1 = "obs";
-      ann.span.b2 = "obs";
-    }
-  }
-  let tagIntervalsVirtual = [];
-  for (let interval of chronoState.tagIntervals) {
-    interval.labeling = {
-      labeled: false,
-      entering: false,
-      falsealarm: false,
-      wrongid: false,
-    };
-
-    for (let ann of chronoState.flatTracksAll) {
-      if (ann.id != interval.id) continue;
-
-      let f = Number(ann.frame);
-      let f1 = Number(interval["begin"]);
-      let f2 = Number(interval["end"]);
-
-      if (ann.span.b1 != "manual") {
-        if (f > f1 - 20 && f < f2 + 20) {
-          interval.labeling.labeled = true;
-          interval.labeling.entering = hasLabel(ann, "entering");
-          interval.labeling.falsealarm = hasLabel(ann, "falsealarm");
-          interval.labeling.wrongid = hasLabel(ann, "wrongid");
-
-          if (hasLabel(ann, "wrongid") && ann.obs.newid != null) {
-            interval.newid = ann.obs.newid;
-            //console.log('ann=',ann,'=>',interval)
-          }
-
-          if (f1 < ann.span.f1) {
-            ann.span.f1 = f1;
-            ann.span.b1 = "tag";
-          }
-          if (f2 > ann.span.f2) {
-            ann.span.f2 = f2;
-            ann.span.b2 = "tag";
-          }
-        }
-      } else {
-        if (ann.span.f2 >= f1 && ann.span.f1 <= f2) {
-          interval.labeling.labeled = true;
-          interval.labeling.entering = hasLabel(ann, "entering");
-          interval.labeling.falsealarm = hasLabel(ann, "falsealarm");
-          interval.labeling.wrongid = hasLabel(ann, "wrongid");
-
-          if (hasLabel(ann, "wrongid") && ann.obs.newid != null) {
-            interval.newid = ann.obs.newid;
-            //console.log('ann=',ann,'=>',interval)
-          }
-        }
-      }
-    }
-    if (interval.labeling.wrongid && interval.newid != null) {
-      let intervalV = Object.assign({}, interval);
-      intervalV.oldid = intervalV.id;
-      intervalV.id = intervalV.newid;
-      intervalV.wrongid = false;
-      intervalV.virtual = true;
-      //console.log(interval,'=>',intervalV)
-      tagIntervalsVirtual.push(intervalV);
-    }
-  }
-  chronoState.tagIntervals = chronoState.tagIntervals.concat(tagIntervalsVirtual);
-
-  // Find redundant Tracks
-  for (let id in chronoState.flatTracksValidGroupById) {
-    let obs_for_id = chronoState.flatTracksValidGroupById[id];
-    for (let j in obs_for_id) {
-      if (j == 0) continue;
-      let i = j - 1;
-
-      let obs1 = obs_for_id[i];
-      let obs2 = obs_for_id[j];
-
-      if (obs1.span.f2 >= obs2.span.f1) {
-        obs2.isredundant = true;
-      }
-    }
-  }
+  chronoState.tagIntervals = [];   // stays empty if a custom filter throws
+  chronoState.tagIntervals = Tags.tagIntervals(chronoState.ttags, filters, chrono.config.idMap.idAxisMap);
 }
 
 

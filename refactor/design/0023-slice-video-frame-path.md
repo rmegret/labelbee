@@ -104,6 +104,9 @@ parallel, using the main or the preview video according to bandwidth or need. Ho
 - `ttags`, `flatTags`, `allTagsID` belong to it ([DEBT-736](../intent/debt.md)); the overlay no longer depends on a chronogram refresh (Rfr5).
 - It depends on no navigation state, so it never runs on a frame or selection change (Rfr1). A frame change must stay free of it.
 - Golden tests of the present results come before any move.
+- 9d layout: `derive/FlatTracks.js`, `EventRows.js`, `TagIntervals.js` hold the stages. `chrono/ChronoData.js` is the owner: it runs them in order
+  and writes `chronoState`, stage by stage, so a custom filter that throws leaves the same partial state as before. `chronoState` keeps its file.
+  The label stage still writes `span` and `isredundant` into the track rows (Drv3). The tag filters, built from page fields, and the commands stay.
 
 ## Link with refresh
 

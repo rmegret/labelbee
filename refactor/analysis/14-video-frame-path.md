@@ -54,7 +54,7 @@ Every mode ends in `onFrameChanged` (`video/VideoControl.js:504-535`): URL hash,
 
 ## Derived data
 
-One pass, `updateChronoData` (`chrono/ChronoData.js:31-87`), reads the events, `chrono.config`, the tag filters (built from page fields) and, in the legacy tag mode, the Tags; it fills the mutable object `chronoState`.
+One pass, `updateChronoData` (`chrono/ChronoData.js:35-97`), reads the events, `chrono.config`, the tag filters (built from page fields) and, in the legacy tag mode, the Tags; it runs the pure stages of `derive/` (`FlatTracks.js`, `EventRows.js`, `TagIntervals.js`, step 9d) and is the writer of the mutable object `chronoState`.
 It does not depend on the current frame or selection (Rfr1 of [12](12-refresh-graph.md#are-there-two-independent-sources-of-refresh-rfr1)); a frame change does not run it.
 [ran, slice 6, [ADR 0009](../design/0009-slice-refresh-logic.md)] it is the cost that grows with the data: ~60 ms per call at 18000 observations.
 
@@ -67,10 +67,10 @@ It does not depend on the current frame or selection (Rfr1 of [12](12-refresh-gr
 
 | ID | Sev | Finding | Evidence |
 |---|---|---|---|
-| Drv1 | M | `tagIntervals` is computed twice with different results (Rfr2 of [12](12-refresh-graph.md), [DEBT-311](../intent/debt.md)). Also: with the tags chronogram off the pass leaves it empty, and the drawing step fills it again | [read] `chrono/ChronoData.js:66-69`, `chrono/ChronoRender.js:429` |
-| Drv2 | M | `updateTagsLabels` loops over all observations for each tag interval, so its cost grows with the product. Measured share: [derived timings](#derived-timing) | [read] `chrono/ChronoData.js:556-605` |
-| Drv3 | M | The pass is mixed with GUI and state: it writes the status bar and timing fields, reads `chrono.config`, and a later stage mutates entries of an earlier list (`span`, `isredundant`), which `SelectionControl.modifyCurrentObsSpan` and navigation read | [read] `chrono/ChronoData.js:37`, `:542-632` |
-| Drv4 | | The same file also holds the tag filters (state built from page fields with `Function`), the ROI filters and two commands that write | [read] `chrono/ChronoData.js:756-965` |
+| Drv1 | M | `tagIntervals` is computed twice with different results (Rfr2 of [12](12-refresh-graph.md), [DEBT-311](../intent/debt.md)). Also: with the tags chronogram off the pass leaves it empty, and the drawing step fills it again | [read] `chrono/ChronoData.js:75-82`, `chrono/ChronoRender.js:429` |
+| Drv2 | M | `labelTagIntervals` (`updateTagsLabels` before 9d) loops over all observations for each tag interval, so its cost grows with the product. Measured share: [derived timings](#derived-timing) | [read] `derive/TagIntervals.js:149-239` |
+| Drv3 | M | The pass writes the status bar and timing fields, and the label stage mutates entries of an earlier list (`span`, `isredundant`), which `SelectionControl.modifyCurrentObsSpan` and navigation read | [read] `chrono/ChronoData.js:41`, `derive/TagIntervals.js:150-237` |
+| Drv4 | | The file of the owner also holds the tag filters (state built from page fields with `Function`), the ROI filters and two commands that write | [read] `chrono/ChronoData.js:247-463` |
 
 ## <a id='baseline'></a>Baseline timings (step 9a)
 

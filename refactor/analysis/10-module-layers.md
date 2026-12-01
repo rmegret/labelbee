@@ -50,7 +50,7 @@ Against the layer order: 23 cross-folder dependencies (23 names), 12 more inside
 | Lay8 | M | `codecs/AnnotationCodec.js:144` calls `alert()`: breaks rule 1 of [ADR 0016](../design/0016-annotation-layers.md) (nothing in `codecs/` shows a message) | [read] |
 | Lay9 | | The rest of ADR 0016 checked here holds: `io/` and `codecs/` import nothing from `commands/`, `dialogs/`, `form/`; only `commands/` calls `replaceTracks`/`replaceTags` | [ran] grep |
 | Lay10 | M | `core/PageObjects.js` imports nothing but stands for 11 modules: a static import graph alone hides 59 dependencies and shows a cycle of 12 files instead of 24 | [ran] |
-| Lay11 | M | 24 sites call `videoControl.refresh`, `hardRefresh` or `overlay.hardRefresh` directly, not through `refresh` (e.g. `labelbee/static/labelbee/js/chrono/ChronoData.js:889`, `labelbee/static/labelbee/js/overlay/OverlayOptions.js:98`). No layer figure shows it | [ran] grep |
+| Lay11 | M | 24 sites call `videoControl.refresh`, `hardRefresh` or `overlay.hardRefresh` directly, not through `refresh` (e.g. `labelbee/static/labelbee/js/chrono/ChronoData.js:380`, `labelbee/static/labelbee/js/overlay/OverlayOptions.js:98`). No layer figure shows it | [ran] grep |
 | Lay12 | | Name level (counted 2026-11-26, not recounted): about 60 cross-folder uses of a member of a member (`chrono.config` 21, `videoControl.videoCache` 14, `videoControl.video` 10), and 5 writes to another folder's state | [ran] `index.html` data |
 
 No single cause explains the 24-file cycle: removing one of Lay1-Lay6 alone leaves 23 or 24 files in it.
