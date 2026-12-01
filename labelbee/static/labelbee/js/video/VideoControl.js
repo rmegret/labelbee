@@ -554,7 +554,7 @@ VideoControl.prototype.onFrameTextChanged = function () {
 };
 
 // This callback is the only one that should handle frame changes. It is called automatically by the live driver
-VideoControl.prototype.onFrameChangedVideo2 = function (event) {
+VideoControl.prototype.onFrameChangedVideo2 = function (presented) {
   //console.log("videoControl.onFrameChangedVideo2");
   if (this.flagLoadingVideo) return; // the new source resets currentTime: nobody asked for that frame
   if (this.currentMode != "video") {
@@ -563,9 +563,10 @@ VideoControl.prototype.onFrameChangedVideo2 = function (event) {
   }
   if (this.liveTicket && this.isLatest(this.liveTicket)) return; // pipelined: requestLivePicture() shows the frame
   //this.currentMode = "video";
-  // The <video> reports the frame it is at, which is the latest requested one: no ticket needed.
-  // At its very end, currentTime is its duration: the picture is still the last frame
-  const frame = Math.min(this.getCurrentVideoFrame(), getVideoInfo().nframes - 1);
+  // A frame presented during native play comes with its number. Otherwise the <video> is at the latest requested one:
+  // no ticket needed. At its very end, currentTime is its duration: the picture is still the last frame
+  const reported = presented === undefined ? this.getCurrentVideoFrame() : presented - getVideoInfo().frameoffset;
+  const frame = Math.min(reported, getVideoInfo().nframes - 1);
 
   if (this.seekTiming) {
     this.seekTiming = false;

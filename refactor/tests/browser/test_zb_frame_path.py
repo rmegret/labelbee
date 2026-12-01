@@ -580,7 +580,8 @@ def test_zb_video_native_play_moves_forward_and_pause_settles_on_the_picture(ui)
     _quiet(ui, 800)
     frames = _changed_frames(ui)
     assert frames == sorted(frames), frames
-    # frames may be skipped and a label may be off its picture while playing (Vid5); after a seek they agree
+    now = ui.js(NOW)                                      # frames may be skipped; once paused, label and picture agree
+    assert now["shown"] == now["frame"] == ui.js("videoControl.live.api.get()"), now
     _seek(ui, 20)
     assert ui.js(NOW) == {"frame": 20, "shown": 20, "mode": "video"}
 
@@ -748,6 +749,20 @@ def test_zb_pipelined_play_goes_on_after_a_hover(ui):
     assert now["shown"] == now["frame"] and now["mode"] == "video"
     changed = ui.js("window.__changed")
     assert all(c["shown"] == c["frame"] for c in changed), changed
+
+
+def test_zb_native_play_labels_a_frame_from_its_presentation(ui):
+    """The number of a frame comes with the presented picture (mediaTime), not from currentTime, which runs ahead."""
+    _open(ui)
+    _seek(ui, 5)
+    _clear(ui)
+    ui.js("""() => { window.__get = videoControl.live.api.get; videoControl.live.api.get = () => 0;
+      videoControl.playForwards(); }""")
+    ui.wait_js("videoControl.currentFrame >= 12", timeout=20000)
+    frames = _changed_frames(ui)
+    ui.js("() => { videoControl.live.api.get = window.__get; videoControl.pause(); }")
+    _quiet(ui, 800)
+    assert frames == sorted(frames) and frames[0] >= 5, frames
 
 
 def test_zb_native_play_drops_frames_when_drawing_is_slow(ui):

@@ -139,6 +139,13 @@ parallel, using the main or the preview video according to bandwidth or need. Ho
   and 11.2 (one headless run per size, `refactor/scratch/slice9-9g-*`); speed is 9k. "Video Time" and "Real Time" show the element's time,
   so the loading frame (Vid8). Frame callbacks do not run in a hidden tab: pipelined play waits there.
 
+- 9j, native forward play: `VideoCanvas` reports each presented frame from `requestVideoFrameCallback`, numbered by its `mediaTime`;
+  the reports of `VideoFrame` (from `currentTime`) pass only in a hidden tab, where no frame is presented. A frame is presented before
+  `currentTime` reaches it, so a report after a pause could name the frame before the picture (seen at the end of the video): a pause
+  now seeks the last frame reported, unless a seek was asked since. It draws that frame twice more. At the end of the media the last
+  frame is reported from the duration. Drawing rate in 5 alternating headless runs, before and after: 15.2 and 14.7 frames per s with
+  a canvas 1280 wide, 17.7 and 17.2 at 297 wide (medians), about 3% less. Single requests and backward play keep `timeupdate`.
+
 - 9h, callback: `VideoControl` is built with the object of `core/VideoPageWiring.js`: `frameShown` (which is `refresh.frame()`, as in Q70,
   so every frame step is timed by the hub and a nested refresh call during it is dropped with a console error), `beforeDraw` (`#frame=` in
   the URL, selection), `draw` (frame link, overlay), `videoSizeChanged`, `videoInfoChanged`. `VideoControl` no longer imports the overlay,

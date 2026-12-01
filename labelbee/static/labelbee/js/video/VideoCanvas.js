@@ -13,15 +13,21 @@ const OPEN_TIMEOUT_MS = 10000
 const timeout = (promise, time, name) =>
   Promise.race([promise, new Promise((_r, rej) => setTimeout(()=>{rej(new DOMException("TIMEOUT "+name, "TimeoutError"))}, time))]);
 
-// `events`: frameReport (native flow: the element reports each new frame), loaded, error, ended
+// `events`: frameReport(frame) (native flow: the element reports each new frame; without a frame, it is getFrame()),
+// loaded, error, ended
 export function VideoCanvas(videoTagId, frameRate, events) {
   this.capacity = 1 // requested or ready frames: the element holds one
   this.heldPicture = undefined; // canvas copy of a frame the element is about to leave
+  this.events = events
+  this.following = undefined // while set, native forward play reports the presented frames
   this.api = new VideoFrame({
     id: videoTagId,
     /* We use the fps declared in the video here, even if not real */
     frameRate: frameRate,
-    callback: events.frameReport, // VERY IMPORTANT: all frame changes (play,next,prev...) trigger this callback. No refresh should be done outside of this callback
+    // VERY IMPORTANT: all frame changes (play,next,prev...) are reported through events.frameReport. No refresh should
+    // be done outside of it. VideoFrame reports from timeupdate and its timers, that is from currentTime; during native
+    // forward play the presented frames are reported instead, except in a hidden tab, where no frame is presented
+    callback: () => { if (!this.following || document.visibilityState !== 'visible') events.frameReport() },
   });
   this.api.onListen = function () {
     console.log("video2.onListen");
@@ -33,7 +39,14 @@ export function VideoCanvas(videoTagId, frameRate, events) {
   this.element = this.api.video; // Same as $('#video')[0]
   this.element.onloadeddata = events.loaded;
   this.element.onerror = events.error;
-  this.element.addEventListener('ended', events.ended);
+  this.element.addEventListener('ended', () => {
+    // the report of the last picture may still be on its way
+    if (this.following) {
+      this.following.frame = Math.round(this.element.duration * this.api.frameRate) - 1
+      events.frameReport(this.following.frame)
+    }
+    events.ended()
+  });
 }
 
 // #MARK ## Source
@@ -83,6 +96,7 @@ VideoCanvas.prototype.isSeeking = function () {
 };
 // Native flow: the frame is reported through events.frameReport
 VideoCanvas.prototype.seek = function (frame) {
+  if (this.following) this.following.frame = undefined // the last presented frame is no longer where the element is
   this.api.seekTo({ frame: frame });
 };
 // Controlled flow: seeks, and resolves with the element once it holds the picture of `frame`
@@ -114,12 +128,32 @@ VideoCanvas.prototype.play = function (direction) {
     //this.api.stopListen(); // Cut any other play occuring
     this.api.playBackwards(); // no native backward play: one seek after the other, at the frame rate
   } else {
+    this.followPresentedFrames();
     this.api.playForwards();
   }
 };
+// Reports each frame presented, by its own time. A report is drawn in its turn, so frames presented meanwhile are
+// dropped: the next report is that of the latest one
+VideoCanvas.prototype.followPresentedFrames = function () {
+  const following = this.following = {}
+  const next = () => this.element.requestVideoFrameCallback((now, metadata) => {
+    if (this.following !== following) return
+    next()
+    following.frame = Math.round(metadata.mediaTime * this.api.frameRate)
+    this.events.frameReport(following.frame)
+  })
+  next()
+};
+// After native forward play the element is sent to the last frame presented: a frame is presented before currentTime
+// reaches it, so that picture, currentTime and the report after the pause agree
 VideoCanvas.prototype.pause = function () {
+  const following = this.following
+  this.following = undefined
   this.element.pause();
   this.api.stopListen();
+  if (!following) return
+  this.api.lastdisplayed = undefined // so that the report after the pause is not taken as a repetition
+  if (following.frame !== undefined && document.visibilityState === 'visible') this.seek(following.frame)
 };
 VideoCanvas.prototype.setPlaybackRate = function (rate) {
   this.api.setPlaybackRate(rate);
