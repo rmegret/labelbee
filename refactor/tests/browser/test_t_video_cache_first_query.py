@@ -67,7 +67,7 @@ def test_t5_a_decode_of_another_frame_is_rejected_and_not_cached(ui):
 
 
 # Frame 5 is decoded, then others; its picture is drawn before and after, next to a lossless-to-compare data URL of the
-# same canvas content (toDataURL and toBlob give the same JPEG)
+# same canvas content
 KEPT = """async () => { const d = videoControl.videoCache.decoder, url = videoControl.video.currentSrc;
   const pixels = (picture) => { const c = document.createElement('canvas'); c.width = picture.width; c.height = picture.height;
     const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(picture, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };
@@ -77,14 +77,31 @@ KEPT = """async () => { const d = videoControl.videoCache.decoder, url = videoCo
   const wanted = pixels(reference);
   const first = same(pixels(picture), wanted);
   for (const f of [30, 31, 32, 7, 38]) await d.decode(url, f, 20);
-  let revoked = false;
-  try { await fetch(picture.src); } catch (e) { revoked = true; }
-  return { first, later: same(pixels(picture), wanted), revoked, size: [picture.width, picture.height] }; }"""
+  return { first, later: same(pixels(picture), wanted), size: [picture.width, picture.height] }; }"""
 
 
-def test_t5_a_decoded_picture_keeps_its_content_though_its_url_is_released(ui):
+def test_t5_a_decoded_picture_keeps_its_content_after_other_decodes(ui):
     ui.open()
-    ui.allow(r"ERR_FILE_NOT_FOUND")  # the fetch that shows the URL is released
     r = ui.js(KEPT)
-    assert r["first"] and r["later"] and r["revoked"], r
+    assert r["first"] and r["later"], r
     assert r["size"][0] > 1, r
+
+
+# The main thread never idle: short tasks back to back, with room for events and frames between them. An encoder that
+# waits for the page to be idle (toBlob) then takes more than a second a frame
+BUSY = """() => { window.__busy = true; const channel = new MessageChannel();
+  channel.port1.onmessage = () => { if (!window.__busy) return; const t = performance.now(); while (performance.now() - t < 4) {}
+    channel.port2.postMessage(0); };
+  channel.port2.postMessage(0); }"""
+
+
+def test_t_a_busy_page_does_not_hold_the_encoding_of_a_cached_frame(ui):
+    ui.open()
+    assert query(ui, 5) == "ok"
+    ui.js("() => { logging.frameTiming = true; refreshLog.clear(); }")
+    ui.js(BUSY)
+    assert [query(ui, f) for f in (7, 9, 11, 13, 15)] == ["ok"] * 5
+    ui.js("() => { window.__busy = false; }")
+    times = ui.js("() => refreshLog.filter((e) => e.what === 'decode').map((e) => Math.round(e.encodeMs))")
+    assert len(times) == 5 and sorted(times)[2] < 600, times
+

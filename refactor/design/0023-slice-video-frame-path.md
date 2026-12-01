@@ -196,14 +196,14 @@ It covers topic C of [ADR 0018](0018-dependency-cleanup.md#topics) and the video
 - **Compressed form** of the cached picture and the way it is made (today a JPEG data URL, Vid14). The cache stays compressed, to hold many
   frames. `createImageBitmap` keeps raw pixels (about width x height x 4 bytes a frame [inferred]), so it could only suit a small capacity.
 
-<a id='decoder-9k'></a>**9k, form of the cached picture.** The cache keeps a JPEG made by `toBlob`, in an `Image` loaded from an object URL that is released at
-once; `Image.decode()` is no longer called. The bytes are those of `toDataURL` (24 of 24 frames), about 25% fewer than the base64 string.
-[ran] `refactor/scratch/slice9-9k-compress.*`: on its own, making a picture took 55-59 ms before and 34 ms after, with the same first draw
-(12 ms); `toBlob` with `decode()` took ~124 ms; an uncompressed `ImageBitmap` takes ~0 ms and 14.75 MB a frame, so it is not kept.
-[ran] `refactor/scratch/slice9-9k-ab-decoder.txt`, in the app, cache mode, medians of 4 alternating headless runs, canvas 1280 / 297 wide:
-uncached step 230 / 232 ms before, 159 / 161 after; uncached jump 345 / 308, 229 / 243; play 4.4 / 4.7 frames per s, 5.9 / 6.6; cached jump
-unchanged (~6 ms). Encoding stayed at ~70 ms. Not measured: a headed browser with a GPU, and decodes in a hidden tab, where Chrome may
-delay `toBlob` [inferred]. (The play rates in that file are printed 1000 times too large.)
+<a id='decoder-9k'></a>**9k, form of the cached picture.** The cache keeps a JPEG made by `toDataURL`, in an `Image`; `Image.decode()` is no longer called.
+9k first used `toBlob` and an object URL, faster on an idle page, and was reverted: its encoding waits for the page to be idle. In the
+maintainer's browser `encodeMs` was ~150-250 ms for most frames in play and ~1.2 or ~6.9 s for most single steps, against `seekMs` 14-66 ms
+(console table of the `decode` marks). [ran] 2560x1440, headless, main thread busy 15 ms of each animation frame: `toBlob` ~1.7-1.9 s against
+45 ms (`refactor/scratch/slice9-toblob-load.txt`); to the first drawing, `toBlob` 1127 ms, `toDataURL` 124 ms, with `decode()` 191 ms
+(idle: 54, 103, 161; `slice9-cached-picture-load.txt`). The headless idle runs on which `toBlob` had been chosen did not show it.
+`toDataURL` holds the page while it encodes; encoding in a worker was not tried. An uncompressed `ImageBitmap` takes ~0 ms and
+14.75 MB a frame, so it is not kept.
 
 <a id='lookahead-9k'></a>**9k, decoding ahead** ([Q73](../QUESTIONS.md#q73)).
 

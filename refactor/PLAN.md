@@ -207,7 +207,7 @@ and is its own commit series and review. The next slice is chosen after the prev
   - [x] 9h present callback: cached pictures cannot mix with overlays.
   - [x] 9i page fields: none in drivers; video session file.
   - [x] 9j drivers behind `VideoControl`; native play reports the presented frames.
-  - [x] 9k speed: cheaper cached pictures; the cache decodes one frame ahead.
+  - [x] 9k speed: no `Image.decode()`; the cache decodes one frame ahead.
   - [x] 9l two-buffer mode on the live video, with a switch (off).
 
 Backlog, unordered, not commitments (module names from `intent/modules.md`):
