@@ -253,6 +253,7 @@ Entry points: user input, media, widgets.
 | `chrono/ListenerBag.js` ListenerBag › add | DOM | `target` | `<type>` | `fn` |  |
 | `commands/LoadFromFile.js` initFileImport | DOM | `document.getElementById("load")` | `change` | `loadEventsFromFile` |  |
 | `commands/LoadFromFile.js` initFileImport | DOM | `document.getElementById("loadtags")` | `change` | `loadTagsFromFile` |  |
+| `core/VideoPageWiring.js` removeFrameFromHash | DOM | `window` | `hashchange` | `onhashchange` |  |
 | `dialogs/ChoiceDialog.js` askDialog | on | `$('<button type="button" class="btn">')` | `click` | (inline) |  |
 | `dialogs/ChoiceDialog.js` askDialog | on | `input` | `keydown` | (inline) |  |
 | `dialogs/ChoiceDialog.js` askDialog | on | `dialog .on("shown.bs.modal", () => (input \|\|…` | `hidden.bs.modal` | (inline) |  |
@@ -402,7 +403,7 @@ Entry points: user input, media, widgets.
 | `video/VideoControl.js` VideoControl | property | `this.video` | `loadeddata` | `this.onVideoLoaded2.bind(this)` |  |
 | `video/VideoControl.js` VideoControl | property | `this.video` | `error` | `this.onVideoError.bind(this)` |  |
 | `video/VideoControl.js` VideoControl | DOM | `this.video` | `ended` | (inline) |  |
-| `video/VideoControl.js` VideoControl.onFrameChanged | DOM | `window` | `hashchange` | `onhashchange` |  |
+| `video/VideoControl.js` VideoControl.loadLivePicture | DOM | `video` | `seeked` | `resolve` |  |
 | `video/VideoControl.js` VideoControl.loadVideo2 | DOM | `this.video` | `loadeddata` | (inline) |  |
 | `video/VideoControl.js` VideoControl.loadVideo2 | DOM | `this.video` | `error` | (inline) |  |
 | `video/VideoList.js` VideoManager | DOM | `document .getElementById("loadvideolistjson")` | `change` | (inline) |  |
@@ -432,6 +433,7 @@ Subscriptions that change while the page runs.
 | `chrono/ChronoDragControl.js` PreviewMode › _swallowClick | DOM | `el` | `click` | `swallow` |  |
 | `chrono/ListenerBag.js` ListenerBag › add | DOM | `target` | `<type>` | `fn` |  |
 | `chrono/VideoCacheStatus.js` VideoCacheStatus › destroy | off | `$(this.axes)` | `.cacheStatus` |  |  |
+| `core/VideoPageWiring.js` removeFrameFromHash | DOM | `window` | `hashchange` | `onhashchange` |  |
 | `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.openDialog | off | `div.find(".dir-uri-btn")` | `click` |  |  |
 | `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.openDialog | off | `div.find(".dir-uri-btn-up")` | `click` |  |  |
 | `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.openDialog | off | `div.find(".dir-uri-text").val("")` | `input` |  |  |
@@ -463,7 +465,6 @@ Subscriptions that change while the page runs.
 | `overlay/Mouse.js` onMouseDown_panning › onMouseUp_panning | off | `overlay.canvas1` | `mouse:up` | `onMouseUp_panning` |  |
 | `video/VideoCache.js` VideoCache.seekWithCallback › cleanup | DOM | `video` | `loadeddata` | `onLoaded` |  |
 | `video/VideoCache.js` VideoCache.seekWithCallback › cleanup | DOM | `video` | `error` | `onError` |  |
-| `video/VideoControl.js` VideoControl.onFrameChanged | DOM | `window` | `hashchange` | `onhashchange` |  |
 
 ## Widget option callbacks
 
@@ -529,7 +530,9 @@ Runs later than the code that schedules it.
 | `video/VideoCache.js` VideoCache.seekToFrame | setTimeout | `r after 1000 ms` |  |
 | `video/VideoCache.js` VideoCache.seekWithCallback | requestVideoFrameCallback | (inline) |  |
 | `video/VideoControl.js` VideoControl.playStart | requestAnimationFrame | (inline) |  |
-| `video/VideoControl.js` VideoControl.playTick | requestAnimationFrame | (inline) | ×4 |
+| `video/VideoControl.js` VideoControl.playTick | requestAnimationFrame | (inline) | ×5 |
+| `video/VideoControl.js` VideoControl.loadLivePicture | requestVideoFrameCallback | `resolve` |  |
+| `video/VideoControl.js` VideoControl.awaitFrame | setTimeout | `(inline) after this.pendingDe… ms` |  |
 | `video/VideoControl.js` VideoControl.onFrameChanged | requestAnimationFrame | (inline) |  |
 | `video/VideoControl.js` timeout | setTimeout | `(inline) after time ms` |  |
 | `video/VideoControl.js` VideoControl.onVideoLoaded2 | setTimeout | `(inline) after 500 ms` | ×2 |

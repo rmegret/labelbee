@@ -29,7 +29,7 @@ New code assumes `frameoffset` is 0 ([DEBT-848](../intent/debt.md)); the existin
 - **Cached pictures**: overlay, zoom and image difference draw the picture of `shown`, so picture and overlay cannot mix.
 - **Live video**: quick first. The canvas copy stays ([Q71](../QUESTIONS.md#q71)). Today every redraw copies the element again, so a pending
   seek can show through (Vid5, accepted); the present redraws the overlay as soon as the driver reports a new frame (Vid16).
-- Pictures that complete later (image difference) are a new present of the same frame, not a private repaint (Vid6).
+- A picture that completes later (image difference) replaces the shown one with its overlay in one turn (changed in 9h, see below).
 - "Displayed" in measurements means the animation frame after the present. The page cannot observe the screen itself.
 
 ## <a id='play'></a>Play: two update flows
@@ -127,6 +127,16 @@ parallel, using the main or the preview video according to bandwidth or need. Ho
   both `seeked` and the frame callback. No measurable gain over the former every-frame play: 10.0 and 10.9 frames drawn per s against 9.7
   and 11.2 (one headless run per size, `refactor/scratch/slice9-9g-*`); speed is 9k. "Video Time" and "Real Time" show the element's time,
   so the loading frame (Vid8). Frame callbacks do not run in a hidden tab: pipelined play waits there.
+
+- 9h, callback: `VideoControl` is built with the object of `core/VideoPageWiring.js`: `frameShown` (which is `refresh.frame()`, as in Q70,
+  so every frame step is timed by the hub and a nested refresh call during it is dropped with a console error), `beforeDraw` (`#frame=` in
+  the URL, selection), `draw` (frame link, overlay), `videoSizeChanged`, `videoInfoChanged`. `VideoControl` no longer imports the overlay,
+  the selection, the hash state or the chronogram; the page objects of video loading stay until 9i.
+- 9h, cached pictures: the picture of `shown` is always painted first. The image difference replaces it only when it has both frames, and
+  takes the shown picture as the current one in the cache modes. A cache mode with no picture blanks the whole canvas.
+- 9h, late difference: when the missing frames arrive, `refreshIfLoaded` still calls `overlay.hardRefresh()`, not a new present. A
+  present would drop a draft selection and run the one-time `frame:changed` listeners and the pause at the last frame again although the
+  frame did not change, and a view must not call `refresh`. Picture and overlay cannot mix; the repaint stays outside `refresh` (Vid6).
 
 ## Link with refresh
 

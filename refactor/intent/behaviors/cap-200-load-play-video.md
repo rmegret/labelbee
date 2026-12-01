@@ -137,8 +137,8 @@ Consequence of the sample record: only its `starttime` reaches `videoinfo` (`set
 1. `video_id`: if it equals `videoManager.currentVideoID` (loose `==`) the router only logs and skips; otherwise `selectVideoBy_video_id(id)`: a value for which `Number(value) == value` is a database id (`videoSelected(id)`, BEH-204); any other value is a path appended to `url_for('/data')` and loaded with `loadVideoManual` (BEH-207). The router awaits `selectVideoBy_video_id`, which does not await the load it starts (DEBT-204), so steps 2 and 3 run before the video is loaded.
    Edge case: an empty value (`#video_id=`) satisfies `Number("") == ""` and selects database id 0 (`videoSelected(0)`); the same-id skip does not cover it unless `currentVideoID` is 0 (before any video, `currentVideoID` is 0 so it is skipped).
 2. `video_data`: `loadEventsFromServerByID(id)` (annotation load, CAP-703), then the key is deleted from the local copy of the hash only.
-3. `frame`: integer (`parseInt`, base 10); sets `videoControl.removeHashOnFrameChange = true`, `removeHashOnFrameChangeFrame = frame`, then `videoControl.delayedSeek(frame)` (BEH-209).
-The intended default `frame=0` for a hash with `video_id` only is never applied (`parsedHash.get("frame","0")` is a no-op, DEBT-203). The router does not rewrite the hash. When the user later moves to a frame different from the requested one and no seek is pending, `onFrameChanged` removes `frame` from `location.hash` once (BEH-217).
+3. `frame`: integer (`parseInt`, base 10); sets `hashState.removeHashOnFrameChange = true`, `removeHashOnFrameChangeFrame = frame`, then `videoControl.delayedSeek(frame)` (BEH-209).
+The intended default `frame=0` for a hash with `video_id` only is never applied (`parsedHash.get("frame","0")` is a no-op, DEBT-203). The router does not rewrite the hash. When the user later moves to a frame different from the requested one and no seek is pending, the frame step removes `frame` from `location.hash` once (BEH-217).
 The "Frame: n" link in the Video Info panel and the `.video_id` link produce such hashes (BEH-210).
 
 - **Group:** CAP-201
@@ -146,7 +146,7 @@ The "Frame: n" link in the Video Info panel and the `.video_id` link produce suc
 - **Code:**
   - `labelBee.js`: `onhashchange`, `lasthash`
   - `VideoList.js`: `VideoManager.selectVideoBy_video_id`
-  - `VideoControl.js`: `VideoControl.onFrameChanged`
+  - `core/VideoPageWiring.js`: `removeFrameFromHash`
 - **Links:** BEH-204, BEH-207, BEH-209, BEH-217, DEBT-202, DEBT-203, DEBT-204, OQ-202
 
 ## BEH-209: Delayed seek (seek requested before the video is ready)
@@ -286,13 +286,13 @@ The list of panels in each column is BEH-259. Two `collapsibleexpand`/`collapsib
 
 ## BEH-217: Frame hash removal on navigation
 
-When `removeHashOnFrameChange` is true (set by the router for a `frame=` hash, BEH-208), `onFrameChanged` checks: `delayedSeekFrame` is `undefined` and `currentFrame != removeHashOnFrameChangeFrame` (the two conditions are combined with a bitwise `&`). If so and the hash still contains `frame`, it clears the flag, removes and re-adds the `hashchange` listener (see DEBT-203), stores the remaining hash (without `#`) in `lasthash` and sets `location.hash` to it without `frame`. Effect: the address bar no longer claims a frame the user has left.
+When `hashState.removeHashOnFrameChange` is true (set by the router for a `frame=` hash, BEH-208), each frame step checks, before the drawing: `delayedSeekFrame` is `undefined` and `currentFrame != removeHashOnFrameChangeFrame` (the two conditions are combined with a bitwise `&`). If so and the hash still contains `frame`, it clears the flag, removes and re-adds the `hashchange` listener (see DEBT-203), stores the remaining hash (without `#`) in `lasthash` and sets `location.hash` to it without `frame`. Effect: the address bar no longer claims a frame the user has left.
 When the flag is set and the user stays on the requested frame, nothing is removed.
 
 - **Group:** CAP-202
 - **Origin:** intentional
 - **Code:**
-  - `VideoControl.js`: `VideoControl.onFrameChanged`
+  - `core/VideoPageWiring.js`: `removeFrameFromHash`
   - `labelBee.js`: `lasthash`, `onhashchange`
 - **Links:** BEH-208, DEBT-203
 
@@ -527,7 +527,7 @@ Loading a new video does not clear `Tracks`/`Tags` (the warning in BEH-203 says 
 
 In `cache` mode `seekFrame(f)` takes a ticket (video generation and request number) and calls `videoCache.getFrameImageAsync(video.src, f + frameoffset, videofps)`. When the image arrives and nothing was requested since (`isLatest(ticket)`), `present("cache", f, img)` sets `currentFrame` and `currentImage` and runs the common frame-changed path (BEH-224), only if the mode is still `cache`. An older answer is dropped. A failure is logged unless it is a cancellation, and pauses playback if its request is the latest.
 While the requested frame is not the one on screen for more than `pendingDelay` (200 ms), the frame field `#currentFrame` gets the class `pending` (dashed orange outline) and keeps the number of the shown frame. Requests that follow do not restart the delay. It ends when a frame is presented, when the frame on screen is requested again, when the latest request fails, and when the video changes. It works the same in every mode; frames that the live video reports while it plays are not requests.
-When `currentImage` is missing, the overlay draws a grey strip "Frame N not in cache" and clears the annotation layer [unverified].
+When `currentImage` is missing, the overlay paints the canvas grey with "Frame N not in cache" and clears the annotation layer (BEH-404).
 Frames are exact decoded images (BEH-229), so stepping in this mode is exact but waits for the queue (BEH-231).
 
 - **Group:** CAP-202

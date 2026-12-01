@@ -204,7 +204,7 @@ and is its own commit series and review. The next slice is chosen after the prev
   - [x] 9e single result: the redraw no longer recomputes tag intervals.
   - [x] 9f derive speed: labels by ID; pass up to ~6x faster.
   - [x] 9g frame states and play flows; preview video removed: Ctrl+Space is pipelined.
-  - [ ] 9h present callback: cached pictures cannot mix with overlays.
+  - [x] 9h present callback: cached pictures cannot mix with overlays.
   - [ ] 9i page fields: none in drivers; video session file.
   - [ ] 9j driver interface, `VideoCanvas`, decoder split from cache.
   - [ ] 9k speed: changes chosen from the 9a numbers.

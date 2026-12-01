@@ -781,3 +781,42 @@ def test_zb_native_play_takes_over_from_a_pending_pipelined_request(ui):
     frames = _changed_frames(ui)
     assert frames == sorted(frames), frames
     assert ui.js(NOW)["shown"] == ui.js(NOW)["frame"] >= 12
+
+
+# the colour of a corner away from the 300 px strip of the "not in cache" message
+CORNER = """() => { const c = overlay.ctx.canvas;
+  return [...overlay.ctx.getImageData(c.width - 5, c.height - 5, 1, 1).data].slice(0, 3); }"""
+
+
+def _run_all_decodes(ui):
+    for _ in range(200):
+        ui.js("() => { for (const f of [...__held.keys()]) __run(f); }")
+        if ui.js("__held.size === 0 && videoControl.videoCache.queryQueue.length === 0 && !videoControl.videoCache.processingQueue"):
+            return
+        _quiet(ui, 50)
+    raise AssertionError("the decode queue did not empty")
+
+
+@pytest.mark.parametrize("mode", ["video", "cache"])
+def test_zb_image_difference_shows_the_shown_picture_until_both_frames_are_there(ui, mode):
+    _open(ui)
+    ui.js(HOLD_JS)
+    if mode == "cache":
+        _cache_mode(ui)
+    ui.js("() => { overlay.opts.showImageDiff = true; }")
+    _clear(ui)
+    ui.js("() => { videoControl.seekFrame(5); }")
+    if mode == "cache":
+        _let_decode(ui, 5)
+    _wait_frame(ui, 5)
+    assert ui.js("__changed.at(-1).shown") == 5                           # no picture of an earlier frame is left
+    _run_all_decodes(ui)
+    ui.wait_js("__shown() === null")                                      # the difference replaces it
+
+
+def test_zb_cache_mode_without_a_picture_leaves_no_older_picture_under_the_overlay(ui):
+    _open(ui)
+    _cache_mode(ui)
+    assert ui.js(CORNER) != [221, 221, 221]
+    ui.js("() => { videoControl.currentImage = undefined; videoControl.refresh(); }")
+    assert ui.js(CORNER) == [221, 221, 221]

@@ -306,10 +306,14 @@ OverlayControl.prototype.redrawVideoFrameDiff = function() {
         //printMessage("Paused, need to preload video frames")
     }
 
-    let img1 = videoControl.videoCache.getFrameImageSync(videoUrl, frame)
+    // In the cache modes the shown picture is the current one. In video mode both come from the cache (same decoder)
+    let img1 = videoControl.currentMode == "video" ? videoControl.videoCache.getFrameImageSync(videoUrl, frame)
+        : videoControl.currentImage
     let img2 = videoControl.videoCache.getFrameImageSync(videoUrl, frame-1)
-    if (img1)
-        overlay.ctx.drawImage(img1, 
+    // Without both, the shown picture stays as painted. Frame 0 has no previous one: compared with a blank canvas
+    if (!img1 || (frame>0 && !img2)) return
+
+    overlay.ctx.drawImage(img1, 
             overlay.canvasTransform[4], overlay.canvasTransform[5],
             overlay.canvasTransform[0]*w, overlay.canvasTransform[3]*h,
             0, 0, w, h);
@@ -411,11 +415,6 @@ OverlayControl.prototype.redrawVideoFrame = function() {
     return;
   }
 
-  if (overlay.opts.showImageDiff) {
-    overlay.redrawVideoFrameDiff() // Caution: sync, with potential async preload that may arrive too late
-    return
-  } 
-
   if (videoControl.currentMode == "video") {
     let video = videoControl.getShownPicture(); // the <video>, or the held copy of the shown frame
     if (videoControl.flagCopyVideoToCanvas) {
@@ -441,7 +440,7 @@ OverlayControl.prototype.redrawVideoFrame = function() {
       overlay.ctx.setTransform(1, 0, 0, 1, 0, 0);
       var lineHeight = overlay.ctx.measureText("M").width * 1.2;
       overlay.ctx.fillStyle = "#DDD";
-      overlay.ctx.fillRect(0, 0, 300, lineHeight);
+      overlay.ctx.fillRect(0, 0, w, h); // no older picture stays under the overlay of this frame
       overlay.ctx.fillStyle = "#00F";
       overlay.ctx.font = "12px Verdana";
       overlay.ctx.textAlign = "center";
@@ -456,6 +455,9 @@ OverlayControl.prototype.redrawVideoFrame = function() {
       overlay.canvasTransform[0] * w, overlay.canvasTransform[3] * h,
       0, 0, w, h);
   }
+
+  // Replaces the picture just painted, once the frames it needs are there
+  if (overlay.opts.showImageDiff) overlay.redrawVideoFrameDiff()
 };
 OverlayControl.prototype.refreshOverlay = function (skipVideoFrame) {
   // Refresh overlay from already existing overlay data

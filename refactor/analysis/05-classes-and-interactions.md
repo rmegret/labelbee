@@ -120,9 +120,8 @@ router's "videoSelected SUCCESS" log is premature; the ajax `error` callback
 Frame-exact seeking via the `VideoFrame` library on top of `<video>`; four
 display modes (`video`, `cache`, `preview`, `cache-preview`); `VideoCache`
 decodes frames to images (LRU) for scrubbing. `onFrameChanged` is the single
-funnel for frame change; it also contains **hash-router code**
-(`removeHashOnFrameChange`, `lasthash`, add/remove `hashchange` listener),
-a concern that belongs to `labelBee.js`. `onVideoLoaded2` clears
+funnel for frame change; what the page does there is in
+`core/VideoPageWiring.js`, which `VideoControl` is built with. `onVideoLoaded2` clears
 `delayedSeekFrame` and then seeks to `this.delayedSeekFrame` (now `undefined`)
 inside `setTimeout`: the delayed seek from `#frame=` cannot work as written
 **(unverified at runtime)**; a `500 ms` timer papers over a first-frame-blank bug.

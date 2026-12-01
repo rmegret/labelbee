@@ -38,7 +38,7 @@ Browser globals produced or consumed by the server-rendered pages / API client (
 | `user_data` | `AnnotationIO.js` | `VideoList.js` (`receiveVideoSelection` error message) | `whoami` |
 | `http_script_name_0` / `http_script_name` | `labelbee_page.html` (Jinja) / `labelBee.js` | `url_for` (JS helper) | `init` |
 | `fromServerDialog.basedOn` | `AnnotationIO.js` | `eventsToServer` (`created_from_id`) | `loadEvents`, `loadEventsFromServer*` |
-| `videoManager.currentVideoID` | `VideoList.js` | `FromServerDialog`, `eventsToServer`, `VideoControl.js` (Info link rewrite) | `videoSelected` |
+| `videoManager.currentVideoID` | `VideoList.js` | `FromServerDialog`, `eventsToServer`, `core/VideoPageWiring.js` (frame link) | `videoSelected` |
 | `csrftoken`, `$.ajaxSetup` | each server page (`<script>` block) | jQuery AJAX | page load |
 | `users`, `editing`, `success` | `manage_users_page.html` (set from Jinja) | `populateFormFields`, DataTable | page load |
 | `show_thumb` | `videos_page.html` | `refresh_table` | `refresh_table` |
@@ -64,23 +64,23 @@ Browser globals produced or consumed by the server-rendered pages / API client (
 |---|---|---|---|
 | `videoinfo` (object: name, videoPath, videofps, realfps, starttime, duration, nframes, frameoffset, tagsfamily, place, comments, videoURL, videoName, tags{videoTagURL}) | `VideoList.js` (`var videoinfo`, built in `VideoManager` ctor and `setVideoInfo`) | `VideoControl.js` (everywhere), `ChronoAxes.js` (`starttime`, `realfps`), `ChronoControl.js` (`nframes`, `duration`, `name`), `Model.js` (`nframes`), `AnnotationIO.js` (`name`, `videoPath`, `videoName`), `OverlayControl.js` (`videofps`) | `VideoList.js` (`setVideoInfo`, `changeStartTime`, `changeVideoFPS`, `changeFPS`, `changeFrameOffset`), `VideoControl.js` (`loadVideo`, `onVideoInfoChanged`, `loadVideoInfo`) |
 | `videoManager` (`VideoManager`) | `labelBee.js` `init` | `VideoControl.js` (`currentVideoID`, `updateVideoInfoForm`), `AnnotationIO.js` (live call `loadVideoManual` in `clickLoadTracksTaggedCSVFromServer`; a read of `currentVideoID` there is [unverified]), `labelBee.js` router (`currentVideoID`, `selectVideoBy_video_id`) | `VideoList.js` (`currentVideoID`, `videoListJSON`, `loadingVideoId`, `filePicker`) ; `AnnotationIO.js` (only a commented dev override of `currentVideoID`) |
-| `videoControl` (`VideoControl`) | `labelBee.js` `init` | `SelectionControl.js`, `ChronoControl*.js`, `AnnotationIO.js`, `OverlayControl.js`, `ZoomView.js`, `VideoList.js` | itself; `OverlayControl.js` writes `currentMode`; `labelBee.js` router writes `removeHashOnFrameChange*` |
+| `videoControl` (`VideoControl`) | `labelBee.js` `init` | `SelectionControl.js`, `ChronoControl*.js`, `AnnotationIO.js`, `OverlayControl.js`, `ZoomView.js`, `VideoList.js` | itself; `OverlayControl.js` writes `currentMode`; it reaches the page through `core/VideoPageWiring.js` |
 | `videoControl.currentFrame` | `VideoControl.js` | all views via `getCurrentFrame()` or directly (`ChronoControl.js`, `OverlayControl.js`) | `present`, `resetFramePath` |
 | `videoControl.currentMode` (`video`, `cache`, `cache-preview`) | `VideoControl.js` | `OverlayControl.js` (redraw, optsClick), `ZoomView.js` | `VideoControl.seekFrame`; `OverlayControl.optsClick` |
 | `videoControl.currentImage` | `VideoControl.js` | `OverlayControl.js` redraw, `ZoomView.js` | `present`, `resetFramePath` |
 | `videoControl.video`, `.video2` | `VideoControl.js` | `OverlayControl.js` (draw), `ZoomView.js` (`video.src`), `OverlayControl.js` (`video.src` for cache keys) | `VideoControl.js` |
 | `videoControl.playingState`, `.playbackRate` | `VideoControl.js` | itself | `playForwards/Backwards/pause`, `playRateInputChanged` |
-| `videoControl.isValidVideo`, `.flagLoadingVideo`, `.delayedSeekFrame`, `.removeHashOnFrameChange(Frame)` | `VideoControl.js` | `VideoControl.js`, `labelBee.js` | `VideoControl.js`, `labelBee.js` (router) |
+| `videoControl.isValidVideo`, `.flagLoadingVideo`, `.delayedSeekFrame` | `VideoControl.js` | `VideoControl.js`, `labelBee.js` | `VideoControl.js`, `labelBee.js` (router) |
 | `videoCache` / `videoControl.videoCache` (`VideoCache`) | `VideoControl.js` (assigned global in ctor) | `OverlayControl.js` (`getFrameImageAsync`, `getFrameState`, `getFrameImageSync`, `preloadFrames`, `getFrameCropDataURL`), `ZoomView.js`, page buttons | `VideoControl.js` |
 | `getCurrentFrame` (global function) | `labelBee.js` `init` | `ChronoControl.js`, `ChronoControlInteraction.js`, `SelectionControl.js`, `labelBee.js` | `labelBee.js` |
 | `logging` (debug flags) | `labelBee.js` | every JS file | nobody at runtime |
 | `videoListTable`, `videoListCurrentID` | `VideoList.js` | `VideoList.js` | `VideoList.js` |
 | `videojsoninfo` | `VideoControl.js` (implicit global) | `VideoControl.js` | `loadVideoInfo` |
-| `statusWidget`, `fromServerDialog`, `loginDialog`, `overlay`, `chrono` | `labelBee.js` / `AnnotationIO.js` (`fromServerDialog` is one modal shared by the video-list loader and the annotation loaders) | `VideoControl.js` (`statusWidget`, `fromServerDialog`, `overlay`), `VideoList.js` (`fromServerDialog`: `videoListFromDB`, `receiveVideoSelection`, `makeVideoListTable`, `videoSelected`) | `labelBee.js`; `fromServerDialog` content written by `VideoList.js`, `VideoControl.js` and `AnnotationIO.js` |
-| `overlay.videoSize` ({w, h}) and `videoControl.videoSize()` | `OverlayControl.js` (`canvasSetVideoSize`); `VideoControl.js` (`videoSize`) | `OverlayControl.js` (`optsClick('fixedAspect')`, `updateROIFromVideo` which calls `videoControl.videoSize()` for the ROI "Reinit" button) | `VideoControl.onVideoSizeChanged` -> `overlay.canvasSetVideoSize` |
+| `statusWidget`, `fromServerDialog`, `loginDialog`, `overlay`, `chrono` | `labelBee.js` / `AnnotationIO.js` (`fromServerDialog` is one modal shared by the video-list loader and the annotation loaders) | `VideoControl.js` (`statusWidget`, `fromServerDialog`), `VideoList.js` (`fromServerDialog`: `videoListFromDB`, `receiveVideoSelection`, `makeVideoListTable`, `videoSelected`) | `labelBee.js`; `fromServerDialog` content written by `VideoList.js`, `VideoControl.js` and `AnnotationIO.js` |
+| `overlay.videoSize` ({w, h}) and `videoControl.videoSize()` | `OverlayControl.js` (`canvasSetVideoSize`); `VideoControl.js` (`videoSize`) | `OverlayControl.js` (`optsClick('fixedAspect')`, `updateROIFromVideo` which calls `videoControl.videoSize()` for the ROI "Reinit" button) | `VideoControl.onVideoSizeChanged` -> page `videoSizeChanged` -> `overlay.canvasSetVideoSize` |
 | `defaultSelectedBee` (slice 6: now `selection.getId()`, `annotation/SelectionModel.js`), `change_id_force` | `labelBee.js` | `ChronoControlInteraction.js`, `SelectionControl.js`, `onKeyDown_IDEdit` | `labelBee.js`, `ChronoControlInteraction.js`, `SelectionControl.js` |
 | `http_script_name`, `url_for(path)` | `labelBee.js` / page template (`http_script_name_0`) | every module that issues ajax | `labelBee.js` |
-| `lasthash`, `onhashchange` | `labelBee.js` | `VideoControl.js` `onFrameChanged` | `labelBee.js`, `VideoControl.js` |
+| `lasthash`, `onhashchange` | `labelBee.js` | `core/VideoPageWiring.js` | `labelBee.js`, `core/VideoPageWiring.js` |
 | `labelButtonsArray` | `SelectionControl.js` | `labelBee.js` via `labelsProcessKey` | `SelectionControl.js` |
 | `printMessage`, `htmlCheckmark`, `StatusWidget`, `FilePickerFromServerDialog`, `toggleFullScreen`, `pathJoin` | `labelBee.js` | most modules | none |
 | `toggleHidden` | inline script of `labelbee_page.html` (not in `labelBee.js`) | `labelBee.js` `init`, `onchange` attributes of `#features` checkboxes | none |
@@ -149,7 +149,7 @@ Defined in `OverlayControl.js` unless stated. "R" = reads, "W" = writes.
 
 | Name | Kind | Read by | Written by |
 |---|---|---|---|
-| `overlay` (instance of `OverlayControl`) | global var, created in `labelBee.js` `init` | `VideoControl.js` (`overlay.hardRefresh`, `canvasSetVideoSize`), `SelectionControl.js` (`overlay.getActiveObject`, `canvas1`, `setActiveObject`, `canvasToVideoRect`, `setInteractionMode`), `ZoomView.js` (`getActiveObject`, `canvasToVideoPoint`), `ChronoControl*.js` (`overlay.trackWindow`, `opts.clickModeAutoCentering`), `labelBee.js`; also all free functions of the file | `labelBee.js` `init` (assignment) |
+| `overlay` (instance of `OverlayControl`) | global var, created in `labelBee.js` `init` | `core/VideoPageWiring.js` (`hardRefresh`, `canvasSetVideoSize`), `SelectionControl.js` (`overlay.getActiveObject`, `canvas1`, `setActiveObject`, `canvasToVideoRect`, `setInteractionMode`), `ZoomView.js` (`getActiveObject`, `canvasToVideoPoint`), `ChronoControl*.js` (`overlay.trackWindow`, `opts.clickModeAutoCentering`), `labelBee.js`; also all free functions of the file | `labelBee.js` `init` (assignment) |
 | `overlay.canvas`, `ctx`, `canvas2`, `ctx2` | 2D canvas `#canvas`, scratch canvas | `OverlayControl.js` only | constructor |
 | `overlay.canvas1` | Fabric canvas `#canvas1` | `SelectionControl.js` (`remove`, `deactivateAll*`, `getActiveGroup`), `OverlayControl.js` | constructor, box create/delete everywhere |
 | `overlay.opts` | options object (BEH-409, BEH-411) | `OverlayControl.js` (draw, mouse), `ChronoControlInteraction.js` (`clickModeAutoCentering`) | `optsClick`, `onOverlayParamsChanged`, pick-frame timeline buttons (`timelineZoom`, `timelineDisplaySize`, `timelineMaxDelta`, BEH-451) |
@@ -241,7 +241,7 @@ The file mixes ~10 responsibilities. Proposed split (names by responsibility, ap
 
 | Name | Defined in | Read by | Written by |
 |---|---|---|---|
-| `selection` (`SelectionModel`: frame and id to follow; was `defaultSelectedBee`, slice 6) | `annotation/SelectionModel.js` (`window.selection`, `SelectionModelBridge.js`) | `selection.getId()` / `getKey()`: `SelectionControl.js` (`getCurrentTag`, `updateSelectID`), `ChronoControl.js` (`updateChronoSelection`, `setRestrictID`), `ChronoControlInteraction.js` (next/prev ID), `OverlayControl.js` (`hardRefresh`, `isCurrentSelection`) | `select`: `onObjectSelected`, `onSelectIDChanged`, `gotoEvent`, `selectBeeByIDandFrame`, `submitDraft`, `onKeyDown_IDEdit`; `changeFrame`: `VideoControl.onFrameChanged`; `clear`: `deselectBee` |
+| `selection` (`SelectionModel`: frame and id to follow; was `defaultSelectedBee`, slice 6) | `annotation/SelectionModel.js` (`window.selection`, `SelectionModelBridge.js`) | `selection.getId()` / `getKey()`: `SelectionControl.js` (`getCurrentTag`, `updateSelectID`), `ChronoControl.js` (`updateChronoSelection`, `setRestrictID`), `ChronoControlInteraction.js` (next/prev ID), `OverlayControl.js` (`hardRefresh`, `isCurrentSelection`) | `select`: `onObjectSelected`, `onSelectIDChanged`, `gotoEvent`, `selectBeeByIDandFrame`, `submitDraft`, `onKeyDown_IDEdit`; `changeFrame`: `core/VideoPageWiring.js` `beforeDraw`; `clear`: `deselectBee` |
 | `tagSelection` (deleted in step 6c) | | | |
 | `selectionControl` event bus (`tagselection:*`, `selection:*`; deleted in step 6c, replaced by `refresh.selection()`) | | | |
 | `undo` (`new Observation(0)`) | `SelectionControl.js` | nobody | nobody |

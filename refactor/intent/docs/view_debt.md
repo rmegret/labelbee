@@ -220,6 +220,7 @@ group of the drafter (ID block `DEBT-G01..`).
 | DEBT-846 | ["Tag" Next/Previous skipped tagged observations](#debt-846-tag-nextprevious-skipped-tagged-observations) |
 | DEBT-847 | [Keyboard shortcuts did not work from the chronogram pane of the two-column layout](#debt-847-keyboard-shortcuts-did-not-work-from-the-chronogram-pane-of-the-two-column-layout) |
 | DEBT-848 | [`frameoffset` is applied in some frame lookups only](#debt-848-frameoffset-is-applied-in-some-frame-lookups-only) |
+| DEBT-849 | [Loading does not make an observation's `frame` match the frame it is filed under](#debt-849-loading-does-not-make-an-observations-frame-match-the-frame-it-is-filed-under) |
 
 ## DEBT-101: Annotation lineage `created_from_id` is never stored
 
@@ -458,10 +459,10 @@ Numbers 212, 218 and 222 of this block are unused (never assigned, not reused). 
 
 ## DEBT-203: Router and hash-listener bugs
 
-(1) `onhashchange` is assigned as `window.onhashchange` (event-handler property) by `onhashchange = async function...`; the preceding `addEventListener("hashchange", onhashchange)` at script start evaluates the property before that assignment, so it receives its default value `null` (not `undefined`) and registers nothing [read: statement order]. `onFrameChanged` later calls `removeEventListener(.., onhashchange)` (finds nothing) then `addEventListener(.., onhashchange)` with the function, so after the first hash cleanup the router is registered twice (property and listener) and runs twice per hashchange [ran: 1 run per change before, 2 after; `refactor/scratch/slice8-events/hash.txt`]. (2) `if (newhash == lasthash)` only logs "ABORT" and continues (no `return`) [read]; the test could not match anyway: `location.hash` includes `#` while `lasthash = String(parsedHash)` (set in `onFrameChanged`) does not [read]. (3) `parsedHash.get("frame","0")` was meant to be `set` (default frame 0 is never applied) [read]. (4) `need_push`, the `history` calls and the listener remove/add pair in the router are commented out dead code [read]. (5) The remove/add pair in `onFrameChanged` runs synchronously before the asynchronous `hashchange` event fires, so the re-added listener does receive the event; the intended "avoid feedback loop" is not achieved: the removal runs the router twice [ran, same output]. The same-id skip (`id == currentVideoID`) is what stops the loop in practice [inferred]. (6) [ran] Consequence of (4): the `video_data` part of the hash is never removed; only `frame=` is, by `onFrameChanged`, when the frame later changes (`refactor/tests/browser/test_c_server.py::test_c9_hash_change_on_an_open_page_loads_the_events_and_seeks`). The slice 3 comment in `labelBee.js` and [BEH-731](view_cap-700-annotation-model-io.md#beh-731-loading-events-from-a-url-fragment-video_dataid "Loading events from a URL fragment (#video_data=<id>)") said "hash cleanup" by mistake (corrected in `4fa76e20`).
+(1) `onhashchange` is assigned as `window.onhashchange` (event-handler property) by `onhashchange = async function...`; the preceding `addEventListener("hashchange", onhashchange)` at script start evaluates the property before that assignment, so it receives its default value `null` (not `undefined`) and registers nothing [read: statement order]. the frame hash removal later calls `removeEventListener(.., onhashchange)` (finds nothing) then `addEventListener(.., onhashchange)` with the function, so after the first hash cleanup the router is registered twice (property and listener) and runs twice per hashchange [ran: 1 run per change before, 2 after; `refactor/scratch/slice8-events/hash.txt`]. (2) `if (newhash == lasthash)` only logs "ABORT" and continues (no `return`) [read]; the test could not match anyway: `location.hash` includes `#` while `lasthash = String(parsedHash)` (set by the frame hash removal) does not [read]. (3) `parsedHash.get("frame","0")` was meant to be `set` (default frame 0 is never applied) [read]. (4) `need_push`, the `history` calls and the listener remove/add pair in the router are commented out dead code [read]. (5) The remove/add pair of the frame hash removal runs synchronously before the asynchronous `hashchange` event fires, so the re-added listener does receive the event; the intended "avoid feedback loop" is not achieved: the removal runs the router twice [ran, same output]. The same-id skip (`id == currentVideoID`) is what stops the loop in practice [inferred]. (6) [ran] Consequence of (4): the `video_data` part of the hash is never removed; only `frame=` is, by `onFrameChanged`, when the frame later changes (`refactor/tests/browser/test_c_server.py::test_c9_hash_change_on_an_open_page_loads_the_events_and_seeks`). The slice 3 comment in `labelBee.js` and [BEH-731](view_cap-700-annotation-model-io.md#beh-731-loading-events-from-a-url-fragment-video_dataid "Loading events from a URL fragment (#video_data=<id>)") said "hash cleanup" by mistake (corrected in `4fa76e20`).
 - **Code:**
   - [labelbee/static/labelbee/js/labelBee.js](../../../labelbee/static/labelbee/js/labelBee.js): `onhashchange`, `lasthash`
-  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.onFrameChanged`
+  - [labelbee/static/labelbee/js/core/VideoPageWiring.js](../../../labelbee/static/labelbee/js/core/VideoPageWiring.js): `removeFrameFromHash`
 - **Links:** [BEH-208](view_cap-200-load-play-video.md#beh-208-url-hash-router-video_id-video_data-frame "URL hash router (video_id, video_data, frame)"), [BEH-217](view_cap-200-load-play-video.md#beh-217-frame-hash-removal-on-navigation "Frame hash removal on navigation")
 
 ## DEBT-204: Async video selection does not await what it starts
@@ -2087,3 +2088,15 @@ Display and hover look up the video frame `frame + frameoffset`; image differenc
   - [labelbee/static/labelbee/js/overlay/Overlay.js](../../../labelbee/static/labelbee/js/overlay/Overlay.js): `exportFrame`, `redrawVideoFrameDiff`, `redrawVideoFromCache`
   - [labelbee/static/labelbee/js/video/VideoList.js](../../../labelbee/static/labelbee/js/video/VideoList.js): `frameoffset`
 - **Links:** [analysis 14](../../analysis/14-video-frame-path.md) Vid15, ADR 0023
+
+## DEBT-849: Loading does not make an observation's `frame` match the frame it is filed under
+
+The app's writers set `obs.frame` to the frame key; loading a file keeps whatever the file says. The selection is compared by `obs.frame`, so
+with a file where they differ, the selection echo of a redrawn box is not recognised and asks for a selection refresh. Since slice 9 step 9h
+every frame step runs inside `refresh.frame()`, which drops that nested call with a console error; before, it redrew the selection once
+more. The selection ends the same. Found through a test fixture; no real file is known to have it.
+
+- **Code:**
+  - [labelbee/static/labelbee/js/annotation/Events.js](../../../labelbee/static/labelbee/js/annotation/Events.js): `frame`
+  - [labelbee/static/labelbee/js/overlay/Mouse.js](../../../labelbee/static/labelbee/js/overlay/Mouse.js): `onObjectSelected`
+- **Links:** ADR 0023
