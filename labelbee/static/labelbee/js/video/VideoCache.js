@@ -307,14 +307,17 @@ VideoCache.prototype.getFrameDataURLForce = async function (videoUrl, frame, fps
     //context.drawImage(this.video, 0, 0, w, h);
     //console.log('frameCallback', metadata)
     console.log('frameCallback: queried = ', frame, ' received = ', metadata.mediaTime * fps)
-    // Check of the received frame (ADR 0023, Vid4): reported only, the picture is used whatever it says
-    timing.receivedFrame = Math.round(metadata.mediaTime * fps)
-    if (timing.receivedFrame !== frame)
-      console.warn('VideoCache: decoded frame differs: queried', frame, 'received', timing.receivedFrame, 'mediaTime', metadata.mediaTime)
   }
   let start = performance.now()
   await this.seekWithCallback(videoUrl, frame, fps, frameCallback)
   timing.seekMs = performance.now() - start
+  // Another frame's picture must not be kept under this number. Without a new seek, it is the one of the last seek
+  timing.receivedFrame = Math.round(this.pictureTime * fps)
+  if (timing.receivedFrame !== frame) {
+    frameMark('decode', frame, timing)
+    throw new Error('VideoCache: decoded frame differs: queried ' + frame + ' received ' + timing.receivedFrame +
+      ' mediaTime ' + this.pictureTime)
+  }
   //let vid = await this.seekToFrame(videoUrl, frame, fps)
 
   let canvas = this.canvas
@@ -380,7 +383,7 @@ VideoCache.prototype.seekWithCallback = async function (videoUrl, frame, fps, fr
 
   if (video.currentSrc != videoUrl) {
     video.src = videoUrl;
-    this.hasPicture = false
+    this.pictureTime = undefined
   }
 
   // Wait for the first frame of a newly loaded video (readyState >= 2) rather than a blind sleep and a random seek
@@ -400,7 +403,7 @@ VideoCache.prototype.seekWithCallback = async function (videoUrl, frame, fps, fr
   let currentTime = frame / fps + 0.00001;
 
   // Until a first seek, a loaded video may have nothing to draw (a new source is at the time of frame 0)
-  if (this.hasPicture && Math.abs(video.currentTime - currentTime) < 0.00005) {
+  if (this.pictureTime !== undefined && Math.abs(video.currentTime - currentTime) < 0.00005) {
     console.log('videoCache.seekWithCallback: already at currentTime. RESOLVE', currentTime)
     return video
   }
@@ -408,12 +411,12 @@ VideoCache.prototype.seekWithCallback = async function (videoUrl, frame, fps, fr
   // presented after the load), which left the seek of the first query waiting for ever
   await new Promise((resolve) => {
     video.requestVideoFrameCallback((now, metadata) => {
+      this.pictureTime = metadata.mediaTime
       frameCallback(now, metadata)
       resolve()
     })
     video.currentTime = currentTime
   })
-  this.hasPicture = true
   return video
 }
 VideoCache.prototype.getFrameCropDataURL = async function (videoUrl, frame, fps, crop) {

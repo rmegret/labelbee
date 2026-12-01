@@ -199,7 +199,7 @@ and is its own commit series and review. The next slice is chosen after the prev
   - [x] analysis: [14](analysis/14-video-frame-path.md), frame states and derived data mapped.
   - [x] 9a measure: time marks, timing script, [baseline](analysis/14-video-frame-path.md#baseline).
   - [x] 9b pin: tests added; Vid17 found; label pass dominates derived timing.
-  - [ ] 9c fixes: Vid1, Vid4 check, Vid7, Vid10, each approved.
+  - [x] 9c fixes: Vid1, Vid4, Vid7, Vid10, Vid17 and first-frame decode fixed.
   - [ ] 9d derive: computation in `derive/`, one owner.
   - [ ] 9e single result: tag intervals from derived data only.
   - [ ] 9f derive speed: label pass, if measured worthwhile.

@@ -52,3 +52,15 @@ def test_t4_frame_0_of_a_newly_loaded_source_is_drawn(ui):
     for u in (url, url + "?other"):
         assert query(ui, 5) == "ok"
         assert ui.page.evaluate(FIRST, u + "&first" if "?" in u else u + "?first") < 200
+
+
+def test_t5_a_decode_of_another_frame_is_rejected_and_not_cached(ui):
+    ui.allow(r"decode(d frame differs| failed)")
+    ui.open()
+    assert query(ui, 5) == "ok"
+    ui.js("""() => { const vc = videoControl.videoCache; window.__seek = vc.seekWithCallback;
+      vc.seekWithCallback = (u, f, fps, cb) => window.__seek.call(vc, u, f + 1, fps, cb); }""")
+    assert query(ui, 7) == "rejected"
+    assert query(ui, 7) == "rejected"                     # asked again with no new seek: still the picture of 8
+    ui.js("() => { videoControl.videoCache.seekWithCallback = window.__seek; }")
+    assert query(ui, 9) == "ok" and query(ui, 7) == "ok"
