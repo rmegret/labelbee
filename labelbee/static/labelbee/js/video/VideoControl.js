@@ -56,7 +56,6 @@ export function VideoControl(videoTagId) {
   /*  Architecture:
       this.video is handle to <video id='video'> HTML tag is responsible for loading and decoding the video
       this.video2 is VideoFrame API to control this.video frame by frame
-      this.previewVideo is handle to <video> HTML tag to decode previewVideo
       */
   this.video2 = new VideoFrame({
     id: videoTagId,
@@ -76,11 +75,6 @@ export function VideoControl(videoTagId) {
   this.video.onerror = this.onVideoError.bind(this);
   // The video can end before its last announced frame (`nframes`) is reached
   this.video.addEventListener('ended', () => this.pause());
-
-  this.previewVideo = document.createElement("video");
-  let videoControl = this;
-  this.previewVideo.addEventListener('timeupdate',
-    function () { videoControl.onPreviewFrameChanged() }, false);
 
   this.videoCache = new VideoCache(this);
 
@@ -306,27 +300,6 @@ VideoControl.prototype.seekFrame = function (frame, useFastSeek) {
     if (logging.frameEvents)
       console.log("videoControl.seekFrame: CACHE PREVIEW, f=", frame);
     this.hover.query(frame); // shows the frame when available, if still hovered then
-  } else if (this.currentMode == "preview") {
-    this.previewFrame = frame;
-    //this.currentMode = "preview";
-
-    // preview keeps 1 keyframe out of 40 frames
-    // and is encoded at same speed as original (0.5fps=20fps/40)
-    //let t = Math.round((frame+getVideoInfo().frameoffset)/40)*40/20
-
-    // preview keeps 1 keyframe out of 40 frames
-    // and is encoded at 20 fps
-    //let t = Math.round((frame+getVideoInfo().frameoffset)/40)/20
-
-    let t =
-    (frame + getVideoInfo().frameoffset) /
-    getVideoInfo().videofps /
-    getVideoInfo().preview.previewTimescale;
-
-    if (logging.frameEvents)
-      console.log("videoControl.seekFrame: PREVIEW, f=", frame, " t=", t);
-    this.previewVideo.currentTime = t;
-    // will call onPreviewFrameChanged when seeked
   } else if (this.currentMode == "video") {
     //this.currentMode = "video";
     if (logging.frameEvents)
@@ -396,13 +369,10 @@ VideoControl.prototype.preloadCache = function (centerFrame) {
 
 // # Get current frame/time // FIXME: move logic to specific frameChanged callbacks
 VideoControl.prototype.getCurrentVideoFrame = function () {
-  if (this.currentMode == "preview")
-    return this.previewFrame - getVideoInfo().frameoffset;
-  // currentMode == 'video'
-  else return this.video2.get() - getVideoInfo().frameoffset;
+  return this.video2.get() - getVideoInfo().frameoffset;
 };
 VideoControl.prototype.getCurrentFrame = function () {
-  // Modified only by onFrameChanged or onPreviewFrameChanged
+  // Modified only by onFrameChanged
   // To try to sync currentFrame with the actual frame shown
   return this.currentFrame;
 };
@@ -464,7 +434,6 @@ VideoControl.prototype.onFrameChangedVideo2 = function (event) {
     console.log("onFrameChangedVideo2: DISMISSED event, currentMode=", this.currentMode);
     return;
   }
-  this.previewReady = true;
   //this.currentMode = "video";
   this.currentFrame = this.getCurrentVideoFrame();
   // At the very end of the video, currentTime is its duration: the picture is still the last frame
@@ -490,25 +459,6 @@ VideoControl.prototype.onFrameChangedVideo2 = function (event) {
 
   this.onFrameChanged()
 }
-
-VideoControl.prototype.onPreviewFrameChanged = function (event) {
-  console.log("videoControl.onPreviewFrameChanged");
-  if (this.currentMode != "preview") {
-    console.log("onPreviewFrameChanged: DISMISSED event, currentMode=", this.currentMode);
-    return;
-  }
-  if (!this.previewReady) {
-    console.log("onPreviewFrameChanged: not ready, skip");
-    return;
-  }
-
-  //this.currentMode = "preview";
-  this.currentFrame = this.getCurrentVideoFrame(); // FIXME: handling not consistent between preview and video
-
-  if (logging.frameEvents) console.log("previewFrameChanged", this.currentFrame);
-
-  this.onFrameChanged()
-};
 
 VideoControl.prototype.onFrameChangedCache = function (event) {
   console.log("videoControl.onFrameChangedCache");
@@ -616,14 +566,9 @@ VideoControl.prototype.updateTimeFields = function () {
 };
 
 VideoControl.prototype.updateVideoControlForm = function () {
-  if (this.currentMode == 'preview') {
-    $('#currentFrame').val('' + this.currentFrame)
-    $('.currentFrameDiv').text('Frame: ' + this.currentFrame + ' [P]')
-  } else {
-    $('#currentFrame').val('' + this.currentFrame)
-    //$('.currentFrameDiv').text('Frame: ' + this.currentFrame)
-    $('.currentFrameDiv').html(`<a href="#video_id=${videoManager.currentVideoID}&frame=${this.currentFrame}" target="_blank">Frame: ${this.currentFrame}</a>`) // Add link to current frame in Labelbee
-  }
+  $('#currentFrame').val('' + this.currentFrame)
+  //$('.currentFrameDiv').text('Frame: ' + this.currentFrame)
+  $('.currentFrameDiv').html(`<a href="#video_id=${videoManager.currentVideoID}&frame=${this.currentFrame}" target="_blank">Frame: ${this.currentFrame}</a>`) // Add link to current frame in Labelbee
   this.updateTimeFields();
 };
 
@@ -663,14 +608,13 @@ VideoControl.prototype.resetFramePath = function () {
   this.cacheFrame = undefined
   this.cacheImage = undefined
   this.currentImage = undefined
-  this.previewFrame = undefined
   this.currentFrame = 0
   this.savedFrame = 0
   this.seekTiming = false
 };
 
 // WARNING: DEPRECATED. Use loadVideo2 instead
-VideoControl.prototype.loadVideo = function (url, previewURL) {
+VideoControl.prototype.loadVideo = function (url) {
   if (logging.videoEvents) console.log("loadVideo: url=", url);
 
   this.resetFramePath();
@@ -681,16 +625,6 @@ VideoControl.prototype.loadVideo = function (url, previewURL) {
 
   let tmp = url.split("/");
   getVideoInfo().videoName = tmp[tmp.length - 1].split(".")[0];
-
-  //     if (previewURL) {
-  //         this.previewURL = previewURL;
-  //     } else {
-  //         previewURL = url+'.scale4.mp4'
-  //         this.previewURL = previewURL;
-  //     }
-  //     $("#previewVideoName").val(this.previewURL)
-
-  this.setPreviewVideoStatus("undefined");
 
   statusWidget.statusRequest("videoLoad", []);
 };
@@ -718,7 +652,6 @@ VideoControl.prototype.onVideoLoaded = function (event) {
   let videourl = getVideoInfo().videoURL;
 
   this.loadVideoInfo(videourl + ".info.json");
-  this.loadPreviewVideo();
 
   $(this).trigger("video:loaded");
 
@@ -745,138 +678,6 @@ VideoControl.prototype.onVideoError = function (event) {
     this.hardRefresh();
   }
 
-};
-
-VideoControl.prototype.setPreviewVideoStatus = function (status) {
-  $("#previewVideoStatus").removeClass(
-    "undefined loading loaded infoloaded error"
-  );
-  switch (status) {
-    case "undefined":
-      $("#previewVideoStatus").html("?");
-      $("#previewVideoStatus").addClass("undefined");
-      $("#previewVideoStatus").prop("title", "undefined");
-      break;
-    case "loading":
-      $("#previewVideoStatus").html("&mapstodown;");
-      $("#previewVideoStatus").addClass("loading");
-      $("#previewVideoStatus").prop("title", "Loading preview video");
-      break;
-    case "loaded":
-      $("#previewVideoStatus").html("&#10004;");
-      $("#previewVideoStatus").addClass("loaded");
-      $("#previewVideoStatus").prop(
-        "title",
-        "Preview video loaded successfully"
-      );
-      break;
-    case "error":
-      $("#previewVideoStatus").html("&#10006;");
-      $("#previewVideoStatus").addClass("error");
-      $("#previewVideoStatus").prop("title", "Error loading preview video");
-      break;
-    case "infoloaded":
-      $("#previewVideoStatus").html("&#10004;&#10004;");
-      $("#previewVideoStatus").addClass("infoloaded");
-      $("#previewVideoStatus").prop("title", "Preview video loaded with info");
-      break;
-  }
-};
-VideoControl.prototype.loadPreviewVideo = function (previewURL) {
-  let videoControl = this;
-
-  if (!previewURL) {
-    previewURL = getVideoInfo().videoURL + ".scale4.mp4";
-  }
-  getVideoInfo().preview.previewURL = previewURL;
-  $("#previewVideoName").val(previewURL);
-
-  statusWidget.statusRequest("videopreviewLoad", []);
-
-  this.previewReady = false;
-
-  function _onPreviewVideoLoaded(event) {
-    if (logging.videoEvents) console.log("onPreviewVideoLoaded", event);
-
-    console.log(
-      "onPreviewVideoLoaded: PREVIEW available. Use CTRL+mousemove in the chronogram. url=",
-      event.target.src
-    );
-
-    videoControl.setPreviewVideoStatus("loaded");
-    statusWidget.statusUpdate("videopreviewLoad", true, []);
-
-    let infourl = getVideoInfo().preview.previewURL + ".info.json";
-    videoControl.loadPreviewVideoInfo(infourl);
-  }
-  function _onPreviewVideoError(e) {
-    //if (logging.videoEvents)
-    console.log("onPreviewVideoError: could not load preview video.", {
-      previewURL: previewURL,
-    });
-    videoControl.setPreviewVideoStatus("error");
-    statusWidget.statusUpdate("videopreviewLoad", false, []);
-  }
-  videoControl.setPreviewVideoStatus("loading");
-  videoControl.previewVideo.onerror = _onPreviewVideoError;
-  videoControl.previewVideo.onloadeddata = _onPreviewVideoLoaded;
-
-  videoControl.previewVideo.src = previewURL;
-  if (logging.videoEvents)
-    console.log("loadPreviewVideo: previewURL=", previewURL);
-};
-VideoControl.prototype.changePreviewVideoName = function (event) {
-  //console.log(event)
-  let previewVideoURL = $("#previewVideoName").val();
-  this.loadPreviewVideo(previewVideoURL);
-};
-// update from form
-VideoControl.prototype.changePreviewVideoInfo = function (event) {
-  //console.log(event)
-  getVideoInfo().preview.previewTimescale = Number(
-    $("#previewVideoTimeScale").val()
-  );
-};
-// load from file
-VideoControl.prototype.loadPreviewVideoInfo = function (infoURL) {
-  let videoControl = this;
-
-  if (!infoURL) {
-    infoURL = getVideoInfo().preview.previewURL + ".info.json";
-  }
-  getVideoInfo().preview.previewInfoURL = infoURL;
-
-  let _onVideoInfoLoaded = function (data) {
-    if (logging.videoEvents) console.log("PREVIEW loadVideoInfo loaded");
-    console.log("PREVIEW videojsoninfo = ", data);
-    const videojsoninfo = data;
-
-    if ($.isNumeric(videojsoninfo.timescale)) {
-      getVideoInfo().preview.previewTimescale = Number(videojsoninfo.timescale);
-      $("#previewVideoTimeScale").val(getVideoInfo().preview.previewTimescale);
-    }
-  };
-  let _onVideoInfoError = function (jqXHR, textStatus, errorThrown) {
-    console.log(
-      "PREVIEW loadVideoInfo: could not load ",
-      infoURL,
-      "\nerror='",
-      textStatus,
-      "', details='",
-      errorThrown,
-      "'\n  videoInfo unchanged"
-    );
-    statusWidget.statusUpdate("previewVideoInfoLoad", false, []);
-  };
-  let _onVideoInfoChanged = function () {
-    //videoControl.onPreviewVideoInfoChanged()
-  };
-
-  statusWidget.statusRequest("previewVideoInfoLoad", []);
-  var jqxhr = $.getJSON(infoURL, _onVideoInfoLoaded)
-    .fail(_onVideoInfoError)
-    .complete(_onVideoInfoChanged);
-  // Update of videoInfo handled in callback onVideoInfoChanged
 };
 
 VideoControl.prototype.onVideoSizeChanged = function () {
@@ -1005,7 +806,6 @@ VideoControl.prototype.onVideoLoaded2 = async function () {
   console.log("onVideoLoaded2: VIDEO loaded ", this.video.src);
   fromServerDialog.closeDialog()
 
-  this.setPreviewVideoStatus("undefined");
   statusWidget.statusRequest("videoLoad", []);
   statusWidget.statusUpdate("videoLoad", true, []);
   
@@ -1017,7 +817,6 @@ VideoControl.prototype.onVideoLoaded2 = async function () {
   $("#videoName").html(name);
   $("a.videolink").attr("href", getVideoInfo().videoPath);
   $("a.videoinfolink").attr("href", url_for("/videodata?videoid="+videoManager.currentVideoID) );
-  // this.loadPreviewVideo();
   
   this.flagLoadingVideo = false
   console.log("onVideoLoaded2: trying to refresh, time=", this.video.currentTime);

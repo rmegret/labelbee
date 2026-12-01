@@ -262,11 +262,20 @@ Entry points: user input, media, widgets.
 | `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.openDialog | on | `div.find(".dir-uri-text").val("").off("input…` | `input` | `theDialog.updateUpButton` |  |
 | `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.openDialog | on | `div.find(".dir-uri-btn-refresh").off("click")` | `click` | `theDialog.onClickRefresh` |  |
 | `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.openDialog | on | `div .find(".dir-uri-btn-preview") .off("clic…` | `click` | `theDialog.onClickPreview` |  |
+| `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.openDialog | on | `div.find(".dir-uri-btn-info").toggle(theDial…` | `click` | `theDialog.onClickInfo` |  |
+| `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.openDialog | on | `div.find(".dir-uri-btn-headers").toggle(theD…` | `click` | `theDialog.onClickHeaders` |  |
 | `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.updateDialog › success | on | `button2` | `click` | `theDialog.onClickFile` |  |
 | `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.updateDialog › success | on | `button` | `click` | `theDialog.onClickFile` |  |
 | `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.updateDialog › success | on | `button` | `click` | `theDialog.onClickDir` |  |
+| `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.setupFilter | on | `div.find(".file-filter-videos-only").prop("c…` | `change` | (inline) |  |
+| `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.setupFilter | on | `div.find(".file-filter-text").val("").off("i…` | `input` | (inline) |  |
+| `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.setupFilter | on | `div.find(".file-filter-clear").off("click")` | `click` | (inline) |  |
+| `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.setupFilter | on | `div.find(".file-filter-video").toggle(theDia…` | `click` | (inline) |  |
 | `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.setupFilter | on | `select.off("change")` | `change` | `theDialog.applyFilter` |  |
 | `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.makeSchemaFileRow | on | `button` | `click` | `theDialog.onClickFile` |  |
+| `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.setupPreviewPane | on | `div.find(".file-preview-close").off("click")` | `click` | (inline) |  |
+| `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.setupPreviewPane | on | `div.find(".file-preview-header").off("pointe…` | `pointermove` | (inline) |  |
+| `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.setupPreviewPane | on | `div.find(".file-preview-header").off("pointe…` | `pointerdown` | (inline) |  |
 | `dialogs/NotificationCenter.js` showInDialog | one | `modal` | `hidden.bs.modal` | (inline) |  |
 | `dialogs/NotificationCenter.js` initNotificationCenter | on | `$("#notifications-button")` | `click` | `openHistory` |  |
 | `dialogs/SwapIdDialog.js` initSwapIdDialog | on | `$("#swapIdNext")` | `click` | `showSummary` |  |
@@ -380,16 +389,20 @@ Entry points: user input, media, widgets.
 | `overlay/TimelinePicker.js` TimelinePicker.drawImagePickFlowerMode | jQuery shorthand | `$(canvas)` | `mousemove` | `pickFlower_mouseMove` |  |
 | `overlay/TimelinePicker.js` TimelinePicker.drawImagePickFlowerMode | jQuery shorthand | `$(canvas)` | `mouseleave` | `pickFlower_mouseLeave` |  |
 | `session/Login.js` initLogin | on | `$("#whoami")` | `click [[data-login-action]]` | (inline) |  |
+| `video/FirstFrameImage.js` videoFirstFrameImage › finish | property | `video` | `loadeddata` | `video.onerror = null` |  |
+| `video/FirstFrameImage.js` videoFirstFrameImage | property | `video` | `error` | (inline) |  |
+| `video/FirstFrameImage.js` videoFirstFrameImage | property | `video` | `loadeddata` | (inline) |  |
+| `video/FirstFrameImage.js` videoMetadata › finish | property | `video` | `loadedmetadata` | `video.onerror = null` |  |
+| `video/FirstFrameImage.js` videoMetadata | property | `video` | `error` | (inline) |  |
+| `video/FirstFrameImage.js` videoMetadata | property | `video` | `loadedmetadata` | (inline) |  |
 | `video/VideoCache.js` VideoCache.seekToFrame | DOM | `video` | `seeked` | (inline) |  |
 | `video/VideoCache.js` VideoCache.seekWithCallback | DOM | `video` | `loadeddata` | `onLoaded` |  |
 | `video/VideoCache.js` VideoCache.seekWithCallback | DOM | `video` | `error` | `onError` |  |
 | `video/VideoControl.js` VideoControl | library callback | `VideoFrame` | `frame changed` | `this.onFrameChangedVideo2.bind(this)` |  |
 | `video/VideoControl.js` VideoControl | property | `this.video` | `loadeddata` | `this.onVideoLoaded2.bind(this)` |  |
 | `video/VideoControl.js` VideoControl | property | `this.video` | `error` | `this.onVideoError.bind(this)` |  |
-| `video/VideoControl.js` VideoControl | DOM | `this.previewVideo` | `timeupdate` | (inline) |  |
+| `video/VideoControl.js` VideoControl | DOM | `this.video` | `ended` | (inline) |  |
 | `video/VideoControl.js` VideoControl.onFrameChanged | DOM | `window` | `hashchange` | `onhashchange` |  |
-| `video/VideoControl.js` VideoControl.loadPreviewVideo | property | `videoControl.previewVideo` | `error` | `_onPreviewVideoError` |  |
-| `video/VideoControl.js` VideoControl.loadPreviewVideo | property | `videoControl.previewVideo` | `loadeddata` | `_onPreviewVideoLoaded` |  |
 | `video/VideoControl.js` VideoControl.loadVideo2 | DOM | `this.video` | `loadeddata` | (inline) |  |
 | `video/VideoControl.js` VideoControl.loadVideo2 | DOM | `this.video` | `error` | (inline) |  |
 | `video/VideoList.js` VideoManager | DOM | `document .getElementById("loadvideolistjson")` | `change` | (inline) |  |
@@ -424,8 +437,16 @@ Subscriptions that change while the page runs.
 | `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.openDialog | off | `div.find(".dir-uri-text").val("")` | `input` |  |  |
 | `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.openDialog | off | `div.find(".dir-uri-btn-refresh")` | `click` |  |  |
 | `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.openDialog | off | `div .find(".dir-uri-btn-preview")` | `click` |  |  |
+| `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.openDialog | off | `div.find(".dir-uri-btn-info").toggle(theDial…` | `click` |  |  |
+| `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.openDialog | off | `div.find(".dir-uri-btn-headers").toggle(theD…` | `click` |  |  |
 | `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.closeDialog | off | `div.find(".dir-uri-btn")` | `click` |  |  |
+| `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.setupFilter | off | `div.find(".file-filter-videos-only").prop("c…` | `change` |  |  |
+| `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.setupFilter | off | `div.find(".file-filter-text").val("")` | `input` |  |  |
+| `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.setupFilter | off | `div.find(".file-filter-clear")` | `click` |  |  |
+| `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.setupFilter | off | `div.find(".file-filter-video").toggle(theDia…` | `click` |  |  |
 | `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.setupFilter | off | `select` | `change` |  |  |
+| `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.setupPreviewPane | off | `div.find(".file-preview-close")` | `click` |  |  |
+| `dialogs/FilePickerFromServerDialog.js` FilePickerFromServerDialog › this.setupPreviewPane | off | `div.find(".file-preview-header")` | `pointerdown pointermove` |  |  |
 | `layout/ChronoLayout.js` initChronoLayout › onUp | DOM | `splitter` | `pointermove` | `onMove` |  |
 | `layout/ChronoLayout.js` initChronoLayout › onUp | DOM | `splitter` | `pointerup` | `onUp` |  |
 | `layout/ChronoLayout.js` initChronoLayout › onUp | DOM | `splitter` | `pointercancel` | `onUp` |  |
@@ -500,11 +521,15 @@ Runs later than the code that schedules it.
 | `chrono/ChronoUtils.js` debouncer | setTimeout | `(inline) after timeout ms` |  |
 | `chrono/VideoCacheStatus.js` VideoCacheStatus › _schedule | requestAnimationFrame | (inline) |  |
 | `overlay/LongPress.js` watchLongPress | setTimeout | `(inline) after HOLD_MS ms` |  |
+| `video/FirstFrameImage.js` videoFirstFrameImage | setTimeout | `(inline) after timeoutMs ms` |  |
+| `video/FirstFrameImage.js` videoFirstFrameImage › capture | setTimeout | `capture after RETRY_MS ms` |  |
+| `video/FirstFrameImage.js` videoMetadata | setTimeout | `(inline) after timeoutMs ms` |  |
 | `video/VideoCache.js` VideoCache.processQueue › sleep | setTimeout | `resolve after ms ms` |  |
 | `video/VideoCache.js` VideoCache.processQueue | setTimeout | `(inline) after this.opts.deco… ms` |  |
 | `video/VideoCache.js` VideoCache.seekToFrame | setTimeout | `r after 1000 ms` |  |
 | `video/VideoCache.js` VideoCache.seekWithCallback | requestVideoFrameCallback | (inline) |  |
 | `video/VideoControl.js` VideoControl.playStart | requestAnimationFrame | (inline) |  |
 | `video/VideoControl.js` VideoControl.playTick | requestAnimationFrame | (inline) | ×4 |
+| `video/VideoControl.js` VideoControl.onFrameChanged | requestAnimationFrame | (inline) |  |
 | `video/VideoControl.js` timeout | setTimeout | `(inline) after time ms` |  |
 | `video/VideoControl.js` VideoControl.onVideoLoaded2 | setTimeout | `(inline) after 500 ms` | ×2 |

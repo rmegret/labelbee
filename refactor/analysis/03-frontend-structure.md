@@ -14,7 +14,7 @@ resolve to `static/labelbee/...` (this is why `static/labelbee/` exists next to
 | `ZoomView.js` | 2337 | ctor + ~70 prototype methods + free fns | Zoom window on selected bee: keypoint "parts", tag decoding/Hamming view, tag fixes ("bake") |
 | `AnnotationIO.js` | 2098 | ~80 free functions + 5 "Dialog" ctors | Load/save tracks & tags (JSON v1/v2, CSV, tracks_tagged, server), login, format sanitising/conversion |
 | `ChronoControl.js` | 2021 | `class Chronogram` + ~70 free fns | Timeline (d3): data preparation (flatten, intervals), axes, selection, obs table |
-| `VideoControl.js` | 1337 | ctor + prototype; `VideoCache` | Video element, frame-exact seek (VideoFrame lib), play, preview video, frame cache |
+| `VideoControl.js` | 1337 | ctor + prototype; `VideoCache` | Video element, frame-exact seek (VideoFrame lib), play, frame cache |
 | `SelectionControl.js` | 1040 | free fns | Selected bee + form panel, labels, undo stack, ID swap |
 | `ChronoAxes.js` | 1040 | one function `ChronoAxes` (closure) | d3 axes/zoom/brush for chronogram |
 | `labelBee.js` | 948 | free fns | `init()`, hash router, keyboard, `StatusWidget`, `FilePickerFromServerDialog`, `url_for` |

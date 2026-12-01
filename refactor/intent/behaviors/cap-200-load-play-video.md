@@ -76,7 +76,7 @@ The Refresh button calls `receiveVideoSelection()` again, which resets the body 
 `videoManager.videoSelected(id)` sets `loadingVideoId = true` and `currentVideoID = id` (before anything has succeeded, BEH-233), then ajax `GET url_for("/api/v1/video/<id>")` (JSON).
 On success it shows "Loading Video." in the dialog and calls `setVideoInfo(response.data)`, which replaces the global `videoinfo` with:
 `name = file_name`; `videoPath = url_for("/data") + path + "/" + file_name`; `videofps`, `realfps`, `starttime`, `duration`, `nframes` copied from the record (no other field of the record is copied);
-`frameoffset = 0`; `preview = {previewURL: "", previewInfoURL: "", previewTimescale: 1.0}`; `tagsfamily = "tag25h5"` (hard-coded); `place = ""`; `comments = ""`.
+`frameoffset = 0`; `tagsfamily = "tag25h5"` (hard-coded); `place = ""`; `comments = ""`.
 It then refreshes the info form (BEH-210), calls `updateChronoXDomainFromVideo()` and returns the promise of `videoControl.loadVideo2(videoPath)` (BEH-205).
 `videoSelected` resolves its own promise only when that load promise resolves; `loadingVideoId` is reset to false in both outcomes.
 `nframes` comes from the server record; it is not recomputed from the loaded media (only `onVideoInfoChanged` does that, BEH-211).
@@ -165,7 +165,7 @@ Intended result: after the video has loaded, the requested frame is shown. Curre
 
 The panel `#videoinfo` shows:
 - refreshed with the video info (`updateVideoInfoForm`: at construction and at every video or calibration change, not on every frame): `.video_id`, a link `#video_id=<encodeURIComponent(currentVideoID)>` with text `#video_id=<id>`; `.videoinfo_nframes`, "Num frames: N [0-(N-1)]"; and the calibration and meta inputs (BEH-211);
-- refreshed with each frame (`updateVideoControlForm`): `#currentFrame` (textbox in the Video block); `.currentFrameDiv`, a link `Frame: <currentFrame>` to `#video_id=<currentVideoID>&frame=<currentFrame>` (new tab; the id is not URI-encoded here, unlike `.video_id`), or the text `Frame: n [P]` without link in mode `preview` (unreachable, DEBT-208); `#vidTime`, "Video Time: " + `video2.toHMSm(currentVideoTime seconds)`; `#realTime`, "Real Time: " + local ISO date-time without timezone of `starttime + videoTime * videofps / realfps` (milliseconds, when non-zero, are appended without zero padding, DEBT-221); the message area is cleared (`printMessage("")`);
+- refreshed with each frame (`updateVideoControlForm`): `#currentFrame` (textbox in the Video block); `.currentFrameDiv`, a link `Frame: <currentFrame>` to `#video_id=<currentVideoID>&frame=<currentFrame>` (new tab; the id is not URI-encoded here, unlike `.video_id`); `#vidTime`, "Video Time: " + `video2.toHMSm(currentVideoTime seconds)`; `#realTime`, "Real Time: " + local ISO date-time without timezone of `starttime + videoTime * videofps / realfps` (milliseconds, when non-zero, are appended without zero padding, DEBT-221); the message area is cleared (`printMessage("")`);
 - set when a video has loaded (BEH-234): `#videoName` (`videoinfo.name`), `a.videolink` ("Link", opens `videoinfo.videoPath` in a new tab), `a.videoinfolink` ("Info", database page of the video; initial href: gallery videos page);
 - "Export frame" button: `overlay.exportFrame()` opens a new tab with the current frame JPEG extracted through `VideoCache` (owner CAP-400 area, in the overlay; it uses `currentFrame` without `frameoffset`) [unverified].
 Before any video is loaded the `VideoManager` constructor calls `updateVideoInfoForm()` (line order) before it assigns `currentVideoID = 0`, so `.video_id` is rendered as `#video_id=undefined` (the markup placeholder `ID=??` is replaced at construction) until a video is selected; it is a visible defect (DEBT-227).
@@ -185,7 +185,7 @@ Inputs in the collapsible "Time/image calibration" of `#videoinfo`; each applies
 - `#realfps`: `videoinfo.realfps = Number(value)`, `changeFPS` then calls `updateChronoXDomainFromVideo()` and `drawChrono()`;
 - `#videofps`: `videoinfo.videofps = Number(value)` then `videoControl.onVideoInfoChanged()`, which sets `nframes = floor(duration * videofps)` and `video2.frameRate`, refreshes the form and the chronogram domain (`changeVideoFPS` only sets the value and calls `onVideoInfoChanged`);
 - `#frameoffset`: `videoinfo.frameoffset = Number(value)` then `onVideoInfoChanged()` (so `nframes` is recomputed too). Offset in the code: the media frame requested for annotation frame `f` is `f + frameoffset` in `seekFrame` (modes `video`, `cache`, `cache-preview`) and `getCurrentVideoFrame` subtracts it back; `frameToTime(f)` uses `(f - frameoffset)/realfps` after `starttime`, which has the opposite sign (DEBT-221, OQ-206).
-Defaults before any video: `name "No video loaded"`, `videoPath ""`, `videofps 20`, `realfps 20`, `starttime "2016-07-15T09:59:59.360"`, `duration 1/20`, `nframes 1`, `frameoffset 0`, `preview {previewURL: undefined, previewInfoURL: undefined, previewTimescale: 1.0}`.
+Defaults before any video: `name "No video loaded"`, `videoPath ""`, `videofps 20`, `realfps 20`, `starttime "2016-07-15T09:59:59.360"`, `duration 1/20`, `nframes 1`, `frameoffset 0`.
 `#frameoffset` is never refilled from `videoinfo` (`updateVideoInfoForm` does not touch it): it keeps the user's text after loading another video whose offset was reset to 0.
 `#videoTagsFamily`, `#videoPlace`, `#videoComments` (Meta info) are filled from `videoinfo` by `updateVideoInfoForm`; for DB videos they show `tag25h5`, empty, empty; the `.info.json` metadata loader is not called after a load (DEBT-208).
 
@@ -228,7 +228,7 @@ All claims of this item are [unverified] in the last revision (stacking order, z
 ## BEH-214: Legacy video list (hidden subpanel)
 
 The subpanel "Video List" in `#videoinfo` carries the class `hidden` and is not visible. Its code still works on the global `videoListTable` (rows `{video, preview, tags}`):
-load list from a local JSON file (`#loadvideolistjson`, `{data: [...]}`) or CSV (`#loadvideolistcsv`, header `video,preview,tags`; the first non-header row with a preview sets `#previewVideoName` and `#previewVideoTimeScale="1"`), "Save as JSON/CSV" (`videolist-<timestamp>.json|csv`, schema `videolist-0-0-1`),
+load list from a local JSON file (`#loadvideolistjson`, `{data: [...]}`) or CSV (`#loadvideolistcsv`, header `video,preview,tags`; the `preview` column is kept in the list but unused), "Save as JSON/CSV" (`videolist-<timestamp>.json|csv`, schema `videolist-0-0-1`),
 "Check" (HEAD request on each video and tag url, ticks or crosses in `#videoList`), "Load From Server" (opens the file picker, BEH-207), a `+` button that prompts for a file name and appends/selects it.
 `setVideoList` selects entry 0 (or a given id) with `selectVideoByID`, which calls the deprecated `videoControl.loadVideo(url)` (sets `src`, `videoinfo.videoURL`, `videoName`, I/O-status `videoLoad`). That path never calls `onVideoInfoChanged`, so `nframes` stays at its placeholder (1) and seeks beyond frame 0 are rejected (BEH-218).
 The hidden `#selectboxVideo` mirrors the list.
@@ -302,7 +302,7 @@ When the flag is set and the user stays on the requested frame, nothing is remov
 Out-of-range request (`frame < 0` or `frame >= videoinfo.nframes`, tested with bitwise `|`) is ignored with a console message; `NaN` and `undefined` pass the test (DEBT-219).
 Otherwise `startSeekTimer()` and, by `currentMode`:
 - `video`: `video2.seekTo({frame: frame + frameoffset})`; the refresh is triggered later by the `timeupdate` event (BEH-224), not by `seekFrame`. `VideoFrame.seekTo({frame})` converts the frame to SMPTE then to milliseconds (floored to whole ms), sets `video.currentTime = ms/1000 + 0.001` and records `forceFrameChanged` so that the `timeupdate` callback fires for that frame;
-- `cache`: BEH-235; `cache-preview`: BEH-226; `preview`: BEH-227 (unreachable).
+- `cache`: BEH-235; `cache-preview`: BEH-226.
 `seekFrame` never changes `currentFrame` itself in `video` mode. Callers outside this group: chronogram click (`onAxesClick` through `gotoEvent`), event navigation, selection code, hash router [unverified].
 
 - **Group:** CAP-202
@@ -422,19 +422,16 @@ While in `cache-preview`, `onFrameChangedVideo2` events are dismissed; selection
 
 ## BEH-227: Preview video (scale4.mp4) legacy mode
 
-A second `<video>` element (`previewVideo`, a low-resolution `<video>.scale4.mp4` with `previewTimescale`) can display frames in mode `preview` (`seekFrame` sets `previewVideo.currentTime = (f + frameoffset) / videofps / previewTimescale`; `onPreviewFrameChanged` fires on its `timeupdate`).
-Nothing in the code read sets `currentMode = "preview"`, and `loadPreviewVideo()` is not called after a video load (only from the obsolete `onVideoLoaded`) [partly unverified], so this mode is unreachable in the current page. The only live parts are the Preview panel inputs (`#previewVideoName` onchange -> `loadPreviewVideo(url)` which loads the file and, on success, `<url>.info.json` for `timescale`; `#previewVideoTimeScale` onchange sets `videoinfo.preview.previewTimescale`; `#previewVideoStatus` icon `?`, `&mapstodown;`, tick, double tick, cross) and the I/O-status rows `videopreviewLoad`, `previewVideoInfoLoad` [unverified].
+Removed in slice 9 step 9g (maintainer, Q67): the second `<video>` element (a low-resolution `<video>.scale4.mp4`), its unreachable mode `preview`, its loading, its `videoinfo.preview` fields, the Preview panel and the I/O-status row `videopreviewLoad`. It comes back only once the live video driver can run two instances in parallel and use the main or the preview video according to bandwidth or need. The hover preview (BEH-226) is another thing and stays.
 
 - **Group:** CAP-202
 - **Origin:** debt
-- **Code:**
-  - `VideoControl.js`: `VideoControl.loadPreviewVideo`, `VideoControl.loadPreviewVideoInfo`, `VideoControl.setPreviewVideoStatus`, `VideoControl.onPreviewFrameChanged`, `VideoControl.changePreviewVideoName`, `VideoControl.changePreviewVideoInfo`
-  - `labelbee_page.html`: `#panel_preview`, `#previewVideoName`, `#previewVideoTimeScale`, `#previewVideoStatus`
+- **Status:** dropped
 - **Links:** BEH-226, DEBT-208, OQ-206
 
 ## BEH-228: Frame, time and real-time conversions
 
-`getCurrentVideoFrame()` = `video2.get() - frameoffset` (mode `preview`: `previewFrame - frameoffset`, unreachable). `getCurrentVideoTime()` = `video2.toMilliseconds() / 1000`. `getCurrentRealDate()` = `new Date(starttime)` + `toMilliseconds() * videofps / realfps` ms. `frameToTime(frame)` = `new Date(starttime)` + `(frame - frameoffset) / realfps` s (used by chronogram tooltips and time axis labels [unverified]). `maxframe()` = `floor(duration * videofps)`; `nframes` (placeholder 1, or from server) bounds seeks; `onVideoInfoChanged` recomputes `nframes = floor(duration * videofps)`, sets `video2.frameRate = videofps`, refreshes the form and updates the chronogram domain.
+`getCurrentVideoFrame()` = `video2.get() - frameoffset`. `getCurrentVideoTime()` = `video2.toMilliseconds() / 1000`. `getCurrentRealDate()` = `new Date(starttime)` + `toMilliseconds() * videofps / realfps` ms. `frameToTime(frame)` = `new Date(starttime)` + `(frame - frameoffset) / realfps` s (used by chronogram tooltips and time axis labels [unverified]). `maxframe()` = `floor(duration * videofps)`; `nframes` (placeholder 1, or from server) bounds seeks; `onVideoInfoChanged` recomputes `nframes = floor(duration * videofps)`, sets `video2.frameRate = videofps`, refreshes the form and updates the chronogram domain.
 `videofps` is the nominal rate used to convert between media time and frame number; `realfps` is the real capture rate that links frames to wall-clock time; both come from the video record (or the user's calibration inputs).
 
 - **Group:** CAP-202
@@ -515,8 +512,8 @@ No automatic recovery or message other than the red dialog messages of BEH-204 a
 
 ## BEH-234: Effects of a completed video load
 
-When the media element fires `loadeddata`, `video.onloadeddata` (bound to `onVideoLoaded2`) does, in this order: close `fromServerDialog`; `setPreviewVideoStatus("undefined")` (the preview status icon shows `?`); I/O-status row `videoLoad` set to requested then to success (so its elapsed time is about 0 s, DEBT-228); `video2.frameRate = videoinfo.videofps`; `isValidVideo = true`; `onVideoSizeChanged()` (BEH-212); `#videoName` = `videoinfo.name`; `a.videolink` -> `videoinfo.videoPath`; `a.videoinfolink` -> `url_for("/videodata?videoid=<currentVideoID>")`; `flagLoadingVideo = false`; then schedules a 500 ms timer that calls `hardRefresh()` (no pending seek) or `seekFrame(this.delayedSeekFrame)` after having cleared `delayedSeekFrame` (so it seeks `undefined`, BEH-209, DEBT-202); finally triggers the jQuery event `video:loaded` on the VideoControl.
-No frame is seeked on load. The displayed frame is whatever the media element shows (assumed time 0, [unverified]) and `currentFrame` keeps its previous value until the next frame-changed callback (OQ-214). The old `onVideoLoaded` (which loaded `.info.json`, the preview video and tags) is obsolete and not called (DEBT-208).
+When the media element fires `loadeddata`, `video.onloadeddata` (bound to `onVideoLoaded2`) does, in this order: close `fromServerDialog`; I/O-status row `videoLoad` set to requested then to success (so its elapsed time is about 0 s, DEBT-228); `video2.frameRate = videoinfo.videofps`; `isValidVideo = true`; `onVideoSizeChanged()` (BEH-212); `#videoName` = `videoinfo.name`; `a.videolink` -> `videoinfo.videoPath`; `a.videoinfolink` -> `url_for("/videodata?videoid=<currentVideoID>")`; `flagLoadingVideo = false`; then schedules a 500 ms timer that calls `hardRefresh()` (no pending seek) or `seekFrame(this.delayedSeekFrame)` after having cleared `delayedSeekFrame` (so it seeks `undefined`, BEH-209, DEBT-202); finally triggers the jQuery event `video:loaded` on the VideoControl.
+No frame is seeked on load. The displayed frame is whatever the media element shows (assumed time 0, [unverified]) and `currentFrame` keeps its previous value until the next frame-changed callback (OQ-214). The old `onVideoLoaded` (which loaded `.info.json` and tags) is obsolete and not called (DEBT-208).
 Loading a new video does not clear `Tracks`/`Tags` (the warning in BEH-203 says unsaved changes may be lost, OQ-211).
 
 - **Group:** CAP-201
@@ -666,7 +663,7 @@ Summary of the keys handled by `onKeyDown` (BEH-250), with the item that specifi
 ## BEH-258: Messages area and I/O status rows
 
 `printMessage(html, color)` writes HTML into `#alerttext` (collapsible "Messages" block above the video) and sets its color (default black); non-empty messages are also logged to the console. It is cleared by every frame refresh (`updateVideoControlForm` calls `printMessage("")`) and by a canvas mouse-down [unverified], so messages last until the next frame change.
-`StatusWidget` keeps the I/O Status table (right column > I/O > I/O Status), one row per type (`tr.status.<type>`; rows `videolistLoad`, `videoLoad`, `videoinfoLoad`, `videopreviewLoad`, `tagsLoad` [unverified]): `statusRequest(type)` records the request time and shows a clock and `[@ HH:MM:SS]`; `statusUpdate(type, success)` shows a green tick with `[took <elapsed>s]` or a red cross with no time. `statusUpdate` needs a previous `statusRequest` of the same type (DEBT-228). Only `videoLoad` is driven by the current load path (BEH-234, BEH-206); `videoinfoLoad` and `videopreviewLoad` are set only by obsolete or preview code (BEH-227).
+`StatusWidget` keeps the I/O Status table (right column > I/O > I/O Status), one row per type (`tr.status.<type>`; rows `videolistLoad`, `videoLoad`, `videoinfoLoad`, `tagsLoad` [unverified]): `statusRequest(type)` records the request time and shows a clock and `[@ HH:MM:SS]`; `statusUpdate(type, success)` shows a green tick with `[took <elapsed>s]` or a red cross with no time. `statusUpdate` needs a previous `statusRequest` of the same type (DEBT-228). Only `videoLoad` is driven by the current load path (BEH-234, BEH-206); `videoinfoLoad` is set only by obsolete code.
 
 - **Group:** CAP-201
 - **Origin:** intentional
@@ -681,12 +678,12 @@ The page (`labelbee_page.html`) is a two-cell table `main-table`.
 Left cell `#left-side` (focusable, keyboard scope): `#beeInfo` with, in order: label-list dialogs (hidden until opened), `#alerttextblock` (Messages), `#canvasresize` (resizable video view: `#video`, `#canvas`, `#canvas1`), `#videocontrol` (Video: play/step/frame box/cache buttons, BEH-220/BEH-230), `#pickframeblock` and `#pickflowerblock` (hidden by default, CAP-602), then the sortable group `#timeline` (hidden, experimental), `#focusIntervalTab`, `#selectedTab`, `#eventsTab`, `#filterTab`, `#chronoTab` (chronogram `#chronoDiv`/`#svgVisualize`, `#chronoStatusBar`), and below the table `#tagDetails` [unverified: layout order not re-read].
 Right cell `#right-side`: accordions `#videoinfo`, `#annotationpanel` (BeeID `#beeidpanel` open by default, `#labeltoggle`, `#visitblock`, `#boundingboxblock`, `#labeling-delete`, `#beeinfo`), `#I/O`, `#features`, `#videozoom`, `#parameters` (Options), `#quickhelp`, `#labelingTab` [unverified].
 Navbar: logo "labelBee", "Fullscreen", user status `#whoami`, "Quit" (link to the home page). Dialogs at the end of the page: `#dialog-filepicker-from-server`, `#from-server-dialog`, `#dialog-login`, `#mainAlertDialog` [unverified].
-The Options panel (`#parameters`) groups the toggles that belong to video and preview: the Display "Image Cache" button (same option as "Use Cache"), Video caching (`#videoCacheSize`); other option groups belong to their surfaces. The Preview panel is `#panel_preview` inside Video Info.
+The Options panel (`#parameters`) groups the toggles that belong to video and preview: the Display "Image Cache" button (same option as "Use Cache"), Video caching (`#videoCacheSize`); other option groups belong to their surfaces.
 CSRF: the page template contains `<meta name="csrf-token">` and an inline script that reads it and sets the `X-CSRFToken` request header through `xhr.setRequestHeader` (the condition under which it applies, for example non-GET requests only, was not read).
 Scripts: the page is built from plain `<script>` tags (no modules). Libraries loaded first: jQuery and jQuery UI, DataTables (+ Bootstrap integration), Bootstrap, jsGrid, `VideoFrame.js`, LRU cache, fabric.js, D3 v6, ResizeSensor, jquery.csv, perspective-transform; then, in this order, `Model.js`, `VideoList.js`, `VideoControl.js`, `OverlayControl.js`, `SelectionControl.js`, `AnnotationIO.js`, `ChronoAxes.js`, `ChronoControl.js`, `ChronoControlActivitiesLegacy.js`, `ChronoControlInteraction.js`, `ZoomView.js`, `labelBee.js` (last).
 
 - **Group:** CAP-201
 - **Origin:** essential
 - **Code:**
-  - `labelbee_page.html`: `#left-side`, `#right-side`, `#videocontrol`, `#parameters`, `#panel_preview`, `#features`, `#quickhelp`
+  - `labelbee_page.html`: `#left-side`, `#right-side`, `#videocontrol`, `#parameters`, `#features`, `#quickhelp`
 - **Links:** BEH-215, BEH-216, BEH-220, BEH-230, SEAM-201, DEBT-225

@@ -17,7 +17,6 @@ classDiagram
     class VideoControl {
         +video2 : VideoFrame
         +video : HTMLVideoElement
-        +previewVideo
         +currentFrame
         +currentMode : video, cache, preview or cache-preview
         +seekFrame(f, mode)

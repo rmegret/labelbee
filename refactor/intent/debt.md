@@ -286,9 +286,9 @@ In `onKeyDown` the `e.target == #I` Escape branch comes after a first test that 
 
 ## DEBT-208: Obsolete video/preview code still shipped
 
-[round 1, not re-checked in round 2] Unreachable or never-called: `currentMode == "preview"` (never assigned; branches in `seekFrame`, `getCurrentVideoFrame`, `onPreviewFrameChanged`, `updateVideoControlForm`, `OverlayControl.js` redraw); `VideoControl.onVideoLoaded` (marked OBSOLETE, not bound), hence `loadVideoInfo(<url>.info.json)` and `loadPreviewVideo()` are never run after a load; `VideoControl.loadVideo` (deprecated, only the hidden list uses it); `VideoCache.onVideoLoaded`, `VideoCache.loadVideo`, `VideoCache.seekToFrame`; `VideoControl.getCurrentVideoFrame` preview branch; `VideoList.js` list/CSV/JSON machinery, `addDefaultVideo`, `videoListFromServer`, `defaultVideoList`. `#previewVideoStatus` always shows `?` after a load. The `preview` branches of `seekFrame`, `getCurrentVideoFrame` and `updateVideoControlForm`, and the commented-out `loadPreviewVideo` call in `onVideoLoaded2`, are visible in the code read in round 2 [read]. Replacement: delete once OQ-203/OQ-206 are answered.
+[round 1, not re-checked in round 2] Unreachable or never-called: `VideoControl.onVideoLoaded` (marked OBSOLETE, not bound), hence `loadVideoInfo(<url>.info.json)` is never run after a load; `VideoControl.loadVideo` (deprecated, only the hidden list uses it); `VideoCache.onVideoLoaded`, `VideoCache.loadVideo`, `VideoCache.seekToFrame`; `VideoList.js` list/CSV/JSON machinery, `addDefaultVideo`, `videoListFromServer`, `defaultVideoList`. Replacement: delete once OQ-203/OQ-206 are answered. **Part done** in slice 9 step 9g: all the preview video code is removed (BEH-227); the rest stays.
 - **Code:**
-  - `VideoControl.js`: `VideoControl.onVideoLoaded`, `VideoControl.loadVideo`, `VideoControl.loadPreviewVideo`, `VideoControl.loadVideoInfo`, `VideoControl.onPreviewFrameChanged`, `VideoCache.seekToFrame`
+  - `VideoControl.js`: `VideoControl.onVideoLoaded`, `VideoControl.loadVideo`, `VideoControl.loadVideoInfo`, `VideoCache.seekToFrame`
   - `VideoList.js`: `VideoManager.setVideoList`, `VideoManager.videoListFromServer`
 - **Links:** BEH-214, BEH-227, OQ-203, OQ-206
 

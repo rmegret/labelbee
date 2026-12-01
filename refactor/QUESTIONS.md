@@ -157,6 +157,7 @@ _Significance_: Step sizes and time labels depend on it; hidden behavior of `Vid
 _Proposed_: Round to integer frames, derive button steps from `videofps`.
 
 **<a id='oq-206'>OQ-206</a>: Preview video and frame offset features**
+The preview video part is answered by [Q67](#q67): removed.
 Is the low-resolution preview video (`<video>.scale4.mp4`, BEH-227) still used now that Ctrl+mousemove in the chronogram uses cache-preview (BEH-226)? Is the `frameoffset` calibration a live feature? The code has two opposite sign conventions: seeks request media frame `f + frameoffset` (BEH-211, BEH-218) while `frameToTime` uses `(f - frameoffset)/realfps` (BEH-228, DEBT-221). Which one is intended?
 _Significance_: Preview panel, `previewVideo`, `previewTimescale` and I/O status rows are unreachable; frame offset touches every seek and the time labels.
 _Proposed_: Preview video is abandoned; frame offset is live and means "media frame = annotation frame + offset", so `frameToTime` should add it.
@@ -921,7 +922,7 @@ Choices: (a) remove the unreachable mode only; (b) remove also the loading of th
 _Significance_: each mode kept must follow the new frame states and source interface.
 _Proposed_: (a); (b) if you no longer use preview videos.
 **Answered** (maintainer, 2026-11-30): yes, remove it. Put it back only once the live video driver (named `VideoCanvas`, to avoid a clash with the backend `VideoAPI`) is encapsulated enough to run two of them in parallel and to use the main or the preview video according to bandwidth or need.
-_Reading to confirm before step 9g_: the whole preview video goes, with its loading and page fields, (b).
+**Done** in step 9g, first commit: (b), the whole preview video, with its loading and page fields.
 
 **<a id='q68'>Q68</a>: Must smooth native playback remain?**
 In `video` mode, play uses the browser's playback; in cache mode the page asks for one frame at a time.

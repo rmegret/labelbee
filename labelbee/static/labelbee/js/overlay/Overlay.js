@@ -433,25 +433,6 @@ OverlayControl.prototype.redrawVideoFrame = function() {
         (video.videoHeight * extraScale) / overlay.transformFactor
       );
     }
-  } else if (videoControl.currentMode == "preview") {
-    let video = videoControl.video; // same as $('#video')[0]
-    let previewVideo = videoControl.previewVideo; // same as $('#video')[0]
-    //overlay.canvas1.clear();
-    let previewScaleX = video.videoWidth / previewVideo.videoWidth;
-    let previewScaleY = video.videoHeight / previewVideo.videoHeight;
-    overlay.ctx.drawImage(
-      previewVideo,
-      overlay.canvasTransform[4] / previewScaleX,
-      overlay.canvasTransform[5] / previewScaleY,
-      (overlay.canvasTransform[0] * w) / previewScaleX,
-      (overlay.canvasTransform[3] * h) / previewScaleY,
-      0, 0,  w, h
-    );
-
-    //         overlay.canvas1.clear();
-    //         createRectsFromTracks(this.previewFrame)
-    //         selectBeeByID(selection.getId());
-    //         overlay.refreshOverlay()
   } else if ((videoControl.currentMode == "cache")||(videoControl.currentMode == "cache-preview")) {
     let img = videoControl.currentImage
     if (!img) {

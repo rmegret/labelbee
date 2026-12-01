@@ -219,6 +219,7 @@ group of the drafter (ID block `DEBT-G01..`).
 | DEBT-845 | [The Flask application has no allowed-folder rule for the data it serves](#debt-845-the-flask-application-has-no-allowed-folder-rule-for-the-data-it-serves) |
 | DEBT-846 | ["Tag" Next/Previous skipped tagged observations](#debt-846-tag-nextprevious-skipped-tagged-observations) |
 | DEBT-847 | [Keyboard shortcuts did not work from the chronogram pane of the two-column layout](#debt-847-keyboard-shortcuts-did-not-work-from-the-chronogram-pane-of-the-two-column-layout) |
+| DEBT-848 | [`frameoffset` is applied in some frame lookups only](#debt-848-frameoffset-is-applied-in-some-frame-lookups-only) |
 
 ## DEBT-101: Annotation lineage `created_from_id` is never stored
 
@@ -497,9 +498,9 @@ In `onKeyDown` the `e.target == #I` Escape branch comes after a first test that 
 
 ## DEBT-208: Obsolete video/preview code still shipped
 
-[round 1, not re-checked in round 2] Unreachable or never-called: `currentMode == "preview"` (never assigned; branches in `seekFrame`, `getCurrentVideoFrame`, `onPreviewFrameChanged`, `updateVideoControlForm`, `OverlayControl.js` redraw); `VideoControl.onVideoLoaded` (marked OBSOLETE, not bound), hence `loadVideoInfo(<url>.info.json)` and `loadPreviewVideo()` are never run after a load; `VideoControl.loadVideo` (deprecated, only the hidden list uses it); `VideoCache.onVideoLoaded`, `VideoCache.loadVideo`, `VideoCache.seekToFrame`; `VideoControl.getCurrentVideoFrame` preview branch; `VideoList.js` list/CSV/JSON machinery, `addDefaultVideo`, `videoListFromServer`, `defaultVideoList`. `#previewVideoStatus` always shows `?` after a load. The `preview` branches of `seekFrame`, `getCurrentVideoFrame` and `updateVideoControlForm`, and the commented-out `loadPreviewVideo` call in `onVideoLoaded2`, are visible in the code read in round 2 [read]. Replacement: delete once [OQ-203](../../QUESTIONS.md#oq-203 "Legacy 'Video List' subpanel")/[OQ-206](../../QUESTIONS.md#oq-206 "Preview video and frame offset features") are answered.
+[round 1, not re-checked in round 2] Unreachable or never-called: `VideoControl.onVideoLoaded` (marked OBSOLETE, not bound), hence `loadVideoInfo(<url>.info.json)` is never run after a load; `VideoControl.loadVideo` (deprecated, only the hidden list uses it); `VideoCache.onVideoLoaded`, `VideoCache.loadVideo`, `VideoCache.seekToFrame`; `VideoList.js` list/CSV/JSON machinery, `addDefaultVideo`, `videoListFromServer`, `defaultVideoList`. Replacement: delete once [OQ-203](../../QUESTIONS.md#oq-203 "Legacy 'Video List' subpanel")/[OQ-206](../../QUESTIONS.md#oq-206 "Preview video and frame offset features") are answered. **Part done** in slice 9 step 9g: all the preview video code is removed ([BEH-227](view_cap-200-load-play-video.md#beh-227-preview-video-scale4mp4-legacy-mode "Preview video (scale4.mp4) legacy mode")); the rest stays.
 - **Code:**
-  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.onVideoLoaded`, `VideoControl.loadVideo`, `VideoControl.loadPreviewVideo`, `VideoControl.loadVideoInfo`, `VideoControl.onPreviewFrameChanged`, `VideoCache.seekToFrame`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.onVideoLoaded`, `VideoControl.loadVideo`, `VideoControl.loadVideoInfo`, `VideoCache.seekToFrame`
   - [labelbee/static/labelbee/js/video/VideoList.js](../../../labelbee/static/labelbee/js/video/VideoList.js): `VideoManager.setVideoList`, `VideoManager.videoListFromServer`
 - **Links:** [BEH-214](view_cap-200-load-play-video.md#beh-214-legacy-video-list-hidden-subpanel "Legacy video list (hidden subpanel)"), [BEH-227](view_cap-200-load-play-video.md#beh-227-preview-video-scale4mp4-legacy-mode "Preview video (scale4.mp4) legacy mode"), [OQ-203](../../QUESTIONS.md#oq-203 "Legacy 'Video List' subpanel"), [OQ-206](../../QUESTIONS.md#oq-206 "Preview video and frame offset features")
 
@@ -734,7 +735,9 @@ _Resolved in slice 8 step 7b: the file was deleted, see [DEBT-840](#debt-840-sho
   - [labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js): `isNotLabeled`, `findNextFreeTagEvent`
 - **Links:** [BEH-328](view_cap-300-temporal-display-navigation.md#beh-328-tag-intervals-refreshed-at-every-redraw "Tag intervals refreshed at every redraw"), [BEH-330](view_cap-300-temporal-display-navigation.md#beh-330-show-tags-option "'Show Tags' option"), [BEH-336](view_cap-300-temporal-display-navigation.md#beh-336-next--previous-event "Next / Previous event"), [BEH-348](view_cap-300-temporal-display-navigation.md#beh-348-candidate-lists-of-event-navigation "Candidate lists of event navigation"), [OQ-303](../../QUESTIONS.md#oq-303 "Tag-interval labels after a redraw")
 
-**Not fixed** (maintainer, 2026-11-27). Correction: both modes walk intervals built from the tags stored on the events (`chronoState.tagMode` is `'Tracks'`), not from the separate Tags. "Tag" is shown (a browser test steps through such tags, `test_a20`); "UnlabeledTag" stays hidden ([DEBT-843](#debt-843-tags-kept-apart-from-the-events-are-legacy "Tags kept apart from the events are legacy")).
+**Fixed** (slice 9 step 9e, [ADR 0023](../../design/0023-slice-video-frame-path.md); maintainer, 2026-11-30, [Q66](../../QUESTIONS.md#q66)): `updateChrono` no longer calls `updateTagIntervals`, so the labels, the virtual intervals, the hide-invalid filter and the `showTagsChrono` switch of the data pass stay. Test: `test_za_redraw_keeps_the_derived_data`. "UnlabeledTag" stays hidden ([DEBT-843](#debt-843-tags-kept-apart-from-the-events-are-legacy "Tags kept apart from the events are legacy")); it now skips every labelled interval, and since an interval built from the events' tags has an observation, it can find nothing.
+
+Earlier: **not fixed** (maintainer, 2026-11-27). Correction: both modes walk intervals built from the tags stored on the events (`chronoState.tagMode` is `'Tracks'`), not from the separate Tags. "Tag" is shown (a browser test steps through such tags, `test_a20`); "UnlabeledTag" stays hidden ([DEBT-843](#debt-843-tags-kept-apart-from-the-events-are-legacy "Tags kept apart from the events are legacy")).
 
 Correction (2026-11-28): `test_a20` did not show that "Tag" worked, because it only tagged non-consecutive frames. "Tag" no longer uses the intervals ([DEBT-846](#debt-846-tag-nextprevious-skipped-tagged-observations "'Tag' Next/Previous skipped tagged observations")).
 
@@ -828,6 +831,8 @@ Checked in slice 8, step 16k: (a) the method is `defaultIfIDExists` of `IdPredic
 - **Links:** [BEH-422](view_cap-400-overlay-display-annotations.md#beh-422-shiftclick-creates-a-box-from-the-best-prediction "Shift+click creates a box from the best prediction"), [BEH-423](view_cap-400-overlay-display-annotations.md#beh-423-id-prediction-rules "ID prediction rules"), [ENT-001](view_entities.md#ent-001-observation-annotation-of-one-bee-in-one-frame "Observation (annotation of one bee in one frame)")
 
 ## DEBT-405: submit_bee failures are silent or misreported
+
+_(b) resolved 2026-11-29 (maintainer request): a refused commit from the ID field keeps the previous ID and reports no success ([ADR 0022](../../design/0022-id-conflict-policy-wrongid-dialog.md))._
 
 (a) `submit_bee` for a `db` box whose observation is missing from `Tracks` logs "Writing anyway" but prints "Internal issue", returns true before writing; the edit is silently lost. (b) `onKeyDown_IDEdit` calls `submit_bee(activeObject)` for a `new` box and ignores the result: when the ID already exists (red "Conflict of ID" message, nothing stored) it still sets `defaultSelectedBee` to the new ID and prints the green "ID changed + submitted", leaving the box with the attempted ID but unsaved. (c) `submit_bee` ignores the argument passed by `labelBee.js` (two call sites). [read] `labelbee/static/labelbee/js/SelectionControl.js` (`submit_bee`), `labelbee/static/labelbee/js/labelBee.js` (`onKeyDown_IDEdit`, `onKeyDown_NewIDEdit`). Intended: decide to write or fail loudly ([INV-001](view_invariants.md#inv-001-no-annotation-loss "No annotation loss")); a refused commit must not report success ([OQ-408](../../QUESTIONS.md#oq-408 "ID edit on a new box that conflicts with an existing ID")).
 
@@ -2006,7 +2011,7 @@ The "Tag" seek mode is shown (maintainer, 2026-11-27, after a correction): it wa
 
 | Control | Why [read] |
 |---|---|
-| Seek mode "UnlabeledTag" | It lists every tag interval, like "Tag" ([DEBT-311](#debt-311-redraw-overwrites-labeledvirtual-tag-intervals "Redraw overwrites labeled/virtual tag intervals"), [OQ-303](../../QUESTIONS.md#oq-303), not fixed) |
+| Seek mode "UnlabeledTag" | It lists the unlabelled tag intervals ([DEBT-311](#debt-311-redraw-overwrites-labeledvirtual-tag-intervals "Redraw overwrites labeled/virtual tag intervals"), fixed in slice 9 step 9e); with tags from the events there can be none |
 | "Delete FA Tags...", "Apply All Tag Fixes...", "Undo All Tag Fixes..." | They edit `AnnotationStore.getTags()` (`zoom/ZoomView.js`, `deleteFalsealarmTags`, `bakeTagFix` through `getCoveredTags`, `undoAllTagFixes`), not `obs.tag`. `bakeTagFix` also writes `obs.fix` and `obs.span` on events. All three redraw only the chronogram. Tests `test_f3`, `test_f12`, `test_g2` call the functions |
 
 Also [read]: in `bakeTagFix` the branch without argument declares an inner `let obs` (`zoom/ZoomView.js`), so the outer `obs` stays undefined and the next line would throw; the only caller found, `bakeAllTagFixes`, passes an argument.
@@ -2069,3 +2074,16 @@ Visible state: an orange outline around the video and chronogram area while the 
   - [labelbee/static/labelbee/css/custom.css](../../../labelbee/static/labelbee/css/custom.css)
 - **Tests:** `test_a21`
 - **Links:** ADR 0019
+
+## DEBT-848: `frameoffset` is applied in some frame lookups only
+
+_Maintainer, 2026-11-30: debt. Work from slice 9 on assumes `frameoffset` is 0; the existing offset handling is kept where that is easy._
+
+Display and hover look up the video frame `frame + frameoffset`; image difference and frame export use `frame`. With a non-zero offset (a page field) they take another frame. Not reproduced.
+
+- **Code:**
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `seekFrame`
+  - [labelbee/static/labelbee/js/video/HoverControl.js](../../../labelbee/static/labelbee/js/video/HoverControl.js): `query`
+  - [labelbee/static/labelbee/js/overlay/Overlay.js](../../../labelbee/static/labelbee/js/overlay/Overlay.js): `exportFrame`, `redrawVideoFrameDiff`, `redrawVideoFromCache`
+  - [labelbee/static/labelbee/js/video/VideoList.js](../../../labelbee/static/labelbee/js/video/VideoList.js): `frameoffset`
+- **Links:** [analysis 14](../../analysis/14-video-frame-path.md) Vid15, ADR 0023
