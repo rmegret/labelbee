@@ -142,7 +142,10 @@ VideoCanvas.prototype.holdPicture = function () {
   return this.heldPicture
 };
 VideoCanvas.prototype._seekTo = function (frame) {
-  if (this.following) this.following.frame = undefined // the last presented frame is no longer where the element is
+  if (this.following) { // the last presented frame is no longer where the element is
+    this.following.frame = undefined
+    this.following.from = frame
+  }
   this.api.seekTo({ frame: frame });
 };
 VideoCanvas.prototype._load = function (frame) {
@@ -238,12 +241,15 @@ VideoCanvas.prototype.play = function (direction) {
 // Reports each frame presented, by its own time. A report is drawn in its turn, so frames presented meanwhile are
 // dropped: the next report is that of the latest one
 VideoCanvas.prototype.followPresentedFrames = function () {
-  const following = this.following = {}
+  const following = this.following = { from: this.api.get() }
   const next = () => this.element.requestVideoFrameCallback((now, metadata) => {
     if (this.following !== following) return
     next()
-    following.frame = Math.round(metadata.mediaTime * this.api.frameRate)
-    this.events.frameReport(following.frame)
+    const frame = Math.round(metadata.mediaTime * this.api.frameRate)
+    // Played forward, nothing comes before the start: such a frame was loaded before (ahead, with two buffers)
+    if (frame < following.from) return
+    following.frame = frame
+    this.events.frameReport(frame)
   })
   next()
 };

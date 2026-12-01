@@ -1196,3 +1196,18 @@ def test_zb_a_step_that_does_not_load_is_given_up(ui, buffers):
     assert ui.js(NOW) == {"frame": 13, "shown": 13, "mode": "video"}
     assert not ui.js(PENDING)
 
+
+# a frame loaded before play can be reported as presented only after it started: here the report is sent by the test
+LATE_FRAME = """() => { const v = videoControl.live.element; window.__callbacks = [];
+  v.requestVideoFrameCallback = (cb) => __callbacks.push(cb);
+  videoControl.playForwards(); __callbacks[0](0, { mediaTime: 12 / 20 }); }"""
+
+
+def test_zb_a_frame_from_before_the_start_of_play_is_not_taken_as_played(ui):
+    _open(ui)
+    _seek(ui, 14)
+    _quiet(ui)
+    _clear(ui)
+    ui.js(LATE_FRAME)
+    assert 12 not in _changed_frames(ui)
+    assert ui.js("videoControl.live.following.frame") != 12
