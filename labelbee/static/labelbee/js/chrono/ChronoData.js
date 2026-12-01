@@ -377,7 +377,7 @@ export function onTagsParametersChanged() {
   // Callback when tags chronogram computation parameters have changed
   refreshTagsParameters();
   refreshChronogram();
-  videoControl.refresh();
+  refresh.overlayRebuild();
 }
 export function onTagsParametersSelectChanged(event) {
   $("#tagsIntervalFilter").val($("#tagsIntervalFilterSelect").val());

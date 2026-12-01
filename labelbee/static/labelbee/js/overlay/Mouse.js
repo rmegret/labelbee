@@ -357,7 +357,7 @@ function onMouseDown_selectMultiframe(option) {
     if (tmp.id != null) {
       console.log("onMouseDown_selectMultiframe: found id=", tmp.id);
       selection.select(videoControl.getCurrentFrame(), tmp.id);
-      videoControl.refresh();
+      refresh.overlayRebuild();
     } else {
       deselectBee();
       refresh.selection();
@@ -407,7 +407,7 @@ function onMouseDown_selectMultiframe(option) {
     if (!done) {
       console.log("onMouseDown_selectMultiframe: not found Obs nor Tag");
       deselectBee();
-      videoControl.refresh();
+      refresh.overlayRebuild();
     }
   }
 }
@@ -702,7 +702,7 @@ export function onObjectDeselected(option) {
       // Remove tmp rect as soon as it becomes inactive
       overlay.canvas1.remove(overlay.lastActiveRect);
       overlay.lastActiveRect = null;
-      videoControl.refresh();
+      if (!refresh.running) refresh.overlayRebuild(); // fired by the clear of a rebuild: that one redraws
     }
   }
 }

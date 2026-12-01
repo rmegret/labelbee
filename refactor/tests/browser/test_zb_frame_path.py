@@ -845,7 +845,7 @@ def test_zb_cache_mode_without_a_picture_leaves_no_older_picture_under_the_overl
     _open(ui)
     _cache_mode(ui)
     assert ui.js(CORNER) != [221, 221, 221]
-    ui.js("() => { videoControl.currentImage = undefined; videoControl.refresh(); }")
+    ui.js("() => { videoControl.currentImage = undefined; refresh.overlayRebuild(); }")
     assert ui.js(CORNER) == [221, 221, 221]
 
 
@@ -988,14 +988,14 @@ def test_zb_two_buffers_show_the_time_fields_of_the_frame_asked_for(ui):
     for f in (19, 21, 39, 20):
         _seek(ui, f)
         _quiet(ui)
-        ui.js("() => { videoControl.refresh(); }")
+        ui.js("() => { refresh.overlayRebuild(); }")
         expected[f] = ui.js(TIMES)
     _two_buffers(ui)
     for action, frame in (("seekFrame(19)", 19), ("forward(2)", 21), ("seekFrame(39)", 39), ("seekFrame(20)", 20)):
         ui.js(f"() => {{ videoControl.{action}; }}")
         _wait_frame(ui, frame)
         _quiet(ui)
-        ui.js("() => { videoControl.refresh(); }")
+        ui.js("() => { refresh.overlayRebuild(); }")
         assert ui.js(TIMES) == expected[frame], frame
 
 
@@ -1264,3 +1264,15 @@ def test_zb_a_frame_from_before_the_start_of_play_is_not_taken_as_played(ui):
     assert 12 not in _changed_frames(ui)
     assert ui.js("videoControl.live.following.frame") != 12
 
+
+
+def test_zb_9o_videocontrol_only_signals_and_draws_the_shown_picture_on_request(ui):
+    """ADR 0023 step 9o: the page does the views (refresh.frame), VideoControl is only asked for information, plus drawShown."""
+    _open(ui)
+    _seek(ui, 5)
+    _quiet(ui)
+    assert ui.js("['onFrameChanged', 'refresh', 'hardRefresh', 'updateTimeFields'].filter((m) => typeof videoControl[m] === 'function')") == []
+    assert ui.js("""() => { const c = document.createElement('canvas'); c.width = c.height = 8;
+      return videoControl.drawShown(c.getContext('2d'), 0, 0) }""") is True
+    assert ui.js("""() => { videoControl.setMode('cache'); const c = document.createElement('canvas'); c.width = c.height = 8;
+      videoControl.currentImage = undefined; return videoControl.drawShown(c.getContext('2d'), 0, 0) }""") is False

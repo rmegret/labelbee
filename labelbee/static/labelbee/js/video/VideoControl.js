@@ -3,7 +3,6 @@
 // ## VideoControl
 // Video Control: frame/time conversion, seek
 
-import { instrument } from "../core/RefreshInstrumentBridge.js";
 import { VideoCache } from "./VideoCache.js";
 import { VideoCanvas } from "./VideoCanvas.js";
 import { HoverControl } from "./HoverControl.js";
@@ -14,7 +13,8 @@ import { logging, frameMark } from "../core/Notifier.js";
 //var LRUCache = require("extern/lru_cache-master/index").LRUCache
 
 
-// `page`: what the page does at the control's request (core/VideoPageWiring.js)
+// `page`: what the page does for the control (core/VideoPageWiring.js). The control only signals through it (frameShown,
+// redrawNeeded, videoSizeChanged...) and is asked for information; it is never told to draw or refresh.
 export function VideoControl(videoTagId, page) {
   if (this === window) {
     console.log(
@@ -25,14 +25,13 @@ export function VideoControl(videoTagId, page) {
 
   /* Emit events:
         video:loaded
-        frame:changed
+        frame:changed (triggered by core/FrameViews.js, once the views of the frame are drawn)
         previewframe:changed
         videosize:changed
     */
 
   this.page = page;
   this.isValidVideo = false;
-  this.flagCopyVideoToCanvas = true;
   this.seekWallTime = 0;
   this.seekTiming = false;
   this.playbackRate = 1;
@@ -331,9 +330,18 @@ VideoControl.prototype.dropLiveRequest = function () {
   if (this.liveTicket && this.isLatest(this.liveTicket)) this.newTicket()
   this.liveTicket = undefined
 };
-// The picture of the shown frame, for every view that draws it
+// The picture of the shown frame in video mode: the <video>, or the held copy of the shown frame
 VideoControl.prototype.getShownPicture = function () {
   return this.currentImage || this.live.getPicture()
+};
+// Paints the shown picture on `ctx`: the arguments of `drawImage` follow the picture (`dx, dy` or the source and destination
+// rectangles). False when there is none to paint (a cache mode whose frame is not there). Views never test live or cache.
+VideoControl.prototype.drawShown = function (ctx, ...rect) {
+  const picture = this.isLiveMode() ? this.getShownPicture() : this.currentImage
+  if (!picture) return false
+  // The picture is always copied: the canvas is the frame the overlay is drawn on, in sync with it
+  ctx.drawImage(picture, ...rect)
+  return true
 };
 // When frame N is there: it is copied, then N+1 is requested, so it loads while N is drawn. N+1 cannot be presented
 // before that draw is over
@@ -372,7 +380,7 @@ VideoControl.prototype.setMode = function (mode) {
   }
   this.currentMode = mode
   // No video to ask: nothing to show yet (a load requests its own frame)
-  if (!this.isValidVideo || this.flagLoadingVideo) this.hardRefresh()
+  if (!this.isValidVideo || this.flagLoadingVideo) this.page.redrawNeeded()
   else this.seekFrame(frame)
 };
 VideoControl.prototype.startSeekTimer = function () {
@@ -606,12 +614,14 @@ VideoControl.prototype.getCurrentVideoFrame = function () {
   return this.live.getFrame() - getVideoInfo().frameoffset;
 };
 VideoControl.prototype.getCurrentFrame = function () {
-  // Modified only by onFrameChanged
+  // Modified only by present
   // To try to sync currentFrame with the actual frame shown
   return this.currentFrame;
 };
+// In seconds, or as text (h:m:s.ms) when `format` is true
 VideoControl.prototype.getCurrentVideoTime = function (format) {
-  return this.live.getMilliseconds() / 1000.0;
+  const seconds = this.live.getMilliseconds() / 1000.0;
+  return format ? this.live.formatTime(seconds) : seconds;
 };
 VideoControl.prototype.getCurrentRealDate = function (format) {
   var D = new Date(getVideoInfo().starttime);
@@ -707,82 +717,8 @@ VideoControl.prototype.present = function (source, frame, picture) {
   this.currentFrame = frame;
   this.currentImage = picture;
   this.settlePending()
-  this.page.frameShown()
-};
-
-// What follows a change of the shown frame; also called to draw it again (refresh.frame)
-VideoControl.prototype.onFrameChanged = function (event) {
-  if (logging.frameEvents) console.log("frameChanged", this.currentFrame);
-
-  this.page.beforeDraw(this);
-  this.hardRefresh();
-  const drawnFrame = this.currentFrame;
-  frameMark('drawn', drawnFrame); // picture and overlay are drawn (not: shown on the screen)
-
-  // Trigger public event
-  // listened by:
-  // - ChronoControl to change trackWindow View and timeMark View
-  // - OverlayControl to redraw overlay
-  // (Update: videoControl.hardRefresh calls overlay.hardRefresh directly. Synchronicyt issue?)
-  $(this).trigger('frame:changed')
-  frameMark('views', drawnFrame); // the listeners of frame:changed are done
-  if (logging.frameTiming) requestAnimationFrame(() => frameMark('animationframe', drawnFrame));
+  this.page.frameShown() // the page shows the frame: picture, overlay and the other views (refresh.frame)
   if (this.currentMode != "cache-preview" && this.isPlayEnd(this.currentFrame)) this.pause();
-}
-
-// "Video Time" and "Real Time": they also change with the start time and the real FPS (hub step refresh.timeBase)
-VideoControl.prototype.updateTimeFields = function () {
-  function toLocaleISOString(date) {
-    // Polyfill to get local ISO instead of UTC http://stackoverflow.com/questions/14941615/how-to-convert-isostring-to-local-isostring-in-javascript
-    function pad(n) {
-      return ("0" + n).substr(-2);
-    }
-
-    var day = [
-      date.getFullYear(),
-      pad(date.getMonth() + 1),
-      pad(date.getDate()),
-    ].join("-"),
-      time = [date.getHours(), date.getMinutes(), date.getSeconds()]
-        .map(pad)
-        .join(":");
-    if (date.getMilliseconds()) time += "." + date.getMilliseconds();
-    var o = date.getTimezoneOffset();
-    var h = Math.floor(Math.abs(o) / 60);
-    var m = Math.abs(o) % 60;
-    o = o === 0 ? "Z" : (o < 0 ? "+" : "-") + pad(h) + ":" + pad(m);
-    return day + "T" + time; //+o;
-  }
-
-  $("#vidTime").html(
-    "Video Time: " + this.live.formatTime(this.getCurrentVideoTime())
-  );
-  $("#realTime").html(
-    "Real Time: " + toLocaleISOString(this.getCurrentRealDate())
-  );
-};
-
-VideoControl.prototype.updateVideoControlForm = function () {
-  $('#currentFrame').val('' + this.currentFrame)
-  this.updateTimeFields();
-};
-
-VideoControl.prototype.hardRefresh = function () {
-  // Hard refresh when video or frame changed
-
-  if (logging.frameEvents) console.log("hardRefresh", this.currentFrame);
-
-  this.refresh();
-};
-VideoControl.prototype.refresh = function () {
-  // Refresh when frame changed
-
-  if (logging.frameEvents)
-    console.log("videoControl.refresh", this.currentFrame);
-
-  this.updateVideoControlForm();
-
-  this.page.draw(this);
 };
 
 // #MARK ## Loading
@@ -834,7 +770,7 @@ VideoControl.prototype.onVideoError = function (event) {
     this.flagLoadingVideo = false;
     
     this.onVideoSizeChanged();
-    this.hardRefresh();
+    this.page.redrawNeeded();
   }
 
 };
@@ -921,7 +857,7 @@ VideoControl.prototype.onVideoLoaded2 = async function () {
   } else {
     console.log("onVideoLoaded2 delayedSeekFrame undefined")
     this.seekFrame(0);
-    this.afterLoadTimer = setTimeout(() => { this.hardRefresh(); }, 500);
+    this.afterLoadTimer = setTimeout(() => { this.page.redrawNeeded(); }, 500);
   }
 
   $(this).trigger("video:loaded");
@@ -942,6 +878,3 @@ VideoControl.prototype.delayedSeek = function (frame) {
   }
 }
 
-// Entry points of the refresh (ADR 0009 step 0): logged by `refreshLog`
-VideoControl.prototype.refresh = instrument("overlay", "VideoControl.refresh", VideoControl.prototype.refresh);
-VideoControl.prototype.onFrameChanged = instrument("frame", "VideoControl.onFrameChanged", VideoControl.prototype.onFrameChanged);

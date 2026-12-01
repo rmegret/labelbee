@@ -100,14 +100,14 @@ not from a configuration, and runs the pipelined and cache plays. These close wh
 
 | Item | Place |
 |---|---|
-| play buttons and the other video controls (frame and time fields) | stay in `VideoControl` |
+| play buttons and the other video controls | stay in `VideoControl`; the frame and time fields are views of the frame, written by `core/FrameViews.js` (9o) |
 | `#cache-status`, `#videoCacheSize` | the page fields move up to `VideoControl`, which only shows and forwards; data and tracking stay in the driver |
-| selection, URL hash, overlay, form, chronogram calls on a new frame or video | the page wiring, through a callback `VideoControl` is given ([Q70](../QUESTIONS.md#q70)) |
+| selection, URL hash, overlay, form, chronogram calls on a new frame or video | `refresh.frame()` runs them (`core/FrameViews.js`, 9o); `VideoControl` only signals through a callback it is given ([Q70](../QUESTIONS.md#q70)) |
 | video list, metadata and info form, server loads | a video session file, above `VideoControl` |
 
-Neither `VideoControl` nor `VideoCache` draws on the screen. `VideoControl` and the drivers import no page object.
+Neither `VideoControl` nor `VideoCache` owns a view: the only drawing is `drawShown(ctx, ...)`, the shown picture painted on a context a view gives it (9o). `VideoControl` and the drivers import no page object.
 Outside modules use `VideoControl` (`shown`, `getCurrentFrame()`, its methods), not `video`, `currentImage`, `currentMode`, `videoCache` (Vid12).
-Since step 9j they call `getVideoUrl`, `isLiveMode`, `getShownPicture`, `getShownImage` (these four are `shown`, with `getCurrentFrame()`),
+Since step 9j they call `getVideoUrl`, `isLiveMode`, `getShownPicture`, `getShownImage` (these four are `shown`, with `getCurrentFrame()`), `drawShown` (9o),
 `requestFrameImage`, `peekFrameImage`, `frameState`, `prefetchFrames`, `getFrameCrop`, `cancelCacheQueue`, `resetCache` and the cache status methods.
 
 **Preview video** ([Q67](../QUESTIONS.md#q67)): removed. It comes back only once `VideoCanvas` is encapsulated enough to run two of them in
@@ -161,6 +161,22 @@ parallel, using the main or the preview video according to bandwidth or need. Ho
   present would drop a draft selection and run the one-time `frame:changed` listeners and the pause at the last frame again although the
   frame did not change, and a view must not call `refresh`. Picture and overlay cannot mix; the repaint stays outside `refresh` (Vid6).
 
+- 9o, direction of calls: the frame is ready, then the page refreshes; nothing goes back to `VideoControl` to be done. Before, `present`
+  went through `frameShown`, the hub and the bridge to `VideoControl.onFrameChanged`, which called the page back (`beforeDraw`, `draw`),
+  which asked `VideoControl` again for the picture. Now `VideoControl` sets `shown` and calls `frameShown` (= `refresh.frame()`); the step is
+  `showFrame` of `core/FrameViews.js`: `#frame=` of the URL, selection, frame and time fields, frame link, `overlay.hardRefresh()`, the
+  `drawn` mark, `frame:changed` (chronogram), the `views` mark. `rebuildOverlay` of the same file is the step of `refresh.overlayRebuild()`
+  (fields, link, overlay). `VideoControl.onFrameChanged`, `refresh`, `hardRefresh`, `updateVideoControlForm`, `updateTimeFields` and the
+  callbacks `beforeDraw` and `draw` are removed; a view that called `videoControl.refresh()` calls `refresh.overlayRebuild()`. The pause
+  at the last frame is a state of `VideoControl`: it runs in `present` after `frameShown` returns (it was in `onFrameChanged`, so a frame
+  step dropped by the hub guard skipped it). Where `VideoControl` called `hardRefresh` itself (invalid video, load error, 500 ms after a
+  load) it now calls the callback `redrawNeeded` (= `refresh.overlayRebuild()`).
+- 9o, drawing: `drawShown(ctx, ...dest)` paints the shown picture (the `<video>`, its held copy, or the cache image) with the arguments of
+  `drawImage` after the picture, and returns false when there is none (a cache miss). Overlay and zoom no longer test live or cache, nor
+  read `flagCopyVideoToCanvas`, which nothing ever set to false: the flag and its "video under the canvas" branch are removed. The overlay keeps
+  its messages ("Could not load video", "not in cache"). The image difference keeps reading the cache (`peekFrameImage`).
+- 9o, listeners: `frame:changed` keeps its listeners and order (chronogram time mark, track window twice); not changed here.
+
 - 9i: `VideoCache` announces that its counts changed (`onCountsChanged`, `counts()`); `VideoControl` writes `#cache-status` and handles
   the size field. The page work of a load (load dialog, status line, video name and links) is in `video/VideoSession.js`, reached through
   the same callback object (`videoRequested`, `videoLoaded`, `videoLoadFailed`). `onVideoLoaded` and `loadVideoInfo`, which nothing calls,
@@ -192,6 +208,7 @@ It covers topic C of [ADR 0018](0018-dependency-cleanup.md#topics) and the video
 | 9l two buffers | a mode of the live video with two canvas buffers, and a button to compare it with one ([Q74](../QUESTIONS.md#q74)); first, `VideoCanvas` cleaned until the mode changes only a few connections | none unless switched on |
 | 9m step runs | quick arrow steps draw frames on the way, forward only; on the live video one step load at a time (Decision 1, runs of steps) | frames shown during quick steps |
 | 9n option fields | video settings, "Frame loading": frames prepared ahead and behind (one value for both drivers), delay of the waiting mark; "Two Buffers" also next to "Image Cache". Not saved. Timeouts stay in the code | new controls |
+| 9o frame views | `VideoControl` signals, `core/FrameViews.js` runs the views of the frame; one `drawShown` for overlay and zoom; no call back into `VideoControl` | none |
 
 `VideoWebCodec` and image-sequence drivers are not in this slice.
 

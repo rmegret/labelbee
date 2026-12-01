@@ -89,7 +89,7 @@ carries `@pytest.mark.dirty_writes_expected` (it skips the strict check of its o
 
 Not reachable from the page, so not in the list: the `span` creation in `OverlayControl.js` `hardRefresh` (`:1537`). A write from there would fail the strict run.
 
-`ui.settle()` (used by `click_box` and `shift_click_background`) waits for the `hardRefresh` that the page schedules 500 ms after a
+`ui.settle()` (used by `click_box` and `shift_click_background`) waits for the redraw (`redrawNeeded`) that the page schedules 500 ms after a
 video loads (`VideoControl.js` `onVideoLoaded2`); it rebuilds the fabric objects and made the drag test fail about 1 run in 8.
 It waits for that timer itself, not for a time since the load: an init script of every page (`POST_LOAD_TIMERS_JS` in `helpers.py`)
 counts the pending timers in `window.__postLoadTimers` and `settle()` waits for 0 and two frames (about 550 ms after the load, it was a

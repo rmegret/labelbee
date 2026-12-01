@@ -5,6 +5,7 @@
 // became fields). Built by the overlay constructor, `OverlayOptions` is installed on window by labelbeeBridge.js.
 // `videoControl` and `overlay` come from core/PageObjects.js.
 import { videoControl } from '../core/PageObjects.js';
+import { refresh } from '../annotation/RefreshBridge.js';
 
 function selectboxSetOptions(selectbox, options, names) {
   selectbox.find("option").remove();
@@ -166,12 +167,12 @@ export class OverlayOptions {
   onShowTagsChanged() {
     this.showTags = $("#showTags")[0].checked;
     this.showTagsOrientation = $("#showTagsOrientation")[0].checked;
-    videoControl.refresh();
+    refresh.overlayRebuild();
   }
   onShowTagsTracksChanged() {
     this.showTagsTracks = $("#showTagsTracks")[0].checked;
     this.showSelectedTagsTracks = $("#showSelectedTagsTracks")[0].checked;
-    videoControl.refresh();
+    refresh.overlayRebuild();
   }
 
   selectboxTagMarkerInit() {

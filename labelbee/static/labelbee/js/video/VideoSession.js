@@ -9,6 +9,7 @@ import { getVideoInfo } from "./VideoInfo.js";
 import { url_for } from "../core/Utils.js";
 import { tagsFromServer } from "../commands/LoadFromServer.js";
 import { logging } from "../core/Notifier.js";
+import { refresh } from '../annotation/RefreshBridge.js';
 
 export function videoRequested() {
   statusWidget.statusRequest("videoLoad", []);
@@ -59,7 +60,7 @@ export function onVideoLoaded(videoControl, event) {
 
   $(videoControl).trigger("video:loaded");
 
-  videoControl.hardRefresh();
+  refresh.overlayRebuild();
 
   statusWidget.statusRequest("tagsLoad", []);
   tagsFromServer(getVideoInfo().tags.videoTagURL);

@@ -97,6 +97,7 @@ import * as VideoInfo from './video/VideoInfo.js';
 import * as VideoList from './video/VideoList.js';
 import * as VideoSession from './video/VideoSession.js';
 import * as VideoPageWiring from './core/VideoPageWiring.js';
+import * as FrameViews from './core/FrameViews.js';
 import * as VideoListBrowser from './dialogs/VideoListBrowser.js';
 import * as ZoomView from './zoom/ZoomView.js';
 
@@ -110,5 +111,5 @@ export const DEBUG_MODULES = Object.freeze({
   Csrf, LocalFile, ServerIO, labelBee, ChronoLayout, FitControls, NavMenu, PanelRows, ShowHide, SplitLayout, TouchResize,
   VideoSettings, BeeRect, Drawing, LongPress, Mouse, SelectedAnnotation, Overlay, OverlayOptions, TimelinePicker, Transform, SelectionControl, Login,
   HoverControl, VideoCache, VideoCanvas, SeekDecoder, VideoControl, VideoInfo, VideoList, ZoomView, FileHead, FirstFrameImage,
-  EventRows, FlatTracks, TagIntervals, VideoPageWiring, VideoSession,
+  EventRows, FlatTracks, TagIntervals, FrameViews, VideoPageWiring, VideoSession,
 });

@@ -24,6 +24,9 @@ export class Refresh {
     this.#steps = steps;
   }
 
+  /** True while a refresh runs: a handler of an event the refresh itself fires (fabric `object:deselected`) can skip its own refresh call. */
+  get running() { return this.#running; }
+
   #run(name, fn) {
     if (this.#running) {
       logError(`refresh.${name}: called during a refresh, dropped (a view must not refresh, nor write the store)`);

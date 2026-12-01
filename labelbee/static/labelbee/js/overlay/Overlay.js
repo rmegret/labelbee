@@ -409,45 +409,25 @@ OverlayControl.prototype.redrawVideoFrame = function() {
     return;
   }
 
-  if (videoControl.isLiveMode()) {
-    let video = videoControl.getShownPicture(); // the <video>, or the held copy of the shown frame
-    if (videoControl.flagCopyVideoToCanvas) {
-      // Copy video to canvas for fully synchronous display
-      overlay.ctx.drawImage(video,
-        overlay.canvasTransform[4], overlay.canvasTransform[5],
-        overlay.canvasTransform[0] * w, overlay.canvasTransform[3] * h,
-        0, 0, w, h);
-    } else {
-      // Rely on video under canvas. More efficient (one copy less), but
-      // may have some time discrepency between video and overlay
-      overlay.ctx.clearRect(
-        0, 0,
-        (video.videoWidth * extraScale) / overlay.transformFactor,
-        (video.videoHeight * extraScale) / overlay.transformFactor
-      );
-    }
-  } else { // cache modes
-    let img = videoControl.getShownImage()
-    if (!img) {
-      console.log("overlay.redrawVideoFrame: cacheImage null. ABORT")
-      overlay.ctx.save();
-      overlay.ctx.setTransform(1, 0, 0, 1, 0, 0);
-      var lineHeight = overlay.ctx.measureText("M").width * 1.2;
-      overlay.ctx.fillStyle = "#DDD";
-      overlay.ctx.fillRect(0, 0, w, h); // no older picture stays under the overlay of this frame
-      overlay.ctx.fillStyle = "#00F";
-      overlay.ctx.font = "12px Verdana";
-      overlay.ctx.textAlign = "center";
-      overlay.ctx.textBaseline = "middle";
-      overlay.ctx.fillText("Frame "+String(videoControl.currentFrame)+" not in cache", 10, lineHeight);
-      overlay.ctx.restore();
-      overlay.canvas1.clear();
-      return;
-    }
-    overlay.ctx.drawImage(img,
+  // The picture is copied to the canvas for a fully synchronous display with the overlay
+  if (!videoControl.drawShown(overlay.ctx,
       overlay.canvasTransform[4], overlay.canvasTransform[5],
       overlay.canvasTransform[0] * w, overlay.canvasTransform[3] * h,
-      0, 0, w, h);
+      0, 0, w, h)) {
+    console.log("overlay.redrawVideoFrame: no picture of the shown frame. ABORT")
+    overlay.ctx.save();
+    overlay.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    var lineHeight = overlay.ctx.measureText("M").width * 1.2;
+    overlay.ctx.fillStyle = "#DDD";
+    overlay.ctx.fillRect(0, 0, w, h); // no older picture stays under the overlay of this frame
+    overlay.ctx.fillStyle = "#00F";
+    overlay.ctx.font = "12px Verdana";
+    overlay.ctx.textAlign = "center";
+    overlay.ctx.textBaseline = "middle";
+    overlay.ctx.fillText("Frame "+String(videoControl.currentFrame)+" not in cache", 10, lineHeight);
+    overlay.ctx.restore();
+    overlay.canvas1.clear();
+    return;
   }
 
   // Replaces the picture just painted, once the frames it needs are there

@@ -227,7 +227,7 @@ def test_l14_show_tree_format(ui, sample_dir):
     print("\n" + out)
     assert re.match(r"^\d+ store update \d+/\S+ 0 \[.+\] 0$", lines[0])                                  # top level: no indent, instant, with its trigger
     assert any(re.match(r"^\d+ refresh refresh\.rebuild [\d.]+ \[.+\] [\d.]+$", l) for l in lines)           # a refresh call is top level
-    assert any(re.match(r"^  \d+ overlay VideoControl\.refresh [\d.]+ \[.+\] [\d.]+$", l) for l in lines)   # its step: 2 spaces
+    assert any(re.match(r"^  \d+ overlay FrameViews\.rebuildOverlay [\d.]+ \[.+\] [\d.]+$", l) for l in lines)   # its step: 2 spaces
     assert any(re.match(r"^    \d+ overlay OverlayControl\.hardRefresh [\d.]+ \[.+\] [\d.]+$", l) for l in lines)   # child: 4 spaces
     assert any(l.startswith("      ") for l in lines)                                            # grandchildren: 6 spaces
 
@@ -251,7 +251,7 @@ def test_l15_refresh_calls_and_audit(ui, sample_dir):
     ui.js("refreshLog.clear(); refresh.rebuild()")
     got = ui.js("refreshLog.tree()")
     print("[refresh] refresh.rebuild:", got)
-    assert got.startswith("refresh.rebuild(") and "VideoControl.refresh" in got
+    assert got.startswith("refresh.rebuild(") and "FrameViews.rebuildOverlay" in got
 
 
 def test_l16_overlay_writers_leave_no_store_write_unrefreshed(ui, sample_dir):
@@ -407,7 +407,7 @@ def test_l22_loaders_refresh_once(ui, name):
     ui.wait_js("Object.keys(events.toObject()).length > 0")
     ui.settle(1000)
     tree = ui.js("refreshLog.tree()")
-    assert tree.count("refreshChronogram(") == 1 and tree.count("VideoControl.onFrameChanged(") == 1, tree
+    assert tree.count("refreshChronogram(") == 1 and tree.count("FrameViews.showFrame(") == 1, tree
 
 
 def test_l23_selection_model_follows_fabric(ui, sample_dir):
@@ -459,4 +459,4 @@ def test_l24_overlay_update_redraws_over_a_clean_frame(ui, sample_dir):
     ui.settle(300)
     assert ui.mod("core/RefreshInstrumentBridge.js", "M.refreshInstrumented.missing") == []
     calls = ui.js("refreshLog.tree()")
-    assert "hardRefresh" not in calls and "videoControl.refresh" not in calls, calls
+    assert "hardRefresh" not in calls and "FrameViews.rebuildOverlay" not in calls, calls

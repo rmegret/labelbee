@@ -30,7 +30,7 @@ INSTALL = """() => {
   };
   const wrap = (o, label, m) => { const f = o[m]; o[m] = function (...a) { return around(label + m + '()', f, this, a); }; };
   for (const m of ['update', 'rebuild', 'chrono', 'chronoHeight', 'overlayRebuild', 'overlayUpdate', 'form', 'zoom', 'frame', 'selection']) wrap(refresh, 'refresh.', m);
-  for (const m of ['seekFrame', 'onFrameChanged', 'hardRefresh', 'refresh']) wrap(videoControl, 'videoControl.', m);
+  wrap(videoControl, 'videoControl.', 'seekFrame');
   wrap(overlay, 'overlay.', 'hardRefresh');
   return listeners.sort();
 }"""
