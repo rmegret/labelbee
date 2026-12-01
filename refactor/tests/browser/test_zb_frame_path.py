@@ -511,7 +511,7 @@ def test_zb_cache_play_stops_after_a_failed_decode(ui):
 
 
 # (mode, direction, option of playForwards/playBackwards, start, last frame): native, frame by frame, cache
-ENDS = [("video", "playForwards", None, 35, 39), ("video", "playForwards", 50, 36, 39),
+ENDS = [("video", "playForwards", None, 35, 39), ("video", "playForwards", 2, 36, 39),
         ("cache", "playForwards", None, 37, 39), ("video", "playBackwards", None, 3, 0),
         ("video", "playBackwards", 2, 3, 0), ("cache", "playBackwards", None, 2, 0)]
 
@@ -552,9 +552,22 @@ def test_zb_video_play_every_frame_skips_none(ui):
     _open(ui)
     _seek(ui, 5)
     _clear(ui)
-    frames, _ = _play(ui, 1000 / 20, 6)
+    frames, _ = _play(ui, 2, 6)                           # 2: the option of Ctrl+Space
     assert frames[:6] in ([5, 6, 7, 8, 9, 10], [6, 7, 8, 9, 10, 11]), frames
     assert all(b - a in (0, 1) for a, b in zip(frames, frames[1:])), frames
+
+
+@pytest.mark.parametrize("mode,option", [("video", None), ("video", 2), ("cache", None)])
+@pytest.mark.parametrize("play,button,other", [("playForwards", "#play", "#playbackward"),
+                                               ("playBackwards", "#playbackward", "#play")])
+def test_zb_the_button_of_the_running_direction_is_marked(ui, mode, option, play, button, other):
+    _open(ui)
+    if mode == "cache":
+        _cache_mode(ui)
+    _seek(ui, 20)
+    marked = f"[$('{button}').hasClass('playing'), $('{other}').hasClass('playing')]"
+    assert ui.js(f"(o) => {{ videoControl.{play}(o); return {marked}; }}", option) == [True, False]
+    assert ui.js(f"() => {{ videoControl.pause(); return {marked}; }}") == [False, False]
 
 
 def test_zb_video_native_play_moves_forward_and_pause_settles_on_the_picture(ui):

@@ -423,7 +423,7 @@ VideoControl.prototype.frameToTime = function (frame) {
 // #MARK ## View
 
 VideoControl.prototype.updateNavigationView = function () {
-  let playingState = this.video2.playingState();
+  const playingState = this.playingState;
   if (playingState == "paused") {
     $("#play").value = "Play";
     $("#play").removeClass("playing");
@@ -442,7 +442,7 @@ VideoControl.prototype.updateNavigationView = function () {
     $("#playbackward").value = "Pause";
     $("#playbackward").addClass("playing");
   } else {
-    console.log("ERROR: unknown video2.playingState():", playingState);
+    console.log("ERROR: unknown playingState:", playingState);
   }
 };
 
