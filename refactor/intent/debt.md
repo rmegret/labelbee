@@ -361,7 +361,7 @@ Globals created by assignment without declaration [read unless noted]: `videoLis
 
 ## DEBT-220: Cache-mode playback never stops at the end
 
-At the last/first frame `seekFrame` rejects the request but `playTick` has already incremented `playFrame`, so `currentFrame != playFrame` stays true and `playTick` re-arms `requestAnimationFrame` forever with `playingState` still `playingForwards`/`playingBackwards` [read]. [round 1, not re-read]: in `video` mode the native `ended` event stops the listener, but `playingState` is not reset to `paused` (Space then pauses; the first press looks like it does nothing).
+**Fixed** in slice 9 step 9c: playback pauses at the first or last frame, in both modes.
 - **Code:**
   - `VideoControl.js`: `VideoControl.playTick`, `VideoControl.playPauseVideo`
 - **Links:** BEH-223, BEH-225

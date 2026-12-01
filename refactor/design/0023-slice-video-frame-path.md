@@ -121,6 +121,13 @@ parallel, using the main or the preview video according to bandwidth or need. Ho
 
 - 9g, pending indicator: a dashed orange outline on the frame field, after 200 ms (the colour of a pending hover mark). To be judged in use.
 
+- 9g, play flows: native play already follows the dropping rule, as each report is drawn in its own turn (pinned by a test with a slowed
+  draw); it still follows `timeupdate` and a timer, and its move to frame callbacks goes with the `VideoCanvas` driver (Vid16). Ctrl+Space
+  and Ctrl+Shift+Space are the pipelined play, in `VideoControl` until 9j, with one held copy (not yet two buffers). A request waits for
+  both `seeked` and the frame callback. No measurable gain over the former every-frame play: 10.0 and 10.9 frames drawn per s against 9.7
+  and 11.2 (one headless run per size, `refactor/scratch/slice9-9g-*`); speed is 9k. "Video Time" and "Real Time" show the element's time,
+  so the loading frame (Vid8). Frame callbacks do not run in a hidden tab: pipelined play waits there.
+
 ## Link with refresh
 
 This slice makes the pictures a proper late source of the refresh graph and removes the backward write that blocks it (Rfr2).

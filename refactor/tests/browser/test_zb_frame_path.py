@@ -656,3 +656,128 @@ def test_zb_pending_is_not_left_by_a_repeated_hover_or_a_quick_live_seek(ui):
     _wait_frame(ui, 20)
     _quiet(ui, 500)
     assert not ui.js(PENDING)
+
+
+# ---- the two play flows
+
+# a pipelined request is complete only when the test releases it; the element has its picture before that
+GATE_JS = r"""() => {
+  const load = videoControl.loadLivePicture.bind(videoControl);
+  window.__gates = new Map();
+  videoControl.loadLivePicture = async (frame) => {
+    await load(frame);
+    await new Promise((resolve) => __gates.set(frame, resolve));
+  };
+  window.__release = (f) => { __gates.get(f)(); __gates.delete(f); };
+}"""
+
+
+def _release(ui, frame):
+    ui.wait_js("(f) => __gates.has(f)", frame)
+    ui.js("(f) => __release(f)", frame)
+
+
+def test_zb_pipelined_play_requests_the_next_frame_before_drawing_the_current_one(ui):
+    _open(ui)
+    _seek(ui, 5)
+    _clear(ui)
+    frames, changed = _play(ui, 2, 6)
+    assert frames == list(range(6, 6 + len(frames)))
+    assert all(c["shown"] == c["frame"] for c in changed), changed
+    marks = _marks(ui)
+    for n in range(6, 11):
+        assert marks.index(["requested", n + 1]) < marks.index(["drawn", n]) < marks.index(["drawn", n + 1]), marks
+
+
+def test_zb_redraws_during_a_pipelined_load_keep_the_shown_picture(ui):
+    _open(ui)
+    _seek(ui, 5)
+    ui.js(GATE_JS)
+    _clear(ui)
+    ui.js("() => { videoControl.playForwards(2); }")
+    _release(ui, 6)
+    ui.wait_js("__gates.has(7)")                          # the element holds 7, frame 6 is on screen
+    assert ui.js("videoControl.video2.get()") == 7
+    assert ui.js(NOW) == {"frame": 6, "shown": 6, "mode": "video"}
+    assert ui.js("() => { overlay.hardRefresh(); return __shown(); }") == 6
+    assert ui.js("videoControl.getShownPicture() !== videoControl.video")
+    ui.wait_js("$('#currentFrame').hasClass('pending')")  # 7 is slow
+    ui.js("() => { videoControl.pause(); }")              # the frame already asked for is still shown
+    _release(ui, 7)
+    _wait_frame(ui, 7)
+    _quiet(ui, 500)
+    assert ui.js(NOW) == {"frame": 7, "shown": 7, "mode": "video"}
+    assert ui.js("videoControl.getShownPicture() === videoControl.video")
+    assert not ui.js(PENDING) and ui.js("[...__gates.keys()]") == []
+    _seek(ui, 20)                                         # the reports of the element are heard again
+
+
+def test_zb_pipelined_play_goes_on_from_a_frame_sought_while_playing(ui):
+    _open(ui)
+    _seek(ui, 5)
+    ui.js(GATE_JS)
+    _clear(ui)
+    ui.js("() => { videoControl.playForwards(2); }")
+    ui.wait_js("__gates.has(6)")
+    ui.js("() => { videoControl.seekFrame(20); }")
+    _release(ui, 6)                                       # no longer wanted
+    _release(ui, 20)
+    _release(ui, 21)
+    ui.wait_js("__gates.has(22)")
+    assert _changed_frames(ui) == [20, 21]
+    ui.js("() => { videoControl.pause(); }")
+    _release(ui, 22)
+    _wait_frame(ui, 22)
+
+
+def test_zb_pipelined_play_goes_on_after_a_hover(ui):
+    _open(ui)
+    _seek(ui, 5)
+    _clear(ui)
+    ui.js("() => { videoControl.playForwards(2); }")
+    ui.wait_js("videoControl.currentFrame >= 7")
+    ui.js("() => { videoControl.seekFrame(30, 'preview'); }")
+    _wait_frame(ui, 30)
+    _quiet(ui, 500)
+    assert ui.js("videoControl.currentFrame") == 30       # playback waits during the hover
+    ui.js("() => { videoControl.seekFrame(-1, 'end-preview'); }")
+    ui.wait_js("videoControl.currentFrame > 12 && videoControl.currentFrame < 30")
+    ui.js("() => { videoControl.pause(); }")
+    _quiet(ui, 800)
+    now = ui.js(NOW)
+    assert now["shown"] == now["frame"] and now["mode"] == "video"
+    changed = ui.js("window.__changed")
+    assert all(c["shown"] == c["frame"] for c in changed), changed
+
+
+def test_zb_native_play_drops_frames_when_drawing_is_slow(ui):
+    _open(ui)
+    _seek(ui, 2)
+    _clear(ui)
+    ui.js("""() => { $(videoControl).on('frame:changed.slow', () => {
+      const end = performance.now() + 150; while (performance.now() < end) {} });
+      videoControl.playForwards(); }""")
+    ui.wait_js("videoControl.currentFrame >= 25", timeout=20000)
+    ui.js("() => { videoControl.pause(); $(videoControl).off('.slow'); }")
+    _quiet(ui, 800)
+    frames = _changed_frames(ui)
+    gaps = [b - a for a, b in zip(frames, frames[1:])]
+    assert all(g >= 0 for g in gaps) and max(gaps) >= 2, frames
+    assert ui.js(NOW)["shown"] == ui.js(NOW)["frame"]
+
+
+def test_zb_native_play_takes_over_from_a_pending_pipelined_request(ui):
+    _open(ui)
+    _seek(ui, 5)
+    ui.js(GATE_JS)
+    _clear(ui)
+    ui.js("() => { videoControl.playForwards(2); }")
+    ui.wait_js("__gates.has(6)")
+    ui.js("() => { videoControl.pause(); videoControl.playForwards(); }")
+    ui.wait_js("videoControl.currentFrame >= 12")
+    ui.js("() => { __release(6); }")                      # late: must not come back to 6
+    ui.js("() => { videoControl.pause(); }")
+    _quiet(ui, 800)
+    frames = _changed_frames(ui)
+    assert frames == sorted(frames), frames
+    assert ui.js(NOW)["shown"] == ui.js(NOW)["frame"] >= 12

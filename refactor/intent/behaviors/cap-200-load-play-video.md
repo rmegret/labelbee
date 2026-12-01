@@ -369,7 +369,8 @@ Default of the option: off [unverified]. Image Diff (`showImageDiff`) uses the c
 `#play` and Space call `playPauseVideo(option)`; `#playbackward` and Shift+Space call `playPauseVideoBackward(option)`. State `videoControl.playingState` is `paused`, `playingForwards` or `playingBackwards`:
 `playPauseVideo` starts forward play if the state is `paused` or `playingBackwards`, otherwise pauses; `playPauseVideoBackward` starts backward play if `paused` or `playingForwards`, otherwise pauses (a click on the opposite button reverses direction directly).
 `#playRate` (default `1.0`, on change): a plain number `x` or a fraction `a/b`; sets `videoControl.playbackRate` and `video2.setPlaybackRate`; any other format logs an error and keeps the old rate; a non-numeric text yields `NaN` [unverified].
-`playForwards(option)` first calls `pause()`, sets `playingState = "playingForwards"`, then in `video` mode calls `video2.playForwards()` (option 2: `video2.playForwards(1000/20/4)`, i.e. 12.5 ms), in other modes `playStart()` (BEH-225), and refreshes the button look.
+`playForwards(option)` first calls `pause()`, sets `playingState = "playingForwards"`, then in `video` mode calls `video2.playForwards()` (native play; backwards, `video2.playBackwards()`: paced seeks), in other modes `playStart()` (BEH-225), and refreshes the button look. In native play a report of the element is drawn before the next one is read, so frames are skipped when drawing is slow.
+With option 2 (since slice 9 step 9g), `video` mode plays every frame, **pipelined**: the next frame is sought; when `seeked` and `requestVideoFrameCallback` have both come, it is copied to a held canvas, the frame after it is sought, and the held one is presented (`getShownPicture()`, which the overlay and the zoom views draw, gives the copy). Every frame is shown, as fast as loading and drawing allow. A seek during it is followed, a hover makes it wait. On pause, the frame already asked for is still shown. Starting another play drops that request. The last frame is presented with no further seek and playback pauses.
 `pause()` sets state `paused`, pauses `video` and stops the VideoFrame timers; the native `video.play()` with frame callbacks, the "x4" stepping and the backward play steps are inside the `VideoFrame` library [unverified: not read].
 The play buttons' look (`playing` class) is updated by `updateNavigationView` from `VideoControl.playingState` (since slice 9 step 9g, so also during cache playback; before, from the `<video>` helper): `#play` is active when playing forwards, `#playbackward` when playing backwards; the intended `.value` text change does nothing (jQuery object, DEBT-211).
 
@@ -384,6 +385,7 @@ The play buttons' look (`playing` class) is updated by `updateNavigationView` fr
 
 In mode `video` all frame changes (seek, play, step) end in the `timeupdate` event of `#video`, handled by `VideoFrame.frameChangedWrapper` (dedupes: no callback twice for the same frame, except the frame just requested by `seekTo`) which calls `onFrameChangedVideo2` [unverified: `frameChangedWrapper` not read].
 `onFrameChangedVideo2` is dismissed unless `currentMode == "video"`; it sets `previewReady = true`, `currentFrame = getCurrentVideoFrame()` (= `video2.get() - frameoffset`), logs the seek duration if timing, aborts without refresh if `!isValidVideo` (after `currentFrame` was set), then calls `onFrameChanged`.
+While a request of pipelined play is on its way, these reports are dismissed too: that request presents the frame (BEH-223).
 Other modes call `onFrameChanged` from their own callbacks with `currentFrame` set (BEH-235, BEH-226). `onFrameChanged` then: optional hash cleanup (BEH-217); `hardRefresh()` -> `refresh()`: `updateVideoControlForm()` (BEH-210) and `overlay.hardRefresh()` (redraw image and annotations) [unverified for `refresh`]; finally triggers the jQuery event `frame:changed` on the VideoControl (the code comment lists the chronogram as listener and says the overlay redraw is also done directly by `hardRefresh`).
 `getCurrentFrame()`/global `getCurrentFrame` returns `currentFrame` (last frame actually shown). External modules also call `videoControl.onFrameChanged()` directly after loading data (for example in `AnnotationIO.js`), and `videoControl.refresh()` after edits.
 
@@ -396,7 +398,7 @@ Other modes call `onFrameChanged` from their own callbacks with `currentFrame` s
 ## BEH-225: Playback in cache mode
 
 In modes other than `video`, play uses a `requestAnimationFrame` loop (`playStart`/`playTick`). `playStart` sets `playFrame = currentFrame` [unverified]; the first tick seeks `playFrame +/- 1` at once. Each later tick waits until `timestamp - playLastTime >= 1000 / videofps / playbackRate` ms and until `currentFrame == playFrame` (the requested frame has been displayed, which slows playback to the cache speed), then seeks the next frame (+1 forward, -1 backward). The `option` (Ctrl+Space x4) is ignored [unverified].
-The loop ends when `playingState` becomes `paused` (the tick checks it). At the last frame, `seekFrame` rejects out-of-range requests, `currentFrame` never reaches `playFrame`, and the loop keeps polling every animation frame without pausing (DEBT-220).
+The loop ends when `playingState` becomes `paused` (the tick checks it). At the first or last frame playback pauses (since slice 9 step 9c, DEBT-220).
 
 - **Group:** CAP-202
 - **Origin:** intentional
@@ -574,7 +576,7 @@ All variants return `false`. The same moves are available on the buttons (BEH-22
 
 ## BEH-252: Play / pause keys
 
-`Space` toggles forward play (`playPauseVideo()`); `Shift+Space` toggles backward play (`playPauseVideoBackward()`); `Ctrl+Space` starts forward play "x4" (`playPauseVideo(2)`), `Ctrl+Shift+Space` backward x4 (`playPauseVideoBackward(2)`); same semantics as the buttons (BEH-223). In cache modes the x4 option has no effect (BEH-225). Space does not scroll the page (the handler returns `false`).
+`Space` toggles forward play (`playPauseVideo()`); `Shift+Space` toggles backward play (`playPauseVideoBackward()`); `Ctrl+Space` starts forward play of every frame (`playPauseVideo(2)`, BEH-223; the code and help call it "x4"), `Ctrl+Shift+Space` backward (`playPauseVideoBackward(2)`); same semantics as the buttons (BEH-223). In cache modes, which always play every frame, the option has no effect (BEH-225). Space does not scroll the page (the handler returns `false`).
 
 - **Group:** CAP-202
 - **Origin:** essential

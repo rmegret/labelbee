@@ -1391,11 +1391,7 @@ ZoomOverlay.prototype.updateTagView = function (tag) {
 
   /* 1.2. Draw video into zoomed canvas */
 
-  let video = $("#video")[0];
-  if (videoControl.currentMode == "cache" || videoControl.currentMode == "cache-preview") {
-    if (videoControl.currentImage)
-      video = videoControl.currentImage
-  }
+  let video = videoControl.getShownPicture();
 
   ctx2.save();
 
@@ -2071,11 +2067,7 @@ ZoomOverlay.prototype.refreshZoom = function () {
   var zoom_canvas = $("#zoom")[0];
   var zoom_ctx = zoom_canvas.getContext("2d");
 
-  let video = $("#video")[0];
-  if (videoControl.currentMode == "cache" || videoControl.currentMode == "cache-preview") {
-    if (videoControl.currentImage)
-      video = videoControl.currentImage
-  }
+  let video = videoControl.getShownPicture();
 
   let zoomScale = this.scale;
 

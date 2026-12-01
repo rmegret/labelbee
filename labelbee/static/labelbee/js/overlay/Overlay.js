@@ -417,7 +417,7 @@ OverlayControl.prototype.redrawVideoFrame = function() {
   } 
 
   if (videoControl.currentMode == "video") {
-    let video = videoControl.video; // same as $('#video')[0]
+    let video = videoControl.getShownPicture(); // the <video>, or the held copy of the shown frame
     if (videoControl.flagCopyVideoToCanvas) {
       // Copy video to canvas for fully synchronous display
       overlay.ctx.drawImage(video,

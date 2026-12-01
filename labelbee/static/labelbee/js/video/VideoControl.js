@@ -54,6 +54,11 @@ export function VideoControl(videoTagId) {
   // Pending indicator: a requested frame that is not shown within this delay (ms) is signalled
   this.pendingDelay = 200;
   this.pendingTimer = undefined;
+  // Play flows (ADR 0023). Native: the <video> plays by itself, its reports are drawn as the page can follow.
+  // Controlled: every frame, each requested by the page. On the live video it is pipelined, see requestLivePicture()
+  this.playEveryFrame = false;
+  this.liveTicket = undefined; // ticket of the latest pipelined request, until its picture is there
+  this.heldPicture = undefined; // canvas copy of the shown frame, while the <video> loads the next one
 
   this.delayedSeekFrame = undefined;
 
@@ -136,11 +141,12 @@ VideoControl.prototype.playForwards = function (option) {
   this.pause();
   this.playingState = "playingForwards"
   if (this.isPlayEnd(this.getRequestedFrame())) { this.pause(); return; }
-  if (this.currentMode == "video") {
-    if (Number(option) == 2) this.video2.playForwards(1000.0 / 20 / 4);
-    else {
-      this.video2.playForwards();
-    }
+  this.playEveryFrame = Number(option) == 2
+  this.dropLiveRequest()
+  if (this.isPipelinedPlay()) {
+    this.startPipelinedPlay()
+  } else if (this.currentMode == "video") {
+    this.video2.playForwards();
   } else {
     // cache
     this.playStart()
@@ -155,10 +161,13 @@ VideoControl.prototype.playBackwards = function (option) {
   this.pause();
   this.playingState = "playingBackwards"
   if (this.isPlayEnd(this.getRequestedFrame())) { this.pause(); return; }
-  if (this.currentMode == "video") {
+  this.playEveryFrame = Number(option) == 2
+  this.dropLiveRequest()
+  if (this.isPipelinedPlay()) {
+    this.startPipelinedPlay()
+  } else if (this.currentMode == "video") {
     //this.video2.stopListen(); // Cut any other play occuring
-    if (Number(option) == 2) this.video2.playBackwards(1000.0 / 20 / 4);
-    else this.video2.playBackwards();
+    this.video2.playBackwards(); // no native backward play: one seek after the other, at the frame rate
   } else {
     // cache
     this.playStart()
@@ -232,6 +241,67 @@ VideoControl.prototype.playTick = function (timestamp) {
   this.seekFrame(this.playFrame)
 
   window.requestAnimationFrame((timestamp)=>this.playTick(timestamp));
+};
+
+// Pipelined play: every frame of the live video, as fast as it can be loaded and drawn
+VideoControl.prototype.isPipelinedPlay = function () {
+  return this.currentMode == "video" && this.playingState != "paused" && this.playEveryFrame
+};
+VideoControl.prototype.playDirection = function () {
+  return this.playingState == "playingBackwards" ? -1 : 1
+};
+VideoControl.prototype.startPipelinedPlay = function () {
+  const requested = this.getRequestedFrame()
+  if (requested !== this.currentFrame || this.video.seeking) { this.seekFrame(requested); return }
+  this.currentImage = this.holdPicture() // the element is about to leave the shown frame
+  this.seekFrame(requested + this.playDirection())
+};
+// Another play takes over: a pipelined request still on its way no longer counts, the element reports again
+VideoControl.prototype.dropLiveRequest = function () {
+  if (this.liveTicket && this.isLatest(this.liveTicket)) this.newTicket()
+  this.liveTicket = undefined
+};
+// A copy of the picture the <video> holds
+VideoControl.prototype.holdPicture = function () {
+  if (!this.heldPicture) this.heldPicture = document.createElement('canvas')
+  const canvas = this.heldPicture
+  if (canvas.width !== this.video.videoWidth || canvas.height !== this.video.videoHeight) {
+    canvas.width = this.video.videoWidth
+    canvas.height = this.video.videoHeight
+  }
+  canvas.getContext('2d').drawImage(this.video, 0, 0)
+  return canvas
+};
+// The picture of the shown frame, for every view that draws it
+VideoControl.prototype.getShownPicture = function () {
+  return this.currentImage || this.video
+};
+// Seeks the <video>; resolves once it holds the picture of `frame`
+VideoControl.prototype.loadLivePicture = function (frame) {
+  const video = this.video
+  const target = frame + getVideoInfo().frameoffset
+  if (!video.seeking && this.video2.get() === target) return Promise.resolve() // no new picture will be presented
+  const seeked = new Promise((resolve) => video.addEventListener('seeked', resolve, { once: true }))
+  const presented = new Promise((resolve) => video.requestVideoFrameCallback(resolve))
+  this.video2.seekTo({ frame: target });
+  return Promise.all([seeked, presented])
+};
+// When frame N is there: it is copied, then N+1 is requested, so it loads while N is drawn. N+1 cannot be presented
+// before that draw is over
+VideoControl.prototype.requestLivePicture = async function (frame, ticket) {
+  this.liveTicket = ticket // until then, the reports of the element are not what shows a frame
+  await this.loadLivePicture(frame)
+  if (!this.isLatest(ticket)) return
+  this.liveTicket = undefined
+  frameMark('ready', frame)
+  const next = frame + this.playDirection()
+  let held = undefined
+  if (this.isPipelinedPlay() && next >= 0 && next < getVideoInfo().nframes) {
+    held = this.holdPicture()
+    this.seekFrame(next)
+  }
+  this.present("video", frame, held)
+  if (held) this.awaitFrame(this.requestedFrame)
 };
 
 // #MARK # Change current frame
@@ -311,8 +381,13 @@ VideoControl.prototype.seekFrame = function (frame, useFastSeek) {
     //this.currentMode = "video";
     if (logging.frameEvents)
       console.log("videoControl.seekFrame: VIDEO2, f=", frame);
-    this.video2.seekTo({ frame: frame + getVideoInfo().frameoffset });
-    // will call onFrameChangedVideo2 when seeked
+    if (this.isPipelinedPlay()) {
+      this.requestLivePicture(frame, ticket)
+    } else {
+      this.liveTicket = undefined
+      this.video2.seekTo({ frame: frame + getVideoInfo().frameoffset });
+      // will call onFrameChangedVideo2 when seeked
+    }
   }
 };
 VideoControl.prototype.newTicket = function () {
@@ -460,6 +535,7 @@ VideoControl.prototype.onFrameChangedVideo2 = function (event) {
     console.log("onFrameChangedVideo2: DISMISSED event, currentMode=", this.currentMode);
     return;
   }
+  if (this.liveTicket && this.isLatest(this.liveTicket)) return; // pipelined: requestLivePicture() shows the frame
   //this.currentMode = "video";
   // The <video> reports the frame it is at, which is the latest requested one: no ticket needed.
   // At its very end, currentTime is its duration: the picture is still the last frame
@@ -486,7 +562,8 @@ VideoControl.prototype.onFrameChangedVideo2 = function (event) {
 }
 
 // The one step that shows a frame: it becomes the shown one, then picture and overlay are drawn and the other views
-// told, all in the same turn. `source` is the mode the frame comes from; `picture` is its image in the cache modes
+// told, all in the same turn. `source` is the mode the frame comes from; `picture` is its image in the cache modes,
+// and in video mode the held copy of a frame the <video> has left (otherwise none: the <video> is the picture)
 VideoControl.prototype.present = function (source, frame, picture) {
   if (this.currentMode != source) {
     console.log("VideoControl.present: DISMISSED frame", frame, "of", source, ", currentMode=", this.currentMode);
