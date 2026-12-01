@@ -89,6 +89,11 @@ def _let_decode(ui, frame):
     ui.js("(f) => __run(f)", frame)
 
 
+def _asked(ui, frame):
+    """Wait until playback has asked for `frame` (the cache may decode it ahead of that, as a prefetch)."""
+    ui.wait_js("(f) => videoControl.getRequestedFrame() === f", frame)
+
+
 def _queue_idle(ui):
     ui.wait_js("videoControl.videoCache.queryQueue.length === 0 && !videoControl.videoCache.processingQueue")
     _quiet(ui, 100)
@@ -159,6 +164,7 @@ def test_zb_quick_steps_in_cache_mode_add_up(ui):
     assert [m for m in _marks(ui) if m[0] == "requested"] == [["requested", f] for f in (6, 7, 8)]
     _let_decode(ui, 6)                                    # already decoding; then the latest one, before 7
     _let_decode(ui, 8)
+    _let_decode(ui, 9)                                    # decoded ahead of the latest step, before the older request
     _let_decode(ui, 7)
     _queue_idle(ui)
     assert ui.js("window.__changed") == [{"frame": 8, "shown": 8, "field": "8"}]
@@ -211,12 +217,14 @@ def test_zb_cache_play_goes_on_from_a_frame_sought_while_playing(ui):
     ui.js("() => { videoControl.seekFrame(20); }")        # while 6 is still being decoded
     _let_decode(ui, 6)
     _let_decode(ui, 20)
+    _let_decode(ui, 7)                                    # prefetched before the jump: it waited behind 20
     _let_decode(ui, 21)
-    ui.wait_js("__held.has(22)")
+    _asked(ui, 22)
     assert _changed_frames(ui) == [20, 21]
     assert ui.js("videoControl.playingState") == "playingForwards"
     ui.js("() => { videoControl.pause(); }")
     _let_decode(ui, 22)
+    _let_decode(ui, 23)
     _queue_idle(ui)
 
 
@@ -232,13 +240,15 @@ def test_zb_cache_play_goes_on_after_a_hover(ui):
     _let_decode(ui, 6)
     _let_decode(ui, 30)
     _wait_frame(ui, 30)
+    _let_decode(ui, 7)                                    # prefetched before the hover: it waited behind 30
     _quiet(ui, 500)
     assert ui.js("[...__held.keys()]") == []              # playback waits during the hover
     ui.js("() => { videoControl.seekFrame(-1, 'end-preview'); }")
-    ui.wait_js("__held.has(7)")                           # back to 6, the frame asked for before, and on from it
-    assert _changed_frames(ui) == [30, 6]
+    _asked(ui, 8)                                         # back to 6, the frame asked for before, and on from it
+    assert _changed_frames(ui) == [30, 6, 7]
     ui.js("() => { videoControl.pause(); }")
-    _let_decode(ui, 7)
+    _let_decode(ui, 8)
+    _let_decode(ui, 9)
     _queue_idle(ui)
 
 
@@ -490,10 +500,11 @@ def test_zb_cache_play_waits_for_the_frame_it_asked_for(ui):
     _quiet(ui, 500)                                       # ten frame periods
     assert ui.js("[...__held.keys()]") == [6] and ui.js("videoControl.playFrame") == 6
     _let_decode(ui, 6)
-    ui.wait_js("__held.has(7)")
+    _asked(ui, 7)
     assert _changed_frames(ui) == [6]
     ui.js("() => { videoControl.pause(); }")
     _let_decode(ui, 7)
+    _let_decode(ui, 8)
     _queue_idle(ui)
 
 

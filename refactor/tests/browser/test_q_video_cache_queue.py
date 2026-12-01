@@ -252,3 +252,73 @@ def test_q15_the_cache_counts_of_the_page_follow_the_cache(ui, sample_dir):
     _finish(ui, 0)
     ui.wait_js("window.__dec.length >= 2")                          # 100 held, 101 in process
     assert ui.js(shown) == "2/7,Q0"
+
+
+# Slice 9 step 9k, decoding ahead (ADR 0023): a request may bring frames to prefetch
+
+def _request(ui, method, frame, prefetch):
+    ui.js("([m, f, more]) => { videoControl.videoCache[m](window.__url, f, 25, more).catch(() => {}); }",
+          [method, frame, prefetch])
+
+
+def test_q16_prefetch_of_a_priority_request_waits_right_after_it(ui, sample_dir):
+    _start(ui, sample_dir)
+    _regular(ui, 100, 101, 102, 103)
+    _go_first(ui)
+    _request(ui, "enqueueFramePriority", 200, [201, 103, 100])      # new, waiting, in process
+    assert ui.js(QUEUE) == [200, 201, 103, 101, 102] and ui.js(STATE, 100) == "inprocess"
+    _request(ui, "enqueueFramePriority", 100, [102, 300])           # the frame asked for does not wait: at the head
+    assert ui.js(QUEUE) == [102, 300, 200, 201, 103, 101]
+    _request(ui, "enqueueFramePriority", 103, [103, 101])           # listed twice: once, as the frame asked for
+    assert ui.js(QUEUE) == [103, 101, 102, 300, 200, 201]
+
+
+def test_q17_prefetch_of_a_regular_request_goes_to_the_back_after_it(ui, sample_dir):
+    _start(ui, sample_dir)
+    _regular(ui, 100, 101)
+    _request(ui, "enqueueFrame", 200, [201, 100])
+    assert ui.js(QUEUE) == [100, 101, 200, 201]
+
+
+def test_q18_prefetch_takes_the_place_of_no_frame_in_a_full_queue(ui, sample_dir):
+    _start(ui, sample_dir)
+    ui.js("videoControl.videoCache.setCacheSize(3)")
+    _regular(ui, 100, 101, 102)
+    _request(ui, "enqueueFramePriority", 200, [201, 202])           # 200 makes room (102 leaves), its prefetch does not
+    assert ui.js(QUEUE) == [200, 100, 101]
+    assert ui.js(STATE, 201) is None and ui.js(STATE, 202) is None
+
+
+def test_q19_steps_ask_for_the_next_frames_the_same_way_a_jump_for_none(ui, sample_dir):
+    _start(ui, sample_dir)
+    off = ui.video_info()["frameoffset"]
+    ui.js("() => { videoControl.currentMode = 'cache'; videoControl.present = () => {}; }")
+
+    def asked(action):
+        ui.js("() => { videoControl.videoCache.cancelQueue(); videoControl.videoCache.resetCache(); __dec.length = 0; }")
+        ui.js("() => { %s }" % action)
+        ui.wait_js("window.__dec.length >= 1")
+        return [f - off for f in ui.js("[__dec[0].frame, ...videoControl.videoCache.queryQueue.map(q => q.frame)]")]
+
+    assert asked("videoControl.seekFrame(10)") == [10]
+    assert asked("videoControl.forward()") == [11, 12]
+    assert asked("videoControl.rewind()") == [10, 9]
+    assert asked("videoControl.forward(5)") == [15, 20]             # the same stride
+    assert asked("videoControl.forward(24)") == [39]                # nothing past the end (40 frames)
+    ui.js("() => { Object.assign(videoControl.videoCache.opts, {lookAheadBuffer: 3, lookBackBuffer: 2}); videoControl.seekFrame(20); }")
+    assert asked("videoControl.rewind()") == [19, 18, 17, 16, 20, 21]
+    ui.js("() => { Object.assign(videoControl.videoCache.opts, {lookAheadBuffer: 0, lookBackBuffer: 0}); }")
+    assert asked("videoControl.forward()") == [20]
+
+
+def test_q20_cache_play_has_the_next_frame_asked_for_while_one_is_awaited(ui, sample_dir):
+    _start(ui, sample_dir)
+    off = ui.video_info()["frameoffset"]
+    ui.js("() => { videoControl.currentMode = 'cache'; videoControl.seekFrame(10); }")
+    ui.wait_js("window.__dec.length === 1")
+    _finish(ui, 0)
+    ui.wait_js("videoControl.currentFrame === 10")
+    ui.js("() => { videoControl.playForwards(); }")
+    ui.wait_js("window.__dec.length === 2")
+    assert ui.js("__dec[1].frame") == 11 + off and ui.js(QUEUE) == [12 + off]
+    ui.js("() => { videoControl.pause(); }")

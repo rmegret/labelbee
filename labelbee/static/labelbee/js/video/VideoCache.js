@@ -17,6 +17,10 @@ export function VideoCache(videoControl, videoCacheTagId) {
   let videoCache = this;
   videoCache.opts = {
     videoCacheSize: 1000,
+    // Frames to expect after a step or during play, further on and behind: whoever knows the direction asks for them
+    // as the prefetch of its request (VideoControl). 0: none
+    lookAheadBuffer: 1,
+    lookBackBuffer: 0,
     decodeTimeoutMs: 15000 // a decode that takes longer is abandoned (failed), the queue goes on
   }
   this.queryQueue = []
@@ -112,9 +116,10 @@ VideoCache.prototype.open = function (source) {
   this.source = source
 }
 Object.defineProperty(VideoCache.prototype, 'capacity', { get: function () { return this.opts.videoCacheSize } })
-// Resolves with the picture of exactly that frame, ahead of the prefetches; rejects CANCELED, QUEUE_FULL or an error
-VideoCache.prototype.request = function (frame) {
-  return this.getFrameImageAsync(this.source.url(), frame, this.source.frameRate())
+// Resolves with the picture of exactly that frame, ahead of the prefetches; rejects CANCELED, QUEUE_FULL or an error.
+// `prefetch` (optional): other frames, in order of priority, decoded right after it
+VideoCache.prototype.request = function (frame, prefetch) {
+  return this.getFrameImageAsync(this.source.url(), frame, this.source.frameRate(), prefetch)
 }
 VideoCache.prototype.peek = function (frame) {
   return this.getFrameImageSync(this.source.url(), frame)
@@ -184,29 +189,48 @@ VideoCache.prototype.removeFrame = function (videoUrl, frame) {
   let key = videoUrl + ':' + frame
   this.lrucache.remove(key)
 }
+// A request may come with `prefetch`, other frames of the same video in order of priority: after a priority request they
+// wait right after it (at the front when it does not wait), after a regular one at the back. Their answers are not
+// waited for. preloadFrames is the same without a frame asked for
 // Regular request (preload): a new frame goes at the back, a known frame is left as it is
-VideoCache.prototype.enqueueFrame = async function (videoUrl, frame, fps) {
-  return this._enqueue(videoUrl, frame, fps, false)
+VideoCache.prototype.enqueueFrame = async function (videoUrl, frame, fps, prefetch = []) {
+  let promise = this._enqueue(videoUrl, frame, fps)
+  for (let other of prefetch) this._enqueue(videoUrl, other, fps, undefined, true)
+  return promise
 }
 // Priority request (hover, display of the current frame): a new frame goes at the front,
 // a frame waiting in the queue moves to the front; a frame in process or in cache is left as it is
-VideoCache.prototype.enqueueFramePriority = async function (videoUrl, frame, fps) {
-  return this._enqueue(videoUrl, frame, fps, true)
+VideoCache.prototype.enqueueFramePriority = async function (videoUrl, frame, fps, prefetch = []) {
+  let promise = this._enqueue(videoUrl, frame, fps, 0)
+  let place = this._queueIndex(videoUrl + ':' + frame) + 1
+  for (let other of prefetch) {
+    if (other === frame) continue
+    this._enqueue(videoUrl, other, fps, place, true)
+    if (this._queueIndex(videoUrl + ':' + other) === place) place += 1
+  }
+  return promise
 }
-VideoCache.prototype._enqueue = function (videoUrl, frame, fps, priority) {
+VideoCache.prototype._queueIndex = function (key) {
+  return this.queryQueue.findIndex((q) => q.key === key)
+}
+// `place` (priority): the index in the queue where the frame is to wait, or to move forward to; undefined: regular.
+// A prefetch gets no answer if it cannot be queued, and takes the place of no other frame
+VideoCache.prototype._enqueue = function (videoUrl, frame, fps, place, isPrefetch = false) {
   let key = videoUrl + ':' + frame
+  const priority = place !== undefined
 
   let item = this.lrucache.get(key)
   if (item) {
     if (priority && item.state == 'inqueue') {
-      let i = this.queryQueue.findIndex((q) => q.key === key)
-      if (i > 0) this.queryQueue.unshift(this.queryQueue.splice(i, 1)[0])
+      let i = this._queueIndex(key)
+      if (i > place) this.queryQueue.splice(place, 0, ...this.queryQueue.splice(i, 1))
     }
     console.log('videoCache.enqueue: already ' + item.state, key)
     return item.promise
   }
   // The queue never holds more frames than the cache: a priority request makes room, a regular one fails
   if (this.queryQueue.length >= this.opts.videoCacheSize) {
+    if (isPrefetch) return undefined
     if (!priority || this.queryQueue.length === 0) {
       console.log('videoCache.enqueue: queue full, rejected', key)
       return Promise.reject(VideoCache.QUEUE_FULL)
@@ -221,13 +245,13 @@ VideoCache.prototype._enqueue = function (videoUrl, frame, fps, priority) {
   this.setFrameState(videoUrl, frame, 'inqueue', undefined, D.promise())
 
   let query = { videoUrl: videoUrl, frame: frame, fps: fps, key: key, deferred: D, cancelled: false, abandon: null }
-  if (priority) this.queryQueue.unshift(query)
+  if (priority) this.queryQueue.splice(place, 0, query)
   else this.queryQueue.push(query)
   this.updateStatus()
   return D.promise()
 }
-VideoCache.prototype.getFrameImageAsync = async function (videoUrl, frame, fps) {
-  let promise = this.enqueueFramePriority(videoUrl, frame, fps)
+VideoCache.prototype.getFrameImageAsync = async function (videoUrl, frame, fps, prefetch) {
+  let promise = this.enqueueFramePriority(videoUrl, frame, fps, prefetch)
   this.processQueue()
   return promise
 }

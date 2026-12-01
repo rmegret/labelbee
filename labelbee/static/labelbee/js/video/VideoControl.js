@@ -266,7 +266,7 @@ VideoControl.prototype.playTick = function (timestamp) {
     this.playLastFrame = this.playFrame
     this.playLastTime = timestamp
     this.playFrame += step
-    this.seekFrame(this.playFrame)
+    this.seekFrame(this.playFrame, undefined, step)
     window.requestAnimationFrame((timestamp)=>this.playTick(timestamp));
     return
   }
@@ -285,7 +285,7 @@ VideoControl.prototype.playTick = function (timestamp) {
   this.playLastFrame = this.playFrame
   this.playLastTime = timestamp
   this.playFrame += step
-  this.seekFrame(this.playFrame)
+  this.seekFrame(this.playFrame, undefined, step)
 
   window.requestAnimationFrame((timestamp)=>this.playTick(timestamp));
 };
@@ -351,7 +351,8 @@ VideoControl.prototype.startSeekTimer = function () {
   this.seekTiming = true;
 };
 
-VideoControl.prototype.seekFrame = function (frame, useFastSeek) {
+// `stride` (optional): the step, or that of playback, that leads to this frame; none for a jump
+VideoControl.prototype.seekFrame = function (frame, useFastSeek, stride) {
   if (useFastSeek == "preview") {
     // Legacy ChronoControl call to seek preview frame
     if (this.currentMode != "cache-preview") {  
@@ -386,7 +387,8 @@ VideoControl.prototype.seekFrame = function (frame, useFastSeek) {
     //this.currentMode = "cache";
     if (logging.frameEvents)
       console.log("videoControl.seekFrame: CACHE, f=", frame);
-    this.videoCache.request(frame + getVideoInfo().frameoffset)
+    const offset = getVideoInfo().frameoffset
+    this.videoCache.request(frame + offset, this.expectedFrames(frame, stride).map(f => f + offset))
       .then((img) => {
         if (!this.isLatest(ticket)) return // a newer request was made since
         frameMark('ready', frame)
@@ -415,6 +417,16 @@ VideoControl.prototype.seekFrame = function (frame, useFastSeek) {
       // will call onFrameChangedVideo2 when seeked
     }
   }
+};
+// The frames likely to be asked for after `frame`, reached by `stride`, in order of priority: the cache decodes them
+// after it. Its options say how many further on (lookAheadBuffer) and behind (lookBackBuffer)
+VideoControl.prototype.expectedFrames = function (frame, stride) {
+  if (!stride) return []
+  const { lookAheadBuffer, lookBackBuffer } = this.videoCache.opts
+  const frames = []
+  for (let k = 1; k <= lookAheadBuffer; k++) frames.push(frame + k * stride)
+  for (let k = 1; k <= lookBackBuffer; k++) frames.push(frame - k * stride)
+  return frames.filter(f => f >= 0 && f < getVideoInfo().nframes)
 };
 VideoControl.prototype.newTicket = function () {
   this.requestCount += 1
@@ -449,8 +461,9 @@ VideoControl.prototype.step = function (frames) {
     console.log("VideoControl.step: ABORTED, frame out of bounds",frame)
     return;
   }
+  const stride = frame - this.getRequestedFrame()
   if (this.playingState != "paused") this.pause();
-  this.seekFrame(frame)
+  this.seekFrame(frame, undefined, stride)
 };
 VideoControl.prototype.rewind = function (frames) {
   this.step(-(frames || 1))

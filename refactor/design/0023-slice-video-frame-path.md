@@ -213,7 +213,14 @@ delay `toBlob` [inferred]. (The play rates in that file are printed 1000 times t
   from the stride of a step or of play: `frame + k * stride`, then `frame - k * stride`, inside the video. A jump, a hover, a mode change and
   a load have no stride, so no list.
 - Defaults: 1 ahead, 0 behind, the least that Q73 asks for.
-- A prefetch not started stays queued after later requests, which go before it. A decode in progress is not stopped.
+- A prefetch not started stays queued after later requests, which go before it. A decode in progress is not stopped. So the queue can
+  decode one frame nobody will ask for (after a jump, during a hover), and a request made during that decode waits for it.
+
+[ran] `refactor/scratch/slice9-9k-ab-lookahead.txt` and `-backtoback.txt`, in the app, cache mode, medians of 4 alternating headless
+runs, 1280 / 297 wide, `lookAheadBuffer` 0 against 1. Uncached step made ~150 ms or more after the last one was drawn (also ~300 and
+~650 ms): 164-170 / 169-170 ms without, 7 / 7 ms with. Steps made as soon as the last one is drawn: 166 / 151 without, 170 / 152 with, no
+gain, as the next decode has barely started. Cache play: 6.0 / 6.3 frames per s, 6.5 / 6.7. (The first file labels its pauses 0, 150 and
+500 ms; its timing helper adds 150 ms to each.)
 
 ## Alternatives considered
 
