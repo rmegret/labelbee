@@ -291,6 +291,33 @@ def test_zb_mode_change_stops_playback_and_ends_the_hover(ui, mode):
     assert now["shown"] == now["frame"], now
 
 
+# ---- other users of the decoder
+# The fps given to the decoder by the two timeline crop views, on a video said to be 12.5 fps
+FPS = """async () => {
+  const vc = videoControl.videoCache, seen = {pick: [], dialog: []};
+  let into = 'pick';
+  vc.getFrameCropDataURL = async (url, frame, fps) => { seen[into].push(fps); return undefined; };
+  vc.preloadFrames = async () => {};
+  const info = (await import(new URL('js/video/VideoInfo.js', document.baseURI).href)).getVideoInfo();
+  info.videofps = 12.5;
+  const overlay = (await import(new URL('js/core/PageObjects.js', document.baseURI).href)).overlay;
+  const widget = overlay.modes['pick-frame'].timeline;
+  widget.frame0 = 20;
+  await widget.redraw();
+  into = 'dialog';
+  overlay.getActiveRect = () => ({obs: {x: 100, y: 100, width: 20, height: 20, frame: 20}});
+  const dialog = await import(new URL('js/dialogs/TimelineDialog.js', document.baseURI).href);
+  await dialog.openTimelineDialog();
+  return {pick: [...new Set(seen.pick)], dialog: [...new Set(seen.dialog)]};
+}"""
+
+
+def test_zb_timeline_crops_are_decoded_at_the_frame_rate_of_the_video(ui):
+    """The decoder keeps its pictures by frame number only: another rate would store another frame under it."""
+    _open(ui)
+    assert ui.page.evaluate(FPS) == {"pick": [12.5], "dialog": [12.5]}
+
+
 # ---- video change
 def _load_other_url(ui):
     """The same file under another URL: for the app, another video."""

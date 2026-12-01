@@ -32,7 +32,6 @@ Every mode ends in `onFrameChanged` (`video/VideoControl.js:504-535`): URL hash,
 | Vid6 | M | Pixels that arrive late (image difference mode, frames missing from the cache) repaint through `refreshIfLoaded`, outside the frame path and `refresh`; nothing says when the picture is complete | [read] `overlay/Overlay.js:268-348` |
 | Vid8 | M | "Video Time" and "Real Time" are read from the page `<video>` in every mode, which cache modes do not seek | [read] `video/VideoControl.js:370-380`, `:561-566` |
 | Vid9 | | `preview` mode is unreachable: nothing assigns it (the only assignment is commented out). Its branches remain; the preview video is still loaded | [read] `video/VideoControl.js:274` |
-| Vid10 | M | The timeline crops assume 20 fps in two of three callers | [read] `overlay/TimelinePicker.js:110`, `dialogs/TimelineDialog.js:40`; compare `overlay/TimelinePicker.js:295` |
 | Vid15 | M | Image difference and frame export use the chronogram frame as the cache frame number, without `frameoffset`, which display and hover add. With a non-zero offset they take another frame (`redrawVideoFromCache`, with no caller found, does the same). Debt, not fixed in this slice ([DEBT-848](../intent/debt.md)) | [read] `overlay/Overlay.js:232-234`, `:293-310`, `:338-353`; compare `video/VideoControl.js:257`, `video/HoverControl.js:47` |
 | Vid16 | | In `video` mode both redraw triggers follow `currentTime` (`timeupdate`; in playback a timer at twice the frame rate), not the presentation of a frame. `requestVideoFrameCallback` drives no redraw: only the cache decoder uses it. Delays: [baseline](#baseline); the one between picture and overlay on screen was not measured | [read] `extern/VideoFrame.js:51-67`, `:132-147`, `video/VideoCache.js:391` |
 
@@ -118,6 +117,6 @@ One run per canvas size. Between the two, medians of the same scenario differ by
 
 ## Limits
 
-No reproduction of Vid3-Vid6, Vid8-Vid10, Vid15 or Vid16. The timings are from a headless browser on VP9: they compare versions of the code, not what annotators see [inferred]. The refresh trace of [12](12-refresh-graph.md) used `video` mode with a stub image.
+No reproduction of Vid3-Vid6, Vid8, Vid9, Vid15 or Vid16. The timings are from a headless browser on VP9: they compare versions of the code, not what annotators see [inferred]. The refresh trace of [12](12-refresh-graph.md) used `video` mode with a stub image.
 `video/VideoList.js` and `extern/VideoFrame.js` beyond seek, play and the frame callback were not analysed.
 `VideoControl` has no drawing call of its own: it calls the overlay, which draws.

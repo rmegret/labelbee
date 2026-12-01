@@ -107,7 +107,7 @@ TimelineWidget.prototype.redraw = async function () {
         let frame = this.frame0 + delta
         //console.log(frame); 
         let data = undefined
-        data = await videoControl.videoCache.getFrameCropDataURL(videoControl.video.src, frame, 20, this.crop)
+        data = await videoControl.videoCache.getFrameCropDataURL(videoControl.video.src, frame, getVideoInfo().videofps, this.crop)
         if (this.counter != c) {
             // Abort if not the latest update
             return

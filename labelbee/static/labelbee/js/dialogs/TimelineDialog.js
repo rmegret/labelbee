@@ -37,7 +37,7 @@ async function drawCrop(myRun, framedelta, displaySize) {
   const frame = Number(obs.frame) + Number(framedelta);
   let data = undefined;
   if (frame >= 0) {
-    data = await videoControl.videoCache.getFrameCropDataURL(videoControl.video.src, frame, 20, crop);
+    data = await videoControl.videoCache.getFrameCropDataURL(videoControl.video.src, frame, getVideoInfo().videofps, crop);
   }
   if (myRun !== run) return false;
 
