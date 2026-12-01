@@ -114,6 +114,16 @@ Listened by:
 |---|---|---|---|---|
 | `labelBee.js` init | `$(overlay)` | `object:moving` | `zoomOverlay.refreshFromSelection` |  |
 
+### `video:loaded` on `this (video/SeekDecoder.js)`
+
+Fired by:
+
+| Where | Written as | Event | Handler | × |
+|---|---|---|---|---|
+| `video/SeekDecoder.js` SeekDecoder.onVideoLoaded | `$(this)` | `video:loaded` |  |  |
+
+Listened by: none found.
+
 ### `frame:changed` on `videoControl`
 
 Fired by:
@@ -157,16 +167,6 @@ Removed by:
 | Where | Written as | Event | Handler | × |
 |---|---|---|---|---|
 | `chrono/Chrono.js` initChrono | `$(videoControl)` | `video:loaded.keyframes` |  |  |
-
-### `video:loaded` on `videoControl.videoCache`
-
-Fired by:
-
-| Where | Written as | Event | Handler | × |
-|---|---|---|---|---|
-| `video/VideoCache.js` VideoCache.onVideoLoaded | `$(this)` | `video:loaded` |  |  |
-
-Listened by: none found.
 
 ### Listened to, but no site fires it
 
@@ -396,9 +396,9 @@ Entry points: user input, media, widgets.
 | `video/FirstFrameImage.js` videoMetadata › finish | property | `video` | `loadedmetadata` | `video.onerror = null` |  |
 | `video/FirstFrameImage.js` videoMetadata | property | `video` | `error` | (inline) |  |
 | `video/FirstFrameImage.js` videoMetadata | property | `video` | `loadedmetadata` | (inline) |  |
-| `video/VideoCache.js` VideoCache.seekToFrame | DOM | `video` | `seeked` | (inline) |  |
-| `video/VideoCache.js` VideoCache.seekWithCallback | DOM | `video` | `loadeddata` | `onLoaded` |  |
-| `video/VideoCache.js` VideoCache.seekWithCallback | DOM | `video` | `error` | `onError` |  |
+| `video/SeekDecoder.js` SeekDecoder.seekToFrame | DOM | `video` | `seeked` | (inline) |  |
+| `video/SeekDecoder.js` SeekDecoder.seekWithCallback | DOM | `video` | `loadeddata` | `onLoaded` |  |
+| `video/SeekDecoder.js` SeekDecoder.seekWithCallback | DOM | `video` | `error` | `onError` |  |
 | `video/VideoControl.js` VideoControl | library callback | `VideoFrame` | `frame changed` | `this.onFrameChangedVideo2.bind(this)` |  |
 | `video/VideoControl.js` VideoControl | property | `this.video` | `loadeddata` | `this.onVideoLoaded2.bind(this)` |  |
 | `video/VideoControl.js` VideoControl | property | `this.video` | `error` | `this.onVideoError.bind(this)` |  |
@@ -463,8 +463,8 @@ Subscriptions that change while the page runs.
 | `overlay/Mouse.js` onMouseDown_interactiveRect › onMouseUp_interactiveRect | off | `overlay.canvas1` | `mouse:up` | `onMouseUp_interactiveRect` |  |
 | `overlay/Mouse.js` onMouseDown_panning › onMouseUp_panning | off | `overlay.canvas1` | `mouse:move` | `onMouseMove_panning` |  |
 | `overlay/Mouse.js` onMouseDown_panning › onMouseUp_panning | off | `overlay.canvas1` | `mouse:up` | `onMouseUp_panning` |  |
-| `video/VideoCache.js` VideoCache.seekWithCallback › cleanup | DOM | `video` | `loadeddata` | `onLoaded` |  |
-| `video/VideoCache.js` VideoCache.seekWithCallback › cleanup | DOM | `video` | `error` | `onError` |  |
+| `video/SeekDecoder.js` SeekDecoder.seekWithCallback › cleanup | DOM | `video` | `loadeddata` | `onLoaded` |  |
+| `video/SeekDecoder.js` SeekDecoder.seekWithCallback › cleanup | DOM | `video` | `error` | `onError` |  |
 
 ## Widget option callbacks
 
@@ -525,10 +525,10 @@ Runs later than the code that schedules it.
 | `video/FirstFrameImage.js` videoFirstFrameImage | setTimeout | `(inline) after timeoutMs ms` |  |
 | `video/FirstFrameImage.js` videoFirstFrameImage › capture | setTimeout | `capture after RETRY_MS ms` |  |
 | `video/FirstFrameImage.js` videoMetadata | setTimeout | `(inline) after timeoutMs ms` |  |
+| `video/SeekDecoder.js` SeekDecoder.seekToFrame | setTimeout | `r after 1000 ms` |  |
+| `video/SeekDecoder.js` SeekDecoder.seekWithCallback | requestVideoFrameCallback | (inline) |  |
 | `video/VideoCache.js` VideoCache.processQueue › sleep | setTimeout | `resolve after ms ms` |  |
 | `video/VideoCache.js` VideoCache.processQueue | setTimeout | `(inline) after this.opts.deco… ms` |  |
-| `video/VideoCache.js` VideoCache.seekToFrame | setTimeout | `r after 1000 ms` |  |
-| `video/VideoCache.js` VideoCache.seekWithCallback | requestVideoFrameCallback | (inline) |  |
 | `video/VideoControl.js` VideoControl.playStart | requestAnimationFrame | (inline) |  |
 | `video/VideoControl.js` VideoControl.playTick | requestAnimationFrame | (inline) | ×5 |
 | `video/VideoControl.js` VideoControl.loadLivePicture | requestVideoFrameCallback | `resolve` |  |

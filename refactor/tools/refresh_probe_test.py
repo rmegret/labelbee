@@ -22,7 +22,7 @@ SCENARIOS = [
 ]
 
 IMAGES = """() => { const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
-  videoControl.videoCache.getImageForce = async () => { const i = new Image(); i.src = png; await i.decode(); return i; }; }"""
+  videoControl.videoCache.decoder.decode = async () => { const i = new Image(); i.src = png; await i.decode(); return i; }; }"""
 
 
 def test_refresh_graph(ui, sample_dir):

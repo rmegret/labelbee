@@ -1,6 +1,6 @@
 """HoverControl (ADR 0010): the hover preview shows a frame that was not in the cache once it is decoded, if the frame
 is still the hovered one; the answer of a query that is not relevant any more is dropped without any refresh.
-`VideoCache.getImageForce` is replaced by a gated stub that returns a 1x1 image when the test opens the gate: the
+`SeekDecoder.decode` is replaced by a gated stub that returns a 1x1 image when the test opens the gate: the
 real decode waits for `requestVideoFrameCallback` on a detached video, which headless Chromium never fires."""
 
 GATE = """() => {
@@ -8,7 +8,7 @@ GATE = """() => {
   const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
   window.__open = null;
   window.__gate = new Promise(r => window.__open = r);
-  vc.getImageForce = async () => { await window.__gate; const i = new Image(); i.src = png; await i.decode(); return i; };
+  vc.decoder.decode = async () => { await window.__gate; const i = new Image(); i.src = png; await i.decode(); return i; };
   window.__changed = [];
   $(videoControl).on('frame:changed', () => window.__changed.push(videoControl.currentFrame));
 }"""
@@ -121,7 +121,7 @@ def test_n5_time_bar_is_orange_dashed_until_a_frame_is_shown_then_green_then_nor
     _release(ui)                                                                        # frame 7 arrives
     b = ui.js(BAR)
     assert b["cls"] == "timeMark preview" and b["frame"] == 7
-    ui.js("() => { videoControl.videoCache.getImageForce = () => new Promise(() => {}); }")      # nothing decodes any more
+    ui.js("() => { videoControl.videoCache.decoder.decode = () => new Promise(() => {}); }")      # nothing decodes any more
     _trackmove(ui, 12)                                                                  # pointer moves, frame not loaded
     b = ui.js(BAR)
     assert b["cls"] == "timeMark preview" and b["frame"] == 7                           # stays green on the shown frame

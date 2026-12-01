@@ -286,9 +286,10 @@ In `onKeyDown` the `e.target == #I` Escape branch comes after a first test that 
 
 ## DEBT-208: Obsolete video/preview code still shipped
 
-[round 1, not re-checked in round 2] Unreachable or never-called: `onVideoLoaded` (marked OBSOLETE, not bound), hence `loadVideoInfo(<url>.info.json)` is never run after a load; `VideoControl.loadVideo` (deprecated, only the hidden list uses it); `VideoCache.onVideoLoaded`, `VideoCache.loadVideo`, `VideoCache.seekToFrame`; `VideoList.js` list/CSV/JSON machinery, `addDefaultVideo`, `videoListFromServer`, `defaultVideoList`. Replacement: delete once OQ-203/OQ-206 are answered. **Part done** in slice 9 step 9g: all the preview video code is removed (BEH-227); the rest stays. Step 9i moved `onVideoLoaded` and `loadVideoInfo` to `video/VideoSession.js`.
+[round 1, not re-checked in round 2] Unreachable or never-called: `onVideoLoaded` (marked OBSOLETE, not bound), hence `loadVideoInfo(<url>.info.json)` is never run after a load; `VideoControl.loadVideo` (deprecated, only the hidden list uses it); `onVideoLoaded`, `loadVideo` and `seekToFrame` of the decoder (`SeekDecoder`, in `VideoCache` until step 9j); `VideoList.js` list/CSV/JSON machinery, `addDefaultVideo`, `videoListFromServer`, `defaultVideoList`. Replacement: delete once OQ-203/OQ-206 are answered. **Part done** in slice 9 step 9g: all the preview video code is removed (BEH-227); the rest stays. Step 9i moved `onVideoLoaded` and `loadVideoInfo` to `video/VideoSession.js`.
 - **Code:**
-  - `VideoControl.js`: `VideoControl.loadVideo`, `VideoCache.seekToFrame`
+  - `VideoControl.js`: `VideoControl.loadVideo`
+  - `video/SeekDecoder.js`: `SeekDecoder.prototype.onVideoLoaded`, `SeekDecoder.prototype.loadVideo`, `SeekDecoder.prototype.seekToFrame`
   - `video/VideoSession.js`: `onVideoLoaded`, `loadVideoInfo`
   - `VideoList.js`: `VideoManager.setVideoList`, `VideoManager.videoListFromServer`
 - **Links:** BEH-214, BEH-227, OQ-203, OQ-206
@@ -302,9 +303,12 @@ In `onKeyDown` the `e.target == #I` Escape branch comes after a first test that 
 
 ## DEBT-210: VideoCache queue defects
 
+The decoding functions named below are in `SeekDecoder` since slice 9 step 9j (`getImageForce` is its `decode`).
+
 (a) `sleep(20)` in `processQueue` is not awaited (the `await` is commented out), so there is no pause between frames [read]. (b) `cancelQueue` loops with an undeclared variable (`for (query of ...)`, implicit global) and never settles the removed deferreds (`query.deferred.reject()` is commented out), so awaiting seeks hang (BEH-231) [read]. (c) `processQueue` has `try/finally` without `catch`: a rejection from `getImageForce` (for example from `seekWithCallback` on an unusable duration) ends the loop, resets the guard, leaves the failing item at the head of the queue and leaves its deferred unsettled; the next `processQueue` call retries the same item [read for the control flow; the rejection path through `getImageForce` is inferred]. (d) `getFrameDataURLForce` re-encodes every decoded frame to JPEG (default quality, `toDataURL('image/jpeg')`) and `getImageForce` decodes it back into an `Image`, so cached frames are lossy and the cost is paid per frame [read]. (e) `preloadFrames` has console logging per frame (very verbose) [round 1]. (f) fixed: `seekWithCallback` registered its `requestVideoFrameCallback` before the load wait and the first frame presented after the load used it up, so the first query never answered and blocked the queue [ran]; the callback is now registered right before the seek and not at all when the video is already at the target. (g) `cancelQueue` sets `processingQueue = false` while the loop of `processQueue` may be awaiting `getImageForce`; a later `processQueue()` then starts a second loop sharing the hidden video and canvas, and the first loop's `this.queryQueue.shift()` after its await removes the head of the new queue instead of its own item [inferred from code order; not run]. (h) `seekWithCallback` can be called concurrently with a different frame while a previous seek awaits `seekResolve`, because the single `this.video` is shared [inferred].
 - **Code:**
-  - `VideoControl.js`: `VideoCache.processQueue`, `VideoCache.cancelQueue`, `VideoCache.seekWithCallback`, `VideoCache.getFrameDataURLForce`, `VideoCache.preloadFrames`
+  - `VideoControl.js`: `VideoCache.processQueue`, `VideoCache.cancelQueue`, `VideoCache.preloadFrames`
+  - `video/SeekDecoder.js`: `SeekDecoder.prototype.seekWithCallback`, `SeekDecoder.prototype.getFrameDataURLForce`
 - **Links:** BEH-229, BEH-230, BEH-231, INV-002
 
 ## DEBT-211: Play button state display

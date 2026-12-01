@@ -42,9 +42,9 @@ SETUP_JS = r"""async () => {
 # each decode waits until the test lets it run (`__run`) or fail (`__fail`); `__held` lists the frames waiting
 HOLD_JS = r"""() => {
   const vc = videoControl.videoCache;
-  const decode = vc.getImageForce.bind(vc);
+  const decode = vc.decoder.decode.bind(vc.decoder);
   window.__held = new Map();
-  vc.getImageForce = async (url, frame, fps) => {
+  vc.decoder.decode = async (url, frame, fps) => {
     await new Promise((resolve, reject) => __held.set(frame, { resolve, reject }));
     return decode(url, frame, fps);
   };

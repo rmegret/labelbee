@@ -29,7 +29,7 @@ On the live video, play is native (dropping frames when drawing is slow; backwar
 | Vid6 | M | Pixels that arrive late (image difference mode, frames missing from the cache) repaint through `refreshIfLoaded`, outside `refresh` (until then the shown picture stays); nothing says when the picture is complete | [read] `overlay/Overlay.js:268-352` |
 | Vid8 | M | "Video Time" and "Real Time" are read from the page `<video>` in every mode, which cache modes do not seek | [read] `video/VideoControl.js:491-501`, `:609-639` |
 | Vid15 | M | Image difference and frame export use the chronogram frame as the cache frame number, without `frameoffset`, which display and hover add. With a non-zero offset they take another frame (`redrawVideoFromCache`, with no caller found, does the same). Debt, not fixed in this slice ([DEBT-848](../intent/debt.md)) | [read] `overlay/Overlay.js:232-234`, `:293-312`, `:342-357`; compare `video/VideoControl.js:374`, `video/HoverControl.js:46` |
-| Vid16 | | In native play and for single requests, `video` mode redraws follow `currentTime` (`timeupdate`; in playback a timer at twice the frame rate), not the presentation of a frame. `requestVideoFrameCallback` drives only pipelined play and the cache decoder. Delays: [baseline](#baseline); the one between picture and overlay on screen was not measured | [read] `extern/VideoFrame.js:51-67`, `:132-147`, `video/VideoCache.js:383` |
+| Vid16 | | In native play and for single requests, `video` mode redraws follow `currentTime` (`timeupdate`; in playback a timer at twice the frame rate), not the presentation of a frame. `requestVideoFrameCallback` drives only pipelined play and the cache decoder. Delays: [baseline](#baseline); the one between picture and overlay on screen was not measured | [read] `extern/VideoFrame.js:51-67`, `:132-147`, `video/SeekDecoder.js:160` |
 
 ### <a id='pinned'></a>Pinned by the 9b tests
 
@@ -45,8 +45,8 @@ On the live video, play is native (dropping frames when drawing is slow; backwar
 |---|---|---|---|
 | Vid11 | M | `VideoControl` holds frame source (4 modes), playback, video loading and the video controls of the page (~25 jQuery lines). It imports no page object: the frame step and the loading reach the page through the object it is built with (`core/VideoPageWiring.js`; names, links, dialog and status in `video/VideoSession.js`) | [read] `video/VideoControl.js:6-11`, `:590-607` |
 | Vid12 | M | Other modules use the internals (matches of `videoControl.<name>`, `video/` included): `videoCache` 20, `currentMode` 16, `video.src` 13, `video` 5, `currentImage` 5, against 49 of `getCurrentFrame` | [ran] grep, output in `refactor/scratch/slice9-videocontrol-uses.txt` |
-| Vid13 | M | `VideoCache` is a queue with an LRU and a decoder in one. It has no page field: it announces its counts and `VideoControl` shows them. It draws only on canvases that are not in the page (decode, timeline crop) | [read] `video/VideoCache.js:127-131`, `:302-311`, `:402-411` |
-| Vid14 | | The cache is meant to hold many frames by compressing them (maintainer). Decoding: seek, frame callback, canvas copy, JPEG data URL, `Image.decode()`; default size 1000 frames. Cost of each part: [baseline](#baseline) | [read] `video/VideoCache.js:19`, `:208-314` |
+| Vid13 | | `VideoCache` is a queue with an LRU; the decoder it calls is `SeekDecoder` (split in 9j). It has no page field: it announces its counts and `VideoControl` shows them. Neither draws in the page (decode and crop canvases are not in it) | [read] `video/VideoCache.js:108-112`, `:279`, `video/SeekDecoder.js:71-83` |
+| Vid14 | | The cache is meant to hold many frames by compressing them (maintainer). Decoding: seek, frame callback, canvas copy, JPEG data URL, `Image.decode()`; default size 1000 frames. Cost of each part: [baseline](#baseline) | [read] `video/VideoCache.js:19`, `:189-259`, `video/SeekDecoder.js:34-87` |
 
 ## Derived data
 

@@ -30,8 +30,13 @@ classDiagram
         +LRU of frame images
         +getFrameImageAsync()
         +enqueueFrame() processQueue()
-        +seekWithCallback()
+        +decoder : SeekDecoder
     }
+    class SeekDecoder {
+        +decode(url, frame, fps)
+        +hidden video and canvas
+    }
+    VideoCache --> SeekDecoder
     class OverlayControl {
         +canvas / ctx
         +canvas1 : fabric.Canvas

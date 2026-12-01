@@ -1,13 +1,13 @@
 """VideoCache dynamic queue (ADR 0013): priority requests go to the front, regular ones to the back, the frame in
 process is never reordered, cancelQueue throws the result of the frame in process away and rejects the promises
 with VideoCache.CANCELED, a failed decode rejects, cleans the entry and lists the frame in failedDecodeFrames.
-`getImageForce` is replaced by a stub whose decodes are finished by hand (`__dec[i].res()` / `.rej()`)."""
+`SeekDecoder.decode` is replaced by a stub whose decodes are finished by hand (`__dec[i].res()` / `.rej()`)."""
 
 SETUP = """() => {
   const vc = videoControl.videoCache;
   window.__url = videoControl.video.src;
   window.__dec = []; window.__st = {};
-  vc.getImageForce = (url, frame) => new Promise((res, rej) =>
+  vc.decoder.decode = (url, frame) => new Promise((res, rej) =>
     window.__dec.push({frame, res: () => res(new Image()), rej: () => rej(new Error('boom'))}));
   window.__req = (f, prio) => {
     const p = prio ? vc.enqueueFramePriority(__url, f, 25) : vc.enqueueFrame(__url, f, 25);

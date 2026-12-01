@@ -14,7 +14,7 @@ def query(ui, frame):
 
 def test_t1_first_query_on_a_fresh_cache_answers(ui):
     ui.open()
-    assert ui.js("() => videoControl.videoCache.video.readyState") == 0      # nothing loaded yet in the cache element
+    assert ui.js("() => videoControl.videoCache.decoder.video.readyState") == 0      # nothing loaded yet in the cache element
     assert query(ui, 5) == "ok"
     assert ui.js("() => videoControl.videoCache.processingQueue") is False
 
@@ -36,8 +36,8 @@ def test_t3_queries_sent_together_before_the_video_is_loaded_all_answer(ui):
 
 # Mean red of what the decoder answers for frame 0 of `url`, with its canvas painted pure red before
 FIRST = """async (url) => { const vc = videoControl.videoCache;
-  vc.ctx.fillStyle = 'rgb(255,0,0)'; vc.ctx.fillRect(0, 0, vc.canvas.width, vc.canvas.height);
-  const img = await vc.getImageForce(url, 0, 20);
+  const d = vc.decoder; d.ctx.fillStyle = 'rgb(255,0,0)'; d.ctx.fillRect(0, 0, d.canvas.width, d.canvas.height);
+  const img = await vc.decoder.decode(url, 0, 20);
   const c = document.createElement('canvas'); c.width = 96; c.height = 54;
   const x = c.getContext('2d'); x.drawImage(img, 0, 0, 96, 54);
   const p = x.getImageData(0, 0, 96, 54).data; let s = 0; for (let i = 0; i < p.length; i += 4) s += p[i];
@@ -58,9 +58,9 @@ def test_t5_a_decode_of_another_frame_is_rejected_and_not_cached(ui):
     ui.allow(r"decode(d frame differs| failed)")
     ui.open()
     assert query(ui, 5) == "ok"
-    ui.js("""() => { const vc = videoControl.videoCache; window.__seek = vc.seekWithCallback;
-      vc.seekWithCallback = (u, f, fps, cb) => window.__seek.call(vc, u, f + 1, fps, cb); }""")
+    ui.js("""() => { const vc = videoControl.videoCache; window.__seek = vc.decoder.seekWithCallback;
+      vc.decoder.seekWithCallback = (u, f, fps, cb) => window.__seek.call(vc.decoder, u, f + 1, fps, cb); }""")
     assert query(ui, 7) == "rejected"
     assert query(ui, 7) == "rejected"                     # asked again with no new seek: still the picture of 8
-    ui.js("() => { videoControl.videoCache.seekWithCallback = window.__seek; }")
+    ui.js("() => { videoControl.videoCache.decoder.seekWithCallback = window.__seek; }")
     assert query(ui, 9) == "ok" and query(ui, 7) == "ok"
