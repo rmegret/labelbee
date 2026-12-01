@@ -119,6 +119,8 @@ parallel, using the main or the preview video according to bandwidth or need. Ho
   `cacheImage`, `cacheFrame`, `cacheRequestedFrame` and the two cache handlers are removed. `video` mode needs no ticket: the element
   holds the latest request. `HoverControl` keeps its rule for repeated queries of one frame.
 
+- 9g, pending indicator: a dashed orange outline on the frame field, after 200 ms (the colour of a pending hover mark). To be judged in use.
+
 ## Link with refresh
 
 This slice makes the pictures a proper late source of the refresh graph and removes the backward write that blocks it (Rfr2).

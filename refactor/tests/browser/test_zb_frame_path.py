@@ -570,3 +570,76 @@ def test_zb_video_native_play_moves_forward_and_pause_settles_on_the_picture(ui)
     # frames may be skipped and a label may be off its picture while playing (Vid5); after a seek they agree
     _seek(ui, 20)
     assert ui.js(NOW) == {"frame": 20, "shown": 20, "mode": "video"}
+
+
+# ---- the pending indicator
+
+PENDING = "() => $('#currentFrame').hasClass('pending')"
+
+
+def test_zb_pending_is_signalled_only_when_a_frame_is_slow(ui):
+    _open(ui)
+    _cache_mode(ui)
+    _seek(ui, 5)
+    ui.js(HOLD_JS)
+    _clear(ui)
+    ui.js("() => { videoControl.pendingDelay = 600; videoControl.seekFrame(10); }")
+    assert not ui.js(PENDING)                             # not yet
+    ui.wait_js("$('#currentFrame').hasClass('pending')")
+    assert ui.js("$('#currentFrame').val()") == "5"       # the field keeps the shown frame
+    assert ui.js("getComputedStyle(document.querySelector('#currentFrame')).outlineStyle") == "dashed"
+    _let_decode(ui, 10)
+    _wait_frame(ui, 10)
+    assert not ui.js(PENDING)
+    ui.js("() => { videoControl.seekFrame(11); }")        # a quick one is never signalled
+    _let_decode(ui, 11)
+    _wait_frame(ui, 11)
+    _quiet(ui, 800)
+    assert not ui.js(PENDING)
+
+
+def test_zb_pending_delay_is_not_restarted_by_further_requests(ui):
+    _open(ui)
+    _cache_mode(ui)
+    _seek(ui, 5)
+    ui.js(HOLD_JS)
+    _clear(ui)
+    ui.js("""() => { videoControl.pendingDelay = 600; videoControl.seekFrame(10);
+      window.__repeat = setInterval(() => videoControl.forward(1), 150); }""")
+    ui.wait_js("$('#currentFrame').hasClass('pending')", timeout=3000)
+    ui.js("() => { clearInterval(window.__repeat); videoControl.seekFrame(5); }")
+    assert not ui.js(PENDING)                             # back to the frame on screen: nothing is waited for
+    _quiet(ui, 800)
+    assert not ui.js(PENDING)
+
+
+def test_zb_pending_ends_when_the_request_fails(ui):
+    ui.allow(r"test: decode failed")
+    _open(ui)
+    _cache_mode(ui)
+    _seek(ui, 5)
+    ui.js(HOLD_JS)
+    _clear(ui)
+    ui.js("() => { videoControl.seekFrame(10); }")
+    ui.wait_js("$('#currentFrame').hasClass('pending')")
+    ui.wait_js("__held.has(10)")
+    ui.js("() => { __fail(10); }")
+    ui.wait_js("!$('#currentFrame').hasClass('pending')")
+
+
+def test_zb_pending_is_not_left_by_a_repeated_hover_or_a_quick_live_seek(ui):
+    _open(ui)
+    _cache_mode(ui)
+    _seek(ui, 5)
+    ui.js("() => { videoControl.seekFrame(12, 'preview'); }")
+    _wait_frame(ui, 12)
+    ui.js("() => { videoControl.seekFrame(12, 'preview'); }")       # the same frame again: no new answer
+    _quiet(ui, 500)
+    assert not ui.js(PENDING)
+    ui.js("() => { videoControl.seekFrame(-1, 'end-preview'); }")
+    _quiet(ui, 500)
+    assert not ui.js(PENDING)
+    ui.js("() => { videoControl.setMode('video'); videoControl.seekFrame(20); }")
+    _wait_frame(ui, 20)
+    _quiet(ui, 500)
+    assert not ui.js(PENDING)

@@ -51,6 +51,9 @@ export function VideoControl(videoTagId) {
   // Ticket of a request: only the answer to the latest one may be shown, see isLatest()
   this.videoGeneration = 0;
   this.requestCount = 0;
+  // Pending indicator: a requested frame that is not shown within this delay (ms) is signalled
+  this.pendingDelay = 200;
+  this.pendingTimer = undefined;
 
   this.delayedSeekFrame = undefined;
 
@@ -279,6 +282,7 @@ VideoControl.prototype.seekFrame = function (frame, useFastSeek) {
   }
   this.requestedFrame = frame;
   const ticket = this.newTicket();
+  this.awaitFrame(frame);
   this.startSeekTimer();
   frameMark('requested', frame, { mode: this.currentMode });
 
@@ -295,7 +299,9 @@ VideoControl.prototype.seekFrame = function (frame, useFastSeek) {
         // cancelled: nobody waits for this frame any more
         if (!VideoCache.isCanceled(err)) console.error('videoControl.seekFrame getFrameImageAsync ERROR',err)
         // playback waits for the requested frame: it stops if that one will not come
-        if (this.isLatest(ticket) && this.playingState != "paused") this.pause()
+        if (!this.isLatest(ticket)) return
+        this.settlePending() // nothing more will come
+        if (this.playingState != "paused") this.pause()
       });
   } else if (this.currentMode == "cache-preview") {
     if (logging.frameEvents)
@@ -316,6 +322,18 @@ VideoControl.prototype.newTicket = function () {
 // Whether nothing was requested since, in the same video
 VideoControl.prototype.isLatest = function (ticket) {
   return ticket.generation === this.videoGeneration && ticket.request === this.requestCount
+};
+// The delay counts from the first request that left another frame on screen: requests that follow do not restart it
+VideoControl.prototype.awaitFrame = function (frame) {
+  const onScreen = frame === this.currentFrame && (this.currentMode == "video" || this.currentImage !== undefined)
+  if (onScreen) { this.settlePending(); return }
+  if (this.pendingTimer === undefined)
+    this.pendingTimer = setTimeout(() => $('#currentFrame').addClass('pending'), this.pendingDelay)
+};
+VideoControl.prototype.settlePending = function () {
+  clearTimeout(this.pendingTimer)
+  this.pendingTimer = undefined
+  $('#currentFrame').removeClass('pending')
 };
 // The frame asked for last, shown or not yet. The <video> of video mode holds it itself (also while it plays)
 VideoControl.prototype.getRequestedFrame = function () {
@@ -476,6 +494,7 @@ VideoControl.prototype.present = function (source, frame, picture) {
   }
   this.currentFrame = frame;
   this.currentImage = picture;
+  this.settlePending()
   this.onFrameChanged()
 };
 
@@ -590,6 +609,7 @@ VideoControl.prototype.resetFramePath = function () {
   this.hover.end()
   this.videoCache.cancelQueue()
   this.videoGeneration += 1 // no answer asked for the previous video is shown
+  this.settlePending()
   this.currentImage = undefined
   this.currentFrame = 0
   this.requestedFrame = 0

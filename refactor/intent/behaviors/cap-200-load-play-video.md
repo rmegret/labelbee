@@ -524,6 +524,7 @@ Loading a new video does not clear `Tracks`/`Tags` (the warning in BEH-203 says 
 ## BEH-235: Seek and display in cache mode
 
 In `cache` mode `seekFrame(f)` takes a ticket (video generation and request number) and calls `videoCache.getFrameImageAsync(video.src, f + frameoffset, videofps)`. When the image arrives and nothing was requested since (`isLatest(ticket)`), `present("cache", f, img)` sets `currentFrame` and `currentImage` and runs the common frame-changed path (BEH-224), only if the mode is still `cache`. An older answer is dropped. A failure is logged unless it is a cancellation, and pauses playback if its request is the latest.
+While the requested frame is not the one on screen for more than `pendingDelay` (200 ms), the frame field `#currentFrame` gets the class `pending` (dashed orange outline) and keeps the number of the shown frame. Requests that follow do not restart the delay. It ends when a frame is presented, when the frame on screen is requested again, when the latest request fails, and when the video changes. It works the same in every mode; frames that the live video reports while it plays are not requests.
 When `currentImage` is missing, the overlay draws a grey strip "Frame N not in cache" and clears the annotation layer [unverified].
 Frames are exact decoded images (BEH-229), so stepping in this mode is exact but waits for the queue (BEH-231).
 
