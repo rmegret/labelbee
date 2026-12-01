@@ -378,8 +378,10 @@ VideoCache.prototype.seekToFrame = async function (videoUrl, frame, fps) {
 VideoCache.prototype.seekWithCallback = async function (videoUrl, frame, fps, frameCallback) {
   let video = this.video
 
-  if (video.currentSrc != videoUrl)
+  if (video.currentSrc != videoUrl) {
     video.src = videoUrl;
+    this.hasPicture = false
+  }
 
   // Wait for the first frame of a newly loaded video (readyState >= 2) rather than a blind sleep and a random seek
   if (video.readyState < 2) {
@@ -397,7 +399,8 @@ VideoCache.prototype.seekWithCallback = async function (videoUrl, frame, fps, fr
 
   let currentTime = frame / fps + 0.00001;
 
-  if (Math.abs(video.currentTime - currentTime) < 0.00005) {
+  // Until a first seek, a loaded video may have nothing to draw (a new source is at the time of frame 0)
+  if (this.hasPicture && Math.abs(video.currentTime - currentTime) < 0.00005) {
     console.log('videoCache.seekWithCallback: already at currentTime. RESOLVE', currentTime)
     return video
   }
@@ -410,6 +413,7 @@ VideoCache.prototype.seekWithCallback = async function (videoUrl, frame, fps, fr
     })
     video.currentTime = currentTime
   })
+  this.hasPicture = true
   return video
 }
 VideoCache.prototype.getFrameCropDataURL = async function (videoUrl, frame, fps, crop) {

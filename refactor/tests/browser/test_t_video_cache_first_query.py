@@ -32,3 +32,23 @@ def test_t3_queries_sent_together_before_the_video_is_loaded_all_answer(ui):
       const fps = (await import(new URL('js/video/VideoInfo.js', document.baseURI).href)).getVideoInfo().videofps; const ps = [3, 9, 12].map(f => vc.getFrameImageAsync(url, f, fps).then(() => 'ok', () => 'rejected'));
       return await Promise.race([Promise.all(ps), new Promise(r => setTimeout(() => r('TIMEOUT'), 8000))]); }""")
     assert r == ["ok", "ok", "ok"]
+
+
+# Mean red of what the decoder answers for frame 0 of `url`, with its canvas painted pure red before
+FIRST = """async (url) => { const vc = videoControl.videoCache;
+  vc.ctx.fillStyle = 'rgb(255,0,0)'; vc.ctx.fillRect(0, 0, vc.canvas.width, vc.canvas.height);
+  const img = await vc.getImageForce(url, 0, 20);
+  const c = document.createElement('canvas'); c.width = 96; c.height = 54;
+  const x = c.getContext('2d'); x.drawImage(img, 0, 0, 96, 54);
+  const p = x.getImageData(0, 0, 96, 54).data; let s = 0; for (let i = 0; i < p.length; i += 4) s += p[i];
+  return s / (p.length / 4); }"""
+
+
+def test_t4_frame_0_of_a_newly_loaded_source_is_drawn(ui):
+    """A new source is already at the time of frame 0: without a seek the decoder had nothing to draw, and answered
+    with what its canvas held (the last frame it decoded, of the previous video)."""
+    ui.open()
+    url = ui.js("() => videoControl.video.currentSrc")
+    for u in (url, url + "?other"):
+        assert query(ui, 5) == "ok"
+        assert ui.page.evaluate(FIRST, u + "&first" if "?" in u else u + "?first") < 200
