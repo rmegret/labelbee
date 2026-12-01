@@ -201,7 +201,7 @@ and is its own commit series and review. The next slice is chosen after the prev
   - [x] 9b pin: tests added; Vid17 found; label pass dominates derived timing.
   - [x] 9c fixes: Vid1, Vid4, Vid7, Vid10, Vid17 and first-frame decode fixed.
   - [x] 9d derive: pure stages in `derive/`; `ChronoData.js` owns the result.
-  - [ ] 9e single result: tag intervals from derived data only.
+  - [x] 9e single result: the redraw no longer recomputes tag intervals.
   - [ ] 9f derive speed: label pass, if measured worthwhile.
   - [ ] 9g frame states and play flows; preview video removed first.
   - [ ] 9h present callback: cached pictures cannot mix with overlays.

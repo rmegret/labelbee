@@ -107,6 +107,9 @@ parallel, using the main or the preview video according to bandwidth or need. Ho
 - 9d layout: `derive/FlatTracks.js`, `EventRows.js`, `TagIntervals.js` hold the stages. `chrono/ChronoData.js` is the owner: it runs them in order
   and writes `chronoState`, stage by stage, so a custom filter that throws leaves the same partial state as before. `chronoState` keeps its file.
   The label stage still writes `span` and `isredundant` into the track rows (Drv3). The tag filters, built from page fields, and the commands stay.
+- 9e: the redraw no longer calls `updateTagIntervals`. The renderer draws no tag interval, and the overlay reads `ttags` of the pass, so in the
+  `Tracks` tag mode nothing visible changes. The differences are in the console-only paths: in the legacy `Tags` mode the ID rows take the labelled
+  list (virtual IDs added, hidden invalid and switched-off tags left out); `freetag` navigation skips the labelled intervals.
 
 ## Link with refresh
 

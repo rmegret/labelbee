@@ -6,7 +6,7 @@
 import { videoControl, chrono } from '../core/PageObjects.js';
 import { instrument } from "../core/RefreshInstrumentBridge.js"
 import { debouncer, format_HMS } from "./ChronoUtils.js"
-import { updateChronoData, updateFlatTracks, updateTagIntervals } from "./ChronoData.js"
+import { updateChronoData, updateFlatTracks } from "./ChronoData.js"
 import { contains as containsLabel } from "../annotation/Labels.js"
 import { gotoEvent } from "./ChronoControlInteraction.js"
 import { getVideoInfo } from "../video/VideoInfo.js"
@@ -426,7 +426,6 @@ export function updateChrono() {
 
   // Redraw activities
   renderActivities()
-  updateTagIntervals();
 
   // Redraw dynamic markers
   updateTimeMark(); // Normally already updated by frameChanged

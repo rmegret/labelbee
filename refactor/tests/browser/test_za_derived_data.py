@@ -1,8 +1,7 @@
 """Golden test of the derived data (ADR 0023 step 9b): all of `chronoState` for one fixture, under each filter and option.
 
 Each case records two states: `pass`, what `updateChronoData` computes, and `screen`, what is left after the whole
-`refreshChronogram` (the drawing step computes `tagIntervals` again, Drv1: the labels and virtual intervals of the pass are
-gone). Observations and tags are written as references ("F/id"). The golden file is derived_golden.json; to record it again
+`refreshChronogram` (empty since step 9e: the drawing step no longer computes `tagIntervals` again). Observations and tags are written as references ("F/id"). The golden file is derived_golden.json; to record it again
 after a change that is meant to change it: `UPDATE_DERIVED_GOLDEN=1 pytest refactor/tests/browser/test_za_derived_data.py`
 (without -n), then review the diff."""
 import json
@@ -186,3 +185,30 @@ def test_za_legacy_tag_mode(ui):
     ui.load_tags(ui.write("derived_tags.json", LEGACY_TAGS))
     ui.mod("chrono/ChronoState.js", "M.chronoState.tagMode = 'Tags'")
     _check("legacyTags", _state(ui, ""))
+
+
+def test_za_redraw_keeps_the_derived_data(ui):
+    """The screen holds the result of the pass: a refresh then a zoom keep the labels, the virtual interval of the wrong ID
+    and the hidden invalid intervals (Drv1), so "next unlabeled tag" (console only, DEBT-843) skips the labelled ones."""
+    _open(ui)
+    show = """S.chronoState.tagIntervals.map((i) => [i.id, i.begin, !!i.labeling.labeled, !!i.virtual])"""
+    ui.mods(MODULES, "(() => { R.refreshChronogram(); P.chrono.axes.xdomain([0, 15]) })()")
+    shown = ui.mods(MODULES, show)
+    assert ["7", 10, True, True] in shown                  # virtual interval of the wrong ID 3 (newid 7)
+    assert ["3", 10, True, False] in shown
+    assert ["2", 0, True, False] in shown
+    assert ["51", 6, True, False] in shown
+
+    assert all(i[2] for i in shown)                        # every tag of the fixture has an observation near it
+    ui.js("() => { chrono.nav.setSeekMode('freetag'); if (!chrono.config.seek.flag_autoEventMode) chrono.nav.toggleAutoEvent() }")
+    ui.goto_frame(0)
+    ui.js("() => { selection.select(0, '1'); refresh.selection() }")
+    ui.settle()
+    ui.js("() => chrono.nav.gotoNextEvent()")
+    ui.settle()
+    assert ui.js("() => videoControl.getCurrentFrame()") == 0    # so there is no unlabelled tag to go to
+
+    ui.mods(MODULES, "(() => { P.chrono.config.filter.flag_hideInvalid = true; R.refreshChronogram() })()")
+    hidden = ui.mods(MODULES, show)
+    assert not [i for i in hidden if i[0] in ("3", "7")]   # the wrong ID and its virtual interval
+    assert [i for i in hidden if i[0] == "2"]

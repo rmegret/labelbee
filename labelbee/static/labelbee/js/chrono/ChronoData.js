@@ -118,7 +118,7 @@ export function updateFlatTracks() {
 
 
 /* ttags => tagIntervals */
-export function updateTagIntervals() {
+function updateTagIntervals() {
   chronoState.tagIntervals = [];   // stays empty if a custom filter throws
   chronoState.tagIntervals = Tags.tagIntervals(chronoState.ttags, filters, chrono.config.idMap.idAxisMap);
 }

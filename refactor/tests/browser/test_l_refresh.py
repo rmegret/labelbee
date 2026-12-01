@@ -74,7 +74,7 @@ DRAG_MOVE = r"^(?:OverlayControl\.refreshOverlay,updateForm\(updateEventTree\),Z
 
 # A timer-driven chrono update lands after the action: on a loaded machine (parallel run) before the log is read, else after.
 # The baseline never ends with it, so a trailing one is the late one and is not part of the sequence.
-LATE_CHRONO = ",updateChrono(updateTagIntervals,updateTimeMark,updateTrackWindowSpan)"
+LATE_CHRONO = ",updateChrono(updateTimeMark,updateTrackWindowSpan)"
 
 
 def normalize(name, got):

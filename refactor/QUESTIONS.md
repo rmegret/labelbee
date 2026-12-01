@@ -913,6 +913,7 @@ The tag filters must then trigger the full pass (today `onTagsParametersChanged`
 _Significance_: with the call, the derived data has no single value, and 9e cannot be done.
 _Proposed_: remove it as a fix of its own, with a browser test showing the differences for your review.
 **Answered** (maintainer, 2026-11-30): tag intervals are computed as part of the derived data, not by the redraw. The fix is still shown for approval, with its test (step 9e).
+**Done** in step 9e, with `test_za_redraw_keeps_the_derived_data`.
 
 **<a id='q67'>Q67</a>: Can the `preview` mode be removed?**
 [read] Nothing sets `currentMode` to `preview` ([Vid9](analysis/14-video-frame-path.md#findings-frame-path)). The preview video and its information are still loaded and shown in the page.

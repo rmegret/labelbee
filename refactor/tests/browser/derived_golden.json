@@ -194,17 +194,7 @@
     "51: 6 7"
    ]
   },
-  "screen": {
-   "tagIntervals": [
-    "{\"begin\":0,\"dmavg\":32,\"end\":4,\"hammingavg\":0.8,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":8,\"dmavg\":38.5,\"end\":9,\"hammingavg\":1,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":0,\"dmavg\":21.428571428571427,\"end\":6,\"hammingavg\":0.8571428571428571,\"id\":\"2\",\"labeling\":{},\"y\":\"2\"}",
-    "{\"begin\":10,\"dmavg\":60,\"end\":12,\"hammingavg\":0,\"id\":\"3\",\"labeling\":{},\"y\":\"3\"}",
-    "{\"begin\":10,\"dmavg\":60,\"end\":13,\"hammingavg\":2,\"id\":\"4\",\"labeling\":{},\"y\":\"4\"}",
-    "{\"begin\":18,\"dmavg\":60,\"end\":18,\"hammingavg\":0,\"id\":\"5\",\"labeling\":{},\"y\":\"5\"}",
-    "{\"begin\":6,\"dmavg\":60,\"end\":7,\"hammingavg\":0,\"id\":\"51\",\"labeling\":{},\"y\":\"51\"}"
-   ]
-  }
+  "screen": {}
  },
  "excludeID": {
   "pass": {
@@ -342,14 +332,7 @@
     "51: 6 7"
    ]
   },
-  "screen": {
-   "tagIntervals": [
-    "{\"begin\":0,\"dmavg\":21.428571428571427,\"end\":6,\"hammingavg\":0.8571428571428571,\"id\":\"2\",\"labeling\":{},\"y\":\"2\"}",
-    "{\"begin\":10,\"dmavg\":60,\"end\":13,\"hammingavg\":2,\"id\":\"4\",\"labeling\":{},\"y\":\"4\"}",
-    "{\"begin\":18,\"dmavg\":60,\"end\":18,\"hammingavg\":0,\"id\":\"5\",\"labeling\":{},\"y\":\"5\"}",
-    "{\"begin\":6,\"dmavg\":60,\"end\":7,\"hammingavg\":0,\"id\":\"51\",\"labeling\":{},\"y\":\"51\"}"
-   ]
-  }
+  "screen": {}
  },
  "frameFilter": {
   "pass": {
@@ -489,16 +472,7 @@
     "51: 6 7"
    ]
   },
-  "screen": {
-   "tagIntervals": [
-    "{\"begin\":3,\"dmavg\":33.5,\"end\":4,\"hammingavg\":0.5,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":8,\"dmavg\":38.5,\"end\":9,\"hammingavg\":1,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":3,\"dmavg\":32.5,\"end\":6,\"hammingavg\":250.75,\"id\":\"2\",\"labeling\":{},\"y\":\"2\"}",
-    "{\"begin\":10,\"dmavg\":60,\"end\":11,\"hammingavg\":0,\"id\":\"3\",\"labeling\":{},\"y\":\"3\"}",
-    "{\"begin\":10,\"dmavg\":60,\"end\":11,\"hammingavg\":2,\"id\":\"4\",\"labeling\":{},\"y\":\"4\"}",
-    "{\"begin\":6,\"dmavg\":60,\"end\":7,\"hammingavg\":0,\"id\":\"51\",\"labeling\":{},\"y\":\"51\"}"
-   ]
-  }
+  "screen": {}
  },
  "hideFlowers": {
   "pass": {
@@ -693,17 +667,7 @@
     "51: 6 7"
    ]
   },
-  "screen": {
-   "tagIntervals": [
-    "{\"begin\":0,\"dmavg\":32,\"end\":4,\"hammingavg\":0.8,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":8,\"dmavg\":38.5,\"end\":9,\"hammingavg\":1,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":0,\"dmavg\":21.428571428571427,\"end\":6,\"hammingavg\":0.8571428571428571,\"id\":\"2\",\"labeling\":{},\"y\":\"2\"}",
-    "{\"begin\":10,\"dmavg\":60,\"end\":12,\"hammingavg\":0,\"id\":\"3\",\"labeling\":{},\"y\":\"3\"}",
-    "{\"begin\":10,\"dmavg\":60,\"end\":13,\"hammingavg\":2,\"id\":\"4\",\"labeling\":{},\"y\":\"4\"}",
-    "{\"begin\":18,\"dmavg\":60,\"end\":18,\"hammingavg\":0,\"id\":\"5\",\"labeling\":{},\"y\":\"5\"}",
-    "{\"begin\":6,\"dmavg\":60,\"end\":7,\"hammingavg\":0,\"id\":\"51\",\"labeling\":{},\"y\":\"51\"}"
-   ]
-  }
+  "screen": {}
  },
  "hideInvalid": {
   "pass": {
@@ -890,17 +854,7 @@
     "51: 6 7"
    ]
   },
-  "screen": {
-   "tagIntervals": [
-    "{\"begin\":0,\"dmavg\":32,\"end\":4,\"hammingavg\":0.8,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":8,\"dmavg\":38.5,\"end\":9,\"hammingavg\":1,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":0,\"dmavg\":21.428571428571427,\"end\":6,\"hammingavg\":0.8571428571428571,\"id\":\"2\",\"labeling\":{},\"y\":\"2\"}",
-    "{\"begin\":10,\"dmavg\":60,\"end\":12,\"hammingavg\":0,\"id\":\"3\",\"labeling\":{},\"y\":\"3\"}",
-    "{\"begin\":10,\"dmavg\":60,\"end\":13,\"hammingavg\":2,\"id\":\"4\",\"labeling\":{},\"y\":\"4\"}",
-    "{\"begin\":18,\"dmavg\":60,\"end\":18,\"hammingavg\":0,\"id\":\"5\",\"labeling\":{},\"y\":\"5\"}",
-    "{\"begin\":6,\"dmavg\":60,\"end\":7,\"hammingavg\":0,\"id\":\"51\",\"labeling\":{},\"y\":\"51\"}"
-   ]
-  }
+  "screen": {}
  },
  "idAxisModulo": {
   "pass": {
@@ -1097,17 +1051,7 @@
     "51: 6 7"
    ]
   },
-  "screen": {
-   "tagIntervals": [
-    "{\"begin\":0,\"dmavg\":32,\"end\":4,\"hammingavg\":0.8,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":8,\"dmavg\":38.5,\"end\":9,\"hammingavg\":1,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":0,\"dmavg\":21.428571428571427,\"end\":6,\"hammingavg\":0.8571428571428571,\"id\":\"2\",\"labeling\":{},\"y\":\"0\"}",
-    "{\"begin\":10,\"dmavg\":60,\"end\":12,\"hammingavg\":0,\"id\":\"3\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":10,\"dmavg\":60,\"end\":13,\"hammingavg\":2,\"id\":\"4\",\"labeling\":{},\"y\":\"0\"}",
-    "{\"begin\":18,\"dmavg\":60,\"end\":18,\"hammingavg\":0,\"id\":\"5\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":6,\"dmavg\":60,\"end\":7,\"hammingavg\":0,\"id\":\"51\",\"labeling\":{},\"y\":\"1\"}"
-   ]
-  }
+  "screen": {}
  },
  "legacyTags": {
   "pass": {
@@ -1279,13 +1223,7 @@
     "9: 5 6 7 20"
    ]
   },
-  "screen": {
-   "tagIntervals": [
-    "{\"begin\":0,\"dmavg\":60,\"end\":3,\"hammingavg\":0,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":5,\"dmavg\":60,\"end\":7,\"hammingavg\":0,\"id\":\"9\",\"labeling\":{},\"y\":\"9\"}",
-    "{\"begin\":20,\"dmavg\":60,\"end\":20,\"hammingavg\":0,\"id\":\"9\",\"labeling\":{},\"y\":\"9\"}"
-   ]
-  }
+  "screen": {}
  },
  "noObsChrono": {
   "pass": {
@@ -1454,17 +1392,7 @@
     "51: 6 7"
    ]
   },
-  "screen": {
-   "tagIntervals": [
-    "{\"begin\":0,\"dmavg\":32,\"end\":4,\"hammingavg\":0.8,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":8,\"dmavg\":38.5,\"end\":9,\"hammingavg\":1,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":0,\"dmavg\":21.428571428571427,\"end\":6,\"hammingavg\":0.8571428571428571,\"id\":\"2\",\"labeling\":{},\"y\":\"2\"}",
-    "{\"begin\":10,\"dmavg\":60,\"end\":12,\"hammingavg\":0,\"id\":\"3\",\"labeling\":{},\"y\":\"3\"}",
-    "{\"begin\":10,\"dmavg\":60,\"end\":13,\"hammingavg\":2,\"id\":\"4\",\"labeling\":{},\"y\":\"4\"}",
-    "{\"begin\":18,\"dmavg\":60,\"end\":18,\"hammingavg\":0,\"id\":\"5\",\"labeling\":{},\"y\":\"5\"}",
-    "{\"begin\":6,\"dmavg\":60,\"end\":7,\"hammingavg\":0,\"id\":\"51\",\"labeling\":{},\"y\":\"51\"}"
-   ]
-  }
+  "screen": {}
  },
  "noTagsChrono": {
   "pass": {
@@ -1652,17 +1580,7 @@
     "51: 6 7"
    ]
   },
-  "screen": {
-   "tagIntervals": [
-    "{\"begin\":0,\"dmavg\":32,\"end\":4,\"hammingavg\":0.8,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":8,\"dmavg\":38.5,\"end\":9,\"hammingavg\":1,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":0,\"dmavg\":21.428571428571427,\"end\":6,\"hammingavg\":0.8571428571428571,\"id\":\"2\",\"labeling\":{},\"y\":\"2\"}",
-    "{\"begin\":10,\"dmavg\":60,\"end\":12,\"hammingavg\":0,\"id\":\"3\",\"labeling\":{},\"y\":\"3\"}",
-    "{\"begin\":10,\"dmavg\":60,\"end\":13,\"hammingavg\":2,\"id\":\"4\",\"labeling\":{},\"y\":\"4\"}",
-    "{\"begin\":18,\"dmavg\":60,\"end\":18,\"hammingavg\":0,\"id\":\"5\",\"labeling\":{},\"y\":\"5\"}",
-    "{\"begin\":6,\"dmavg\":60,\"end\":7,\"hammingavg\":0,\"id\":\"51\",\"labeling\":{},\"y\":\"51\"}"
-   ]
-  }
+  "screen": {}
  },
  "restrictID": {
   "pass": {
@@ -1753,13 +1671,7 @@
     "3: 10 11 12"
    ]
   },
-  "screen": {
-   "tagIntervals": [
-    "{\"begin\":0,\"dmavg\":32,\"end\":4,\"hammingavg\":0.8,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":8,\"dmavg\":38.5,\"end\":9,\"hammingavg\":1,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":10,\"dmavg\":60,\"end\":12,\"hammingavg\":0,\"id\":\"3\",\"labeling\":{},\"y\":\"3\"}"
-   ]
-  }
+  "screen": {}
  },
  "tagsExcludeRects": {
   "pass": {
@@ -1951,13 +1863,7 @@
     "51: 6 7"
    ]
   },
-  "screen": {
-   "tagIntervals": [
-    "{\"begin\":2,\"dmavg\":33,\"end\":4,\"hammingavg\":1,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":8,\"dmavg\":38.5,\"end\":9,\"hammingavg\":1,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":2,\"dmavg\":25,\"end\":6,\"hammingavg\":0.8,\"id\":\"2\",\"labeling\":{},\"y\":\"2\"}"
-   ]
-  }
+  "screen": {}
  },
  "tagsHamming0": {
   "pass": {
@@ -2153,16 +2059,7 @@
     "51: 6 7"
    ]
   },
-  "screen": {
-   "tagIntervals": [
-    "{\"begin\":0,\"dmavg\":30,\"end\":0,\"hammingavg\":0,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":3,\"dmavg\":33,\"end\":3,\"hammingavg\":0,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":9,\"dmavg\":39,\"end\":9,\"hammingavg\":0,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":10,\"dmavg\":60,\"end\":12,\"hammingavg\":0,\"id\":\"3\",\"labeling\":{},\"y\":\"3\"}",
-    "{\"begin\":18,\"dmavg\":60,\"end\":18,\"hammingavg\":0,\"id\":\"5\",\"labeling\":{},\"y\":\"5\"}",
-    "{\"begin\":6,\"dmavg\":60,\"end\":7,\"hammingavg\":0,\"id\":\"51\",\"labeling\":{},\"y\":\"51\"}"
-   ]
-  }
+  "screen": {}
  },
  "tagsIntervalCustom": {
   "pass": {
@@ -2357,15 +2254,7 @@
     "51: 6 7"
    ]
   },
-  "screen": {
-   "tagIntervals": [
-    "{\"begin\":8,\"dmavg\":38.5,\"end\":9,\"hammingavg\":1,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":10,\"dmavg\":60,\"end\":12,\"hammingavg\":0,\"id\":\"3\",\"labeling\":{},\"y\":\"3\"}",
-    "{\"begin\":10,\"dmavg\":60,\"end\":13,\"hammingavg\":2,\"id\":\"4\",\"labeling\":{},\"y\":\"4\"}",
-    "{\"begin\":18,\"dmavg\":60,\"end\":18,\"hammingavg\":0,\"id\":\"5\",\"labeling\":{},\"y\":\"5\"}",
-    "{\"begin\":6,\"dmavg\":60,\"end\":7,\"hammingavg\":0,\"id\":\"51\",\"labeling\":{},\"y\":\"51\"}"
-   ]
-  }
+  "screen": {}
  },
  "tagsMinDM30": {
   "pass": {
@@ -2562,17 +2451,7 @@
     "51: 6 7"
    ]
   },
-  "screen": {
-   "tagIntervals": [
-    "{\"begin\":0,\"dmavg\":32,\"end\":4,\"hammingavg\":0.8,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":8,\"dmavg\":38.5,\"end\":9,\"hammingavg\":1,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":4,\"dmavg\":35,\"end\":6,\"hammingavg\":1,\"id\":\"2\",\"labeling\":{},\"y\":\"2\"}",
-    "{\"begin\":10,\"dmavg\":60,\"end\":12,\"hammingavg\":0,\"id\":\"3\",\"labeling\":{},\"y\":\"3\"}",
-    "{\"begin\":10,\"dmavg\":60,\"end\":13,\"hammingavg\":2,\"id\":\"4\",\"labeling\":{},\"y\":\"4\"}",
-    "{\"begin\":18,\"dmavg\":60,\"end\":18,\"hammingavg\":0,\"id\":\"5\",\"labeling\":{},\"y\":\"5\"}",
-    "{\"begin\":6,\"dmavg\":60,\"end\":7,\"hammingavg\":0,\"id\":\"51\",\"labeling\":{},\"y\":\"51\"}"
-   ]
-  }
+  "screen": {}
  },
  "tagsMinLength2": {
   "pass": {
@@ -2766,14 +2645,7 @@
     "51: 6 7"
    ]
   },
-  "screen": {
-   "tagIntervals": [
-    "{\"begin\":0,\"dmavg\":32,\"end\":4,\"hammingavg\":0.8,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":0,\"dmavg\":21.428571428571427,\"end\":6,\"hammingavg\":0.8571428571428571,\"id\":\"2\",\"labeling\":{},\"y\":\"2\"}",
-    "{\"begin\":10,\"dmavg\":60,\"end\":12,\"hammingavg\":0,\"id\":\"3\",\"labeling\":{},\"y\":\"3\"}",
-    "{\"begin\":10,\"dmavg\":60,\"end\":13,\"hammingavg\":2,\"id\":\"4\",\"labeling\":{},\"y\":\"4\"}"
-   ]
-  }
+  "screen": {}
  },
  "tagsROI": {
   "pass": {
@@ -2953,12 +2825,7 @@
     "51: 6 7"
    ]
   },
-  "screen": {
-   "tagIntervals": [
-    "{\"begin\":2,\"dmavg\":33,\"end\":4,\"hammingavg\":1,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":8,\"dmavg\":38.5,\"end\":9,\"hammingavg\":1,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}"
-   ]
-  }
+  "screen": {}
  },
  "tagsSampleCustom": {
   "pass": {
@@ -3156,18 +3023,7 @@
     "51: 6 7"
    ]
   },
-  "screen": {
-   "tagIntervals": [
-    "{\"begin\":0,\"dmavg\":30.5,\"end\":1,\"hammingavg\":0.5,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":3,\"dmavg\":33.5,\"end\":4,\"hammingavg\":0.5,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":9,\"dmavg\":39,\"end\":9,\"hammingavg\":0,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":0,\"dmavg\":15,\"end\":2,\"hammingavg\":1,\"id\":\"2\",\"labeling\":{},\"y\":\"2\"}",
-    "{\"begin\":4,\"dmavg\":35,\"end\":6,\"hammingavg\":1,\"id\":\"2\",\"labeling\":{},\"y\":\"2\"}",
-    "{\"begin\":10,\"dmavg\":60,\"end\":12,\"hammingavg\":0,\"id\":\"3\",\"labeling\":{},\"y\":\"3\"}",
-    "{\"begin\":18,\"dmavg\":60,\"end\":18,\"hammingavg\":0,\"id\":\"5\",\"labeling\":{},\"y\":\"5\"}",
-    "{\"begin\":6,\"dmavg\":60,\"end\":7,\"hammingavg\":0,\"id\":\"51\",\"labeling\":{},\"y\":\"51\"}"
-   ]
-  }
+  "screen": {}
  },
  "useROI": {
   "pass": {
@@ -3362,16 +3218,6 @@
     "51: 6 7"
    ]
   },
-  "screen": {
-   "tagIntervals": [
-    "{\"begin\":0,\"dmavg\":32,\"end\":4,\"hammingavg\":0.8,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":8,\"dmavg\":38.5,\"end\":9,\"hammingavg\":1,\"id\":\"1\",\"labeling\":{},\"y\":\"1\"}",
-    "{\"begin\":0,\"dmavg\":21.428571428571427,\"end\":6,\"hammingavg\":0.8571428571428571,\"id\":\"2\",\"labeling\":{},\"y\":\"2\"}",
-    "{\"begin\":10,\"dmavg\":60,\"end\":12,\"hammingavg\":0,\"id\":\"3\",\"labeling\":{},\"y\":\"3\"}",
-    "{\"begin\":10,\"dmavg\":60,\"end\":13,\"hammingavg\":2,\"id\":\"4\",\"labeling\":{},\"y\":\"4\"}",
-    "{\"begin\":18,\"dmavg\":60,\"end\":18,\"hammingavg\":0,\"id\":\"5\",\"labeling\":{},\"y\":\"5\"}",
-    "{\"begin\":6,\"dmavg\":60,\"end\":7,\"hammingavg\":0,\"id\":\"51\",\"labeling\":{},\"y\":\"51\"}"
-   ]
-  }
+  "screen": {}
  }
 }

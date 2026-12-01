@@ -523,7 +523,9 @@ _Resolved in slice 8 step 7b: the file was deleted, see DEBT-840._
   - `ChronoControlInteraction.js`: `isNotLabeled`, `findNextFreeTagEvent`
 - **Links:** BEH-328, BEH-330, BEH-336, BEH-348, OQ-303
 
-**Not fixed** (maintainer, 2026-11-27). Correction: both modes walk intervals built from the tags stored on the events (`chronoState.tagMode` is `'Tracks'`), not from the separate Tags. "Tag" is shown (a browser test steps through such tags, `test_a20`); "UnlabeledTag" stays hidden (DEBT-843).
+**Fixed** (slice 9 step 9e, [ADR 0023](../design/0023-slice-video-frame-path.md); maintainer, 2026-11-30, [Q66](../QUESTIONS.md#q66)): `updateChrono` no longer calls `updateTagIntervals`, so the labels, the virtual intervals, the hide-invalid filter and the `showTagsChrono` switch of the data pass stay. Test: `test_za_redraw_keeps_the_derived_data`. "UnlabeledTag" stays hidden (DEBT-843); it now skips every labelled interval, and since an interval built from the events' tags has an observation, it can find nothing.
+
+Earlier: **not fixed** (maintainer, 2026-11-27). Correction: both modes walk intervals built from the tags stored on the events (`chronoState.tagMode` is `'Tracks'`), not from the separate Tags. "Tag" is shown (a browser test steps through such tags, `test_a20`); "UnlabeledTag" stays hidden (DEBT-843).
 
 Correction (2026-11-28): `test_a20` did not show that "Tag" worked, because it only tagged non-consecutive frames. "Tag" no longer uses the intervals (DEBT-846).
 
@@ -1797,7 +1799,7 @@ The "Tag" seek mode is shown (maintainer, 2026-11-27, after a correction): it wa
 
 | Control | Why [read] |
 |---|---|
-| Seek mode "UnlabeledTag" | It lists every tag interval, like "Tag" (DEBT-311, [OQ-303](../QUESTIONS.md#oq-303), not fixed) |
+| Seek mode "UnlabeledTag" | It lists the unlabelled tag intervals (DEBT-311, fixed in slice 9 step 9e); with tags from the events there can be none |
 | "Delete FA Tags...", "Apply All Tag Fixes...", "Undo All Tag Fixes..." | They edit `AnnotationStore.getTags()` (`zoom/ZoomView.js`, `deleteFalsealarmTags`, `bakeTagFix` through `getCoveredTags`, `undoAllTagFixes`), not `obs.tag`. `bakeTagFix` also writes `obs.fix` and `obs.span` on events. All three redraw only the chronogram. Tests `test_f3`, `test_f12`, `test_g2` call the functions |
 
 Also [read]: in `bakeTagFix` the branch without argument declares an inner `let obs` (`zoom/ZoomView.js`), so the outer `obs` stays undefined and the next line would throw; the only caller found, `bakeAllTagFixes`, passes an argument.
