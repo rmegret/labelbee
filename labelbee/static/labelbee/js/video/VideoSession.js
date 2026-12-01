@@ -18,7 +18,6 @@ export function videoRequested() {
 export function videoLoaded() {
   fromServerDialog.closeDialog()
 
-  statusWidget.statusRequest("videoLoad", []);
   statusWidget.statusUpdate("videoLoad", true, []);
 
   $("#videoName").html(getVideoInfo().name);

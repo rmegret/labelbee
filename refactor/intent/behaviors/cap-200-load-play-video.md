@@ -104,7 +104,7 @@ The caller chain (`setVideoInfo`, `videoSelected`) returns this promise; a rejec
 
 `video.onerror` calls `onVideoError`. If the raw `src` attribute is the empty string (not yet initialised) it only sets `isValidVideo = false`.
 Otherwise it shows a red message in `fromServerDialog` ("onVideoError: could not load <src>"), sets the I/O-status row `videoLoad` to failed (red cross), sets `isValidVideo = false`, calls `onVideoSizeChanged()` (canvas falls back to 600x400, BEH-212) and `hardRefresh()`.
-`statusUpdate` reads the `videoLoad` request entry that `statusRequest("videoLoad")` creates; the only `statusRequest("videoLoad")` call seen is in the success path (BEH-234), so on a first-ever load error the status update throws (`statusInfo["videoLoad"]` is undefined) before `isValidVideo` is cleared, the canvas size is reset and the refresh is applied (DEBT-228). The only two `statusRequest("videoLoad")` calls in the code are in `onVideoLoaded2` and in the obsolete `onVideoLoaded`.
+The request that `statusUpdate` reads is recorded when the load starts (`videoRequested`, from `loadVideo2` and `loadVideo`), so the first load of a page can fail like any other (DEBT-228, fixed).
 While `isValidVideo` is false, `onFrameChangedVideo2` still sets `currentFrame` but aborts before `onFrameChanged` (no refresh).
 
 - **Group:** CAP-201
@@ -514,7 +514,7 @@ No automatic recovery or message other than the red dialog messages of BEH-204 a
 
 ## BEH-234: Effects of a completed video load
 
-When the media element fires `loadeddata`, `video.onloadeddata` (bound to `onVideoLoaded2`) does, in this order: the page's `videoLoaded` (close `fromServerDialog`; I/O-status row `videoLoad` set to requested then to success, so its elapsed time is about 0 s, DEBT-228; `#videoName` = `videoinfo.name`; `a.videolink` -> `videoinfo.videoPath`; `a.videoinfolink` -> `url_for("/videodata?videoid=<currentVideoID>")`); `video2.frameRate = videoinfo.videofps`; `isValidVideo = true`; `onVideoSizeChanged()` (BEH-212); `flagLoadingVideo = false`; then schedules a 500 ms timer that calls `hardRefresh()` (no pending seek) or `seekFrame(this.delayedSeekFrame)` after having cleared `delayedSeekFrame` (so it seeks `undefined`, BEH-209, DEBT-202); finally triggers the jQuery event `video:loaded` on the VideoControl.
+When the media element fires `loadeddata`, `video.onloadeddata` (bound to `onVideoLoaded2`) does, in this order: the page's `videoLoaded` (close `fromServerDialog`; I/O-status row `videoLoad` set to success, with the time since the load was requested; `#videoName` = `videoinfo.name`; `a.videolink` -> `videoinfo.videoPath`; `a.videoinfolink` -> `url_for("/videodata?videoid=<currentVideoID>")`); `video2.frameRate = videoinfo.videofps`; `isValidVideo = true`; `onVideoSizeChanged()` (BEH-212); `flagLoadingVideo = false`; then schedules a 500 ms timer that calls `hardRefresh()` (no pending seek) or `seekFrame(this.delayedSeekFrame)` after having cleared `delayedSeekFrame` (so it seeks `undefined`, BEH-209, DEBT-202); finally triggers the jQuery event `video:loaded` on the VideoControl.
 No frame is seeked on load. The displayed frame is whatever the media element shows (assumed time 0, [unverified]) and `currentFrame` keeps its previous value until the next frame-changed callback (OQ-214). The old `onVideoLoaded` (which loaded `.info.json` and tags; now in `video/VideoSession.js`) is obsolete and not called (DEBT-208).
 Loading a new video does not clear `Tracks`/`Tags` (the warning in BEH-203 says unsaved changes may be lost, OQ-211).
 

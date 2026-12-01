@@ -834,3 +834,14 @@ def test_zb_the_page_shows_the_loaded_video_and_a_failed_load(ui, sample_dir):
     ui.js("() => videoControl.loadVideo2('/labelbee/static/no-such-video.mp4').catch(() => {})")
     ui.wait_js("[...document.querySelectorAll('.modal-message')].some(m => m.textContent.includes('could not load'))")
     assert ui.js("videoControl.isValidVideo") is False
+
+
+def test_zb_the_first_load_of_a_page_can_fail(ui):
+    """DEBT-228: the request of a load is recorded when it starts, so its failure is handled when none came before."""
+    ui.open()
+    ui.allow(r"404|Failed to load resource|could not load|ERR_")
+    ui.mod("core/StatusWidget.js", "delete M.statusWidget.statusInfo.videoLoad")      # as before any load
+    ui.js("() => videoControl.loadVideo2('/labelbee/static/no-such-video.mp4').catch(() => {})")
+    ui.wait_js("[...document.querySelectorAll('.modal-message')].some(m => m.textContent.includes('could not load'))")
+    assert ui.js("[videoControl.isValidVideo, videoControl.flagLoadingVideo]") == [False, False]
+    assert ui.mod("core/StatusWidget.js", "M.statusWidget.statusInfo.videoLoad.done !== undefined")

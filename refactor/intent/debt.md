@@ -413,11 +413,14 @@ The `VideoManager` constructor calls `this.updateVideoInfoForm()` (line 60 of `V
   - `VideoList.js`: `VideoManager`, `VideoManager.updateVideoInfoForm`
 - **Links:** BEH-210, DEBT-214
 
-## DEBT-228: videoLoad status row: request logged at completion, error before any request
+## DEBT-228: videoLoad status row: request logged at completion, error before any request (fixed)
+
+**Fixed** in slice 9 (after step 9i): `loadVideo2` records the request and `videoLoaded` only reports the success; test `test_zb_the_first_load_of_a_page_can_fail`, which failed before the fix. The text below is the former behaviour.
 
 `onVideoLoaded2` calls `statusWidget.statusRequest("videoLoad")` and immediately `statusUpdate("videoLoad", true)`, so the I/O Status row always reports about 0 s for the load [read]. `StatusWidget.statusUpdate` writes `this.statusInfo[type].done` and reads `.request`, which exist only after `statusRequest(type)`; `onVideoError` calls `statusUpdate("videoLoad", false)` and the only `statusRequest("videoLoad")` calls in the code are in `onVideoLoaded2` and the obsolete `onVideoLoaded` [read: grep], so on the first load error of a page `statusInfo["videoLoad"]` is undefined and the call throws before `isValidVideo` is cleared, the canvas size reset and the refresh applied [read]. Replacement: record the request when the load starts (`loadVideo2`), update on both outcomes.
 - **Code:**
-  - `VideoControl.js`: `VideoControl.onVideoLoaded2`, `VideoControl.onVideoError`
+  - `VideoControl.js`: `VideoControl.loadVideo2`, `VideoControl.onVideoError`
+  - `video/VideoSession.js`: `videoRequested`, `videoLoaded`
   - `labelBee.js`: `StatusWidget`
 - **Links:** BEH-206, BEH-234, BEH-258
 

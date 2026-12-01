@@ -768,6 +768,7 @@ const timeout = (promise, time, name) =>
 VideoControl.prototype.loadVideo2 = function (videoURL, callback) {
   if (logging.videoEvents) console.log("loadVideo2: url=", videoURL);
   this.resetFramePath()
+  this.page.videoRequested()
   
   let P = new Promise((resolve, reject)=>{
       this.video.addEventListener('loadeddata', ()=>{console.log("loadVideo2: RESOLVED loadeddata videoURL=",videoURL); resolve()}, {once: true});
