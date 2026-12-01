@@ -12,7 +12,7 @@ import { getVideoInfo } from "./VideoInfo.js";
 import { url_for } from "../core/Utils.js";
 import { updateChronoXDomainFromVideo } from "../chrono/ChronoRender.js";
 import { tagsFromServer } from "../commands/LoadFromServer.js";
-import { logging } from "../core/Notifier.js";
+import { logging, frameMark } from "../core/Notifier.js";
 import { selection } from "../annotation/SelectionModelBridge.js";
 
 import { hashState } from "../core/HashState.js";
@@ -248,6 +248,7 @@ VideoControl.prototype.seekFrame = function (frame, useFastSeek) {
     return;
   }
   this.startSeekTimer();
+  frameMark('requested', frame, { mode: this.currentMode });
   
   if (this.currentMode == "cache") {
     this.cacheRequestedFrame = frame;
@@ -257,6 +258,7 @@ VideoControl.prototype.seekFrame = function (frame, useFastSeek) {
     this.videoCache.getFrameImageAsync(this.video.src, frame + getVideoInfo().frameoffset, getVideoInfo().videofps)
       .then((img) => {
         if (this.cacheRequestedFrame !== frame) return // stale answer: a newer frame was requested since
+        frameMark('ready', frame)
         this.cacheImage = img
         this.cacheFrame = frame
         this.onFrameChangedCache()
@@ -302,6 +304,7 @@ VideoControl.prototype.rewind = function (frames) {
   if (!frames) frames = 1;
   if (this.currentMode == 'video') {
     this.startSeekTimer();
+    frameMark('requested', this.video2.get() - frames, { mode: this.currentMode });
     this.video2.seekBackward(frames);
   } else
     this.seekFrame(this.currentFrame-frames)
@@ -315,6 +318,7 @@ VideoControl.prototype.forward = function (frames) {
   }
   if (this.currentMode == 'video') {
     this.startSeekTimer();
+    frameMark('requested', this.video2.get() + frames, { mode: this.currentMode });
     this.video2.seekForward(frames);
   } else
     this.seekFrame(this.currentFrame+frames)
@@ -438,6 +442,7 @@ VideoControl.prototype.onFrameChangedVideo2 = function (event) {
   }
 
   if (logging.frameEvents) console.log("videoControl.onFrameChangedVideo2", this.currentFrame);
+  frameMark('ready', this.currentFrame);
 
   if (!this.isValidVideo) {
     console.log("videoControl.onFrameChangedVideo2 ABORT, no valid video");
@@ -525,6 +530,8 @@ VideoControl.prototype.onFrameChanged = function (event) {
   // The frame is the controller's to change, not a view's: the selection keeps its id and takes the observation of that id here
   selection.changeFrame(this.currentFrame);
   this.hardRefresh();
+  const drawnFrame = this.currentFrame;
+  frameMark('drawn', drawnFrame); // picture and overlay are drawn (not: shown on the screen)
 
   // Trigger public event
   // listened by:
@@ -532,6 +539,8 @@ VideoControl.prototype.onFrameChanged = function (event) {
   // - OverlayControl to redraw overlay
   // (Update: videoControl.hardRefresh calls overlay.hardRefresh directly. Synchronicyt issue?)
   $(this).trigger('frame:changed')
+  frameMark('views', drawnFrame); // the listeners of frame:changed are done
+  if (logging.frameTiming) requestAnimationFrame(() => frameMark('animationframe', drawnFrame));
 }
 
 // "Video Time" and "Real Time": they also change with the start time and the real FPS (hub step refresh.timeBase)

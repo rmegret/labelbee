@@ -149,5 +149,5 @@ It covers topic C of [ADR 0018](0018-dependency-cleanup.md#topics) and the video
 
 Reading only: Vid findings are not reproduced until 9b; the present tests stub the decoder.
 [ran] Playwright Chromium 129 of the `labelbeedev` env reports VP9 as playable, H.264 not, and has `requestVideoFrameCallback`; the env's ffmpeg
-has `libvpx-vp9`. No video was played. The VP9 numbers compare one version of the code with another [inferred]: H.264 decoding in the annotators'
+has `libvpx-vp9`. Step 9a numbers: [analysis 14](../analysis/14-video-frame-path.md#baseline). The VP9 numbers compare one version of the code with another [inferred]: H.264 decoding in the annotators'
 browser, and a headed browser with a GPU, may differ.

@@ -197,7 +197,7 @@ and is its own commit series and review. The next slice is chosen after the prev
   - (25) review fixes [x] default safe; failed edits stay consistent; tap position; smallest ID
 - [~] **Slice 9: video frame path and derived data** (maintainer, 2026-11-30; [ADR 0023](design/0023-slice-video-frame-path.md) proposed; [Q63](QUESTIONS.md#q63)-[Q72](QUESTIONS.md#q72) answered). Steps:
   - [x] analysis: [14](analysis/14-video-frame-path.md), frame states and derived data mapped.
-  - [ ] 9a measure: delays and decoder cost, VP9 in Playwright Chromium.
+  - [x] 9a measure: time marks, timing script, [baseline](analysis/14-video-frame-path.md#baseline).
   - [ ] 9b pin: frame path browser tests, derived data goldens.
   - [ ] 9c fixes: Vid1, Vid4 check, Vid7, Vid10, each approved.
   - [ ] 9d derive: computation in `derive/`, one owner.

@@ -1,4 +1,4 @@
-import { logging } from '../core/Notifier.js';
+import { logging, frameMark } from '../core/Notifier.js';
 import { VideoCache } from './VideoCache.js';
 import { getVideoInfo } from './VideoInfo.js';
 
@@ -85,6 +85,7 @@ HoverControl.prototype._apply = function (key, frame, img) {
   if (this.latest.shown) return; // same frame queried twice while pending: its other waiter was first
   this.latest.shown = true;
   this.stats.applied++;
+  frameMark('ready', frame);
   let vc = this.videoControl;
   vc.cacheImage = img;
   vc.cacheFrame = frame;

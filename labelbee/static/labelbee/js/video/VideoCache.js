@@ -7,7 +7,7 @@
  * Libraries stay classic globals (ADR 0015 decision 1): `$` (jQuery) and `LRUCache` (extern/lru_cache-master), both
  * read at call time.
  */
-import { logging } from '../core/Notifier.js';
+import { logging, frameMark } from '../core/Notifier.js';
 
 /**
   * VideoCache provides random access to individual frames in a video
@@ -285,25 +285,36 @@ VideoCache.prototype.processQueue = async function (force) {
 
 }
 VideoCache.prototype.getImageForce = async function (videoUrl, frame, fps) {
-  let base64ImageData = await this.getFrameDataURLForce(videoUrl, frame, fps)
+  let timing = {}
+  let base64ImageData = await this.getFrameDataURLForce(videoUrl, frame, fps, timing)
 
   let image = new Image();
   if (base64ImageData)
     image.src = base64ImageData;
   else
     image.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAP7//wAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw=='
+  let start = performance.now()
   await image.decode();
+  timing.imageDecodeMs = performance.now() - start
+  frameMark('decode', frame, timing)
 
   return image
 }
-VideoCache.prototype.getFrameDataURLForce = async function (videoUrl, frame, fps) {
+// `timing` (optional) receives the cost of each part and `receivedFrame`, for the 'decode' time mark
+VideoCache.prototype.getFrameDataURLForce = async function (videoUrl, frame, fps, timing = {}) {
   let frameCallback = function (now, metadata) {
     // Draw as soon as possible
     //context.drawImage(this.video, 0, 0, w, h);
     //console.log('frameCallback', metadata)
     console.log('frameCallback: queried = ', frame, ' received = ', metadata.mediaTime * fps)
+    // Check of the received frame (ADR 0023, Vid4): reported only, the picture is used whatever it says
+    timing.receivedFrame = Math.round(metadata.mediaTime * fps)
+    if (timing.receivedFrame !== frame)
+      console.warn('VideoCache: decoded frame differs: queried', frame, 'received', timing.receivedFrame, 'mediaTime', metadata.mediaTime)
   }
+  let start = performance.now()
   await this.seekWithCallback(videoUrl, frame, fps, frameCallback)
+  timing.seekMs = performance.now() - start
   //let vid = await this.seekToFrame(videoUrl, frame, fps)
 
   let canvas = this.canvas
@@ -314,9 +325,14 @@ VideoCache.prototype.getFrameDataURLForce = async function (videoUrl, frame, fps
     canvas.height = h;
   }
 
+  start = performance.now()
   context.drawImage(this.video, 0, 0, w, h);
+  timing.drawMs = performance.now() - start
 
+  start = performance.now()
   let base64ImageData = canvas.toDataURL('image/jpeg');
+  timing.encodeMs = performance.now() - start // includes what drawImage deferred
+  timing.bytes = base64ImageData.length
 
   console.log('frameCallback: encoded in base64, len=', base64ImageData.length, base64ImageData.length < 30 ? base64ImageData : 'xxx')
   return base64ImageData
