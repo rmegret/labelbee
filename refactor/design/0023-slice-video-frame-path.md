@@ -191,6 +191,7 @@ It covers topic C of [ADR 0018](0018-dependency-cleanup.md#topics) and the video
 | 9k speed | drawing, decoder and cache changes chosen from the 9a numbers, compared with them | speed; maybe memory |
 | 9l two buffers | a mode of the live video with two canvas buffers, and a button to compare it with one ([Q74](../QUESTIONS.md#q74)); first, `VideoCanvas` cleaned until the mode changes only a few connections | none unless switched on |
 | 9m step runs | quick arrow steps draw frames on the way, forward only; on the live video one step load at a time (Decision 1, runs of steps) | frames shown during quick steps |
+| 9n option fields | video settings, "Frame loading": frames prepared ahead and behind (one value for both drivers), delay of the waiting mark; "Two Buffers" also next to "Image Cache". Not saved. Timeouts stay in the code | new controls |
 
 `VideoWebCodec` and image-sequence drivers are not in this slice.
 

@@ -210,6 +210,7 @@ and is its own commit series and review. The next slice is chosen after the prev
   - [x] 9k speed: no `Image.decode()`; the cache decodes one frame ahead.
   - [x] 9l two-buffer mode on the live video, with a switch (off).
   - [x] 9m a run of arrow steps draws frames on the way.
+  - [x] 9n fields for frames prepared and waiting delay; second Two Buffers button.
 
 Backlog, unordered, not commitments (module names from `intent/modules.md`):
 

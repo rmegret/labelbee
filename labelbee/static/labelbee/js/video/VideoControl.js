@@ -153,6 +153,23 @@ VideoControl.prototype.onVideoCacheParamsChanged = function (event) {
   // Update GUI
   $('#videoCacheSize').val(String(this.videoCache.opts.videoCacheSize))
 };
+// "Frame loading" of the video settings. An entry that is not a whole number in range goes back to the value in use
+VideoControl.prototype.onFrameLoadingParamsChanged = function () {
+  const read = (id, current, max) => {
+    const text = $(id).val().trim()
+    const n = Number(text)
+    const value = text !== '' && Number.isInteger(n) && n >= 0 && n <= max ? n : current
+    $(id).val(String(value))
+    return value
+  }
+  const ahead = read('#lookAheadBuffer', this.videoCache.opts.lookAheadBuffer, 20)
+  const behind = read('#lookBackBuffer', this.videoCache.opts.lookBackBuffer, 20)
+  for (const driver of [this.live, this.videoCache]) {
+    driver.opts.lookAheadBuffer = ahead
+    driver.opts.lookBackBuffer = behind
+  }
+  this.pendingDelay = read('#pendingDelay', this.pendingDelay, 10000)
+};
 
 // #MARK ### Play/pause
 

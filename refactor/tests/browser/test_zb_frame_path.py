@@ -918,11 +918,12 @@ def test_zb_two_buffers_is_a_switch_of_the_video_settings(ui):
     _open(ui)
     assert ui.js("videoControl.live.opts.buffers") == 1
     assert not ui.js(f"$('{TWO_BUTTON}').hasClass('active')")
-    ui.js(f"() => {{ $('{TWO_BUTTON}').trigger('click'); }}")
+    ui.js(f"() => {{ $('{TWO_BUTTON}')[0].click(); }}")
     assert ui.js("videoControl.live.opts.buffers") == 2
     assert ui.js(f"$('{TWO_BUTTON}').hasClass('active')")
-    ui.js(f"() => {{ $('{TWO_BUTTON}').trigger('click'); }}")
+    ui.js(f"() => {{ $('{TWO_BUTTON}')[0].click(); }}")   # one of the two buttons: both follow
     assert ui.js("videoControl.live.opts.buffers") == 1
+    assert not ui.js(f"$('{TWO_BUTTON}').hasClass('active')")
 
 
 def test_zb_two_buffers_a_step_draws_its_picture_and_loads_the_next_frame(ui):
@@ -1197,6 +1198,57 @@ def test_zb_a_step_that_does_not_load_is_given_up(ui, buffers):
     assert not ui.js(PENDING)
 
 
+# ---- the "Frame loading" options of the video settings
+OPTS = """() => ({ live: [videoControl.live.opts.lookAheadBuffer, videoControl.live.opts.lookBackBuffer],
+  cache: [videoControl.videoCache.opts.lookAheadBuffer, videoControl.videoCache.opts.lookBackBuffer],
+  delay: videoControl.pendingDelay,
+  fields: ['lookAheadBuffer', 'lookBackBuffer', 'pendingDelay'].map((id) => document.getElementById(id).value) })"""
+
+
+def _set_field(ui, name, value):
+    ui.page.fill(f"#{name}", value)
+    ui.page.dispatch_event(f"#{name}", "change")
+
+
+def test_zb_the_frame_loading_fields_set_both_drivers(ui):
+    _open(ui)
+    assert ui.js(OPTS) == {"live": [1, 0], "cache": [1, 0], "delay": 200, "fields": ["1", "0", "200"]}
+    ui.page.click("#video-settings-button")
+    for name, value in (("lookAheadBuffer", "3"), ("lookBackBuffer", "2"), ("pendingDelay", "500")):
+        _set_field(ui, name, value)
+    wanted = {"live": [3, 2], "cache": [3, 2], "delay": 500, "fields": ["3", "2", "500"]}
+    assert ui.js(OPTS) == wanted
+    for name, value in (("lookAheadBuffer", ""), ("lookAheadBuffer", "21"), ("lookBackBuffer", "-1"),
+                        ("lookBackBuffer", "1.5"), ("pendingDelay", "soon")):
+        _set_field(ui, name, value)
+        assert ui.js(OPTS) == wanted, (name, value)
+
+
+def test_zb_frames_prepared_follow_the_field(ui):
+    _open(ui)
+    _cache_mode(ui)
+    _seek(ui, 10)
+    ui.page.click("#video-settings-button")
+    _set_field(ui, "lookAheadBuffer", "3")
+    ui.js("() => { const f = videoControl.videoCache.request.bind(videoControl.videoCache);"
+          " window.__asked = []; videoControl.videoCache.request = (n, p) => { __asked.push([n, p]); return f(n, p); }; }")
+    ui.js("() => videoControl.step(2)")
+    _wait_frame(ui, 12)
+    assert ui.js("window.__asked") == [[12, [14, 16, 18]]]
+
+
+def test_zb_the_two_buffers_button_of_the_side_panel(ui):
+    _open(ui)
+    buttons = ".overlayOpts-useTwoBuffers"
+    assert ui.page.locator(buttons).count() == 2
+    ui.js("() => document.querySelectorAll('.overlayOpts-useTwoBuffers')[1].click()")
+    assert ui.js("videoControl.live.opts.buffers") == 2
+    active = "() => [...document.querySelectorAll('.overlayOpts-useTwoBuffers')].map((b) => b.classList.contains('active'))"
+    assert ui.js(active) == [True, True]
+    ui.js("() => document.querySelectorAll('.overlayOpts-useTwoBuffers')[0].click()")
+    assert ui.js("videoControl.live.opts.buffers") == 1 and ui.js(active) == [False, False]
+
+
 # a frame loaded before play can be reported as presented only after it started: here the report is sent by the test
 LATE_FRAME = """() => { const v = videoControl.live.element; window.__callbacks = [];
   v.requestVideoFrameCallback = (cb) => __callbacks.push(cb);
@@ -1211,3 +1263,4 @@ def test_zb_a_frame_from_before_the_start_of_play_is_not_taken_as_played(ui):
     ui.js(LATE_FRAME)
     assert 12 not in _changed_frames(ui)
     assert ui.js("videoControl.live.following.frame") != 12
+

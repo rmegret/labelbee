@@ -295,6 +295,25 @@
                   </div>
                 </div>
                 <div class="block settings-section">
+                  <div class="block-header small">Frame loading</div>
+                  <div>
+                    <div class="small">Frames prepared after a step or during cache play (0 to 20):</div>
+                    <label class="small">Ahead
+                      <input type="text" value="1" size="3" id="lookAheadBuffer" autocomplete="off"
+                        onchange="videoControl.onFrameLoadingParamsChanged()"
+                        title="Frames further on, in the direction of the step. With Two Buffers, only the first frame prepared is loaded"></label>
+                    <label class="small">Behind
+                      <input type="text" value="0" size="3" id="lookBackBuffer" autocomplete="off"
+                        onchange="videoControl.onFrameLoadingParamsChanged()"
+                        title="Frames in the other direction, after those ahead"></label>
+                    <div></div>
+                    <label class="small">Mark a waiting frame after (ms)
+                      <input type="text" value="200" size="5" id="pendingDelay" autocomplete="off"
+                        onchange="videoControl.onFrameLoadingParamsChanged()"
+                        title="The frame field gets an orange outline when the frame asked for takes longer than this (0 to 10000)"></label>
+                  </div>
+                </div>
+                <div class="block settings-section">
                   <div class="block-header small">Video Display</div>
                   <div>
                     <button value="Fixed Aspect" onclick="overlay.opts.toggle('fixedAspect')" type="button"
@@ -1348,6 +1367,9 @@
                       <button onclick="overlay.opts.toggle('useImageCache')" type="button"
                         class="btn btn-xs btn-blue-toggle overlayOpts overlayOpts-useImageCache"
                         title="Use images from cache">Image Cache</button>
+                      <button onclick="overlay.opts.toggle('useTwoBuffers')" type="button"
+                        class="btn btn-xs btn-blue-toggle overlayOpts overlayOpts-useTwoBuffers"
+                        title="Without cache, keep the next frame ready in a second buffer">Two Buffers</button>
                       <br>
                       <button onclick="overlay.opts.toggle('showPredictedStatus')" type="button"
                         class="btn btn-xs btn-blue-toggle overlayOpts overlayOpts-showPredictedStatus"

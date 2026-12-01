@@ -1,7 +1,8 @@
 // ES module (refactor slice 8 step 12b, ADR 0015): `initVideoSettings` is called once by labelbeeBridge.js (it was a classic script).
 // VideoSettings: gear button of the Video panel (#video-settings-button) opens a dialog with
 // the settings of the video, one section per concern:
-//  - Cache: Use Cache, Preload, Cancel, Reset (the buttons themselves are handled by core code);
+//  - Cache: Use Cache, Two Buffers, Preload, Cancel, Reset (the buttons themselves are handled by core code);
+//  - Frame loading: frames prepared ahead and behind, delay of the waiting mark (idem);
 //  - Video Display: Fixed Aspect (idem);
 //  - Toolbar: show/hide the Backward play button and the Speed field, and the frame step of the
 //    "second" and "minute" buttons. The buttons read the steps from the global videoToolbar.
