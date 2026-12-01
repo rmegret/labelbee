@@ -15,12 +15,14 @@ export function SeekDecoder() {
   //      function() {videoCache.onFrameChanged()}, false);
   this.canvas = document.createElement('canvas'); // Precreated canvas
   this.ctx = this.canvas.getContext('2d');
+  this.loadedUrl = undefined // the source whose first frame was waited for
 }
 
 SeekDecoder.prototype.loadVideo = function (url) {
   this.isValidVideo = false;
   this.name = url;
   this.video.src = url;
+  this.loadedUrl = undefined
   // Update of display handled in callback onVideoLoaded
 }
 SeekDecoder.prototype.onVideoLoaded = function (event) {
@@ -137,10 +139,12 @@ SeekDecoder.prototype.seekWithCallback = async function (videoUrl, frame, fps, f
   if (video.currentSrc != videoUrl) {
     video.src = videoUrl;
     this.pictureTime = undefined
+    this.loadedUrl = undefined
   }
 
-  // Wait for the first frame of a newly loaded video (readyState >= 2) rather than a blind sleep and a random seek
-  if (video.readyState < 2) {
+  // Wait for the first frame of a newly loaded video (readyState >= 2) rather than a blind sleep and a random seek.
+  // Only then: the callback of a seek can come while readyState is still below 2, and `loadeddata` does not come again
+  if (this.loadedUrl !== videoUrl && video.readyState < 2) {
     await new Promise((resolve, reject) => {
       let cleanup = () => {
         video.removeEventListener('loadeddata', onLoaded)
@@ -152,6 +156,7 @@ SeekDecoder.prototype.seekWithCallback = async function (videoUrl, frame, fps, f
       video.addEventListener('error', onError)
     })
   }
+  this.loadedUrl = videoUrl
 
   let currentTime = frame / fps + 0.00001;
 

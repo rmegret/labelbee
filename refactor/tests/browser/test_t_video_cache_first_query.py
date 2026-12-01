@@ -34,6 +34,19 @@ def test_t3_queries_sent_together_before_the_video_is_loaded_all_answer(ui):
     assert r == ["ok", "ok", "ok"]
 
 
+# The frame callback of a seek can come before the video has its data back (readyState 1). `loadeddata` comes once per
+# source: the next decode must not wait for it
+LOW_STATE = """() => Object.defineProperty(videoControl.videoCache.decoder.video, 'readyState',
+  { configurable: true, get: () => 1 })"""
+
+
+def test_t_a_decode_does_not_wait_again_for_the_load_of_its_video(ui):
+    ui.open()
+    assert query(ui, 5) == "ok"
+    ui.js(LOW_STATE)
+    assert query(ui, 9) == "ok"
+
+
 # Mean red of what the decoder answers for frame 0 of `url`, with its canvas painted pure red before
 FIRST = """async (url) => { const vc = videoControl.videoCache;
   const d = vc.decoder; d.ctx.fillStyle = 'rgb(255,0,0)'; d.ctx.fillRect(0, 0, d.canvas.width, d.canvas.height);
