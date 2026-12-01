@@ -101,9 +101,13 @@ VideoCanvas.prototype.setFrameRate = function (frameRate) {
 
 // #MARK ## Frames and time
 
-// The frame the element is at, or is seeking to; with two buffers, the one asked for
+// The frame the element is at, or is seeking to; with two buffers, the one asked for. During native forward play, the
+// last one presented: currentTime may not have reached it yet (see pause)
 VideoCanvas.prototype.getFrame = function () {
-  return this.target === undefined ? this.api.get() : this.target
+  if (this.target !== undefined) return this.target
+  const presented = this.following && this.following.frame
+  if (presented !== undefined && document.visibilityState === 'visible') return presented
+  return this.api.get()
 };
 VideoCanvas.prototype.getMilliseconds = function () {
   if (this.target === undefined) return this.api.toMilliseconds()

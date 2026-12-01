@@ -1069,3 +1069,15 @@ def test_zb_two_buffers_across_a_mode_change_and_a_video_change(ui):
     _wait_frame(ui, 1)
     _ahead(ui, 1, 2)
     assert ui.js("__shown()") == 1
+
+
+def test_zb_during_native_play_a_step_counts_from_the_frame_on_screen(ui):
+    _open(ui)
+    _seek(ui, 5)
+    ui.js("""() => { window.__pairs = []; $(videoControl).on('frame:changed', () => {
+      if (videoControl.playingState !== 'paused') __pairs.push([videoControl.currentFrame, videoControl.getRequestedFrame()]); }); }""")
+    ui.js("() => { videoControl.playForwards(); }")
+    ui.wait_js("videoControl.currentFrame >= 30", timeout=20000)
+    ui.js("() => { videoControl.pause(); }")
+    pairs = ui.js("__pairs")
+    assert pairs and all(shown == requested for shown, requested in pairs), pairs
