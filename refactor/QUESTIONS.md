@@ -895,7 +895,7 @@ _Proposed_: one slice, in that order: the derived data is the smaller, safer par
 
 **<a id='q64'>Q64</a>: While a frame is pending, which frame do edits and steps use?**
 [ADR 0023, three states](design/0023-slice-video-frame-path.md#model). Proposed rule: all that is on screen and every edit use the shown frame; the next relative step counts from the requested frame.
-So five quick presses of "next" move five frames in every mode. Today they do in `video` mode, but not in cache mode ([Vid2](analysis/14-video-frame-path.md#findings-frame-path)).
+So five quick presses of "next" move five frames in every mode. Since step 9g they do in every mode (before, not in cache mode).
 _Significance_: it decides what a box drawn during a slow seek is attached to.
 _Proposed_: the rule above; a box can only be drawn on the picture the user sees.
 **Answered** (maintainer, 2026-11-30): frame states agreed: shown is only one; requested or ready may be several; for the video element those lists may be limited to 1 or 2 next frames. Edits use the shown frame. Relative steps count from the latest requested frame: three presses must give +3 whatever the loading speed, and a frame that takes too long is skipped. Play differs: by default every frame is shown, even if not at full speed. Later, a skip play could keep the correct speed, by asking for the next frame with a stride when the predicted load and display time exceeds the frame time ([ADR 0023, play](design/0023-slice-video-frame-path.md#play)).

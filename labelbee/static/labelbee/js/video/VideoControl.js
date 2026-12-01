@@ -45,7 +45,8 @@ export function VideoControl(videoTagId) {
   this.videoname = "unknownVideo";
   this.currentMode = "video";
   this.currentFrame = 0;
-  
+  this.requestedFrame = 0; // frame of the latest request to show one: see getRequestedFrame()
+
   this.delayedSeekFrame = undefined;
 
   this.preloadSpanBefore = 50
@@ -126,7 +127,7 @@ VideoControl.prototype.playForwards = function (option) {
 
   this.pause();
   this.playingState = "playingForwards"
-  if (this.isPlayEnd(this.currentFrame)) { this.pause(); return; }
+  if (this.isPlayEnd(this.getRequestedFrame())) { this.pause(); return; }
   if (this.currentMode == "video") {
     if (Number(option) == 2) this.video2.playForwards(1000.0 / 20 / 4);
     else {
@@ -145,7 +146,7 @@ VideoControl.prototype.playBackwards = function (option) {
 
   this.pause();
   this.playingState = "playingBackwards"
-  if (this.isPlayEnd(this.currentFrame)) { this.pause(); return; }
+  if (this.isPlayEnd(this.getRequestedFrame())) { this.pause(); return; }
   if (this.currentMode == "video") {
     //this.video2.stopListen(); // Cut any other play occuring
     if (Number(option) == 2) this.video2.playBackwards(1000.0 / 20 / 4);
@@ -177,7 +178,7 @@ VideoControl.prototype.isPlayEnd = function (frame) {
 
 VideoControl.prototype.playStart = function () {
   this.playLastFrame = -1
-  this.playFrame = this.currentFrame
+  this.playFrame = this.requestedFrame
   window.requestAnimationFrame((timestamp)=>this.playTick(timestamp));
 }
 VideoControl.prototype.playTick = function (timestamp) {
@@ -185,6 +186,12 @@ VideoControl.prototype.playTick = function (timestamp) {
     if (logging.frameEvents) console.log("tick->pause");
     return
   }
+
+  if (this.currentMode == "cache-preview") { // playback waits while another frame is previewed
+    window.requestAnimationFrame((timestamp)=>this.playTick(timestamp));
+    return
+  }
+  this.playFrame = this.requestedFrame // after a seek, playback goes on from the frame asked for
 
   let step = 1
   if (this.playingState== 'playingBackwards') {
@@ -224,16 +231,11 @@ VideoControl.prototype.playTick = function (timestamp) {
 // Changes the frame source ("video" or "cache") and shows the current frame (the latest requested one) from it
 VideoControl.prototype.setMode = function (mode) {
   this.pause()
-  let frame = this.currentFrame
+  let frame = this.getRequestedFrame()
   if (this.currentMode == "cache-preview") {
     this.hover.end()
     this.currentMode = this.savedMode
     frame = this.savedFrame
-  } else if (this.currentMode == "cache") {
-    if (this.cacheRequestedFrame !== undefined) frame = this.cacheRequestedFrame
-  } else if (this.currentMode == "video" && this.isValidVideo) {
-    // the <video> is already at the time of a pending request
-    frame = Math.min(this.getCurrentVideoFrame(), getVideoInfo().nframes - 1)
   }
   this.currentMode = mode
   // The picture kept by the cache modes may be of another frame: never drawn under this frame number
@@ -252,7 +254,7 @@ VideoControl.prototype.seekFrame = function (frame, useFastSeek) {
     // Legacy ChronoControl call to seek preview frame
     if (this.currentMode != "cache-preview") {  
       this.savedMode = this.currentMode;
-      this.savedFrame = this.currentFrame;
+      this.savedFrame = this.getRequestedFrame();
       console.log("videoControl.seekFrame: start-preview, saved mode", this.savedMode, " saved frame", this.savedFrame);
       this.currentMode = "cache-preview";
     }
@@ -267,16 +269,15 @@ VideoControl.prototype.seekFrame = function (frame, useFastSeek) {
       console.log("videoControl.seekFrame: end-preview, ignore, not in cache-preview mode", this.currentMode);
       return
     }
-  } else {
-    this.savedFrame = this.currentFrame;
-  } 
+  }
   if ((frame<0)|(frame>=getVideoInfo().nframes)) {
     console.log("VideoControl.seekFrame: ABORTED, frame out of bounds",frame)
     return;
   }
+  this.requestedFrame = frame;
   this.startSeekTimer();
   frameMark('requested', frame, { mode: this.currentMode });
-  
+
   if (this.currentMode == "cache") {
     this.cacheRequestedFrame = frame;
     //this.currentMode = "cache";
@@ -308,28 +309,27 @@ VideoControl.prototype.seekFrame = function (frame, useFastSeek) {
     // will call onFrameChangedVideo2 when seeked
   }
 };
-VideoControl.prototype.rewind = function (frames) {
-  if (!frames) frames = 1;
-  if (this.currentMode == 'video') {
-    this.startSeekTimer();
-    frameMark('requested', this.video2.get() - frames, { mode: this.currentMode });
-    this.video2.seekBackward(frames);
-  } else
-    this.seekFrame(this.currentFrame-frames)
+// The frame asked for last, shown or not yet. The <video> of video mode holds it itself (also while it plays)
+VideoControl.prototype.getRequestedFrame = function () {
+  if (this.currentMode == "video" && this.isValidVideo && !this.flagLoadingVideo)
+    return Math.min(this.getCurrentVideoFrame(), getVideoInfo().nframes - 1)
+  return this.requestedFrame
 };
-VideoControl.prototype.forward = function (frames) {
-  if (!frames) frames = 1;
-  let newframe=this.currentFrame+frames
-  if ((newframe<0)|(newframe>=getVideoInfo().nframes)) {
-    console.log("VideoControl.forward: ABORTED, frame out of bounds",newframe)
+// Steps count from the latest requested frame: three presses give +3, whatever the loading speed (ADR 0023)
+VideoControl.prototype.step = function (frames) {
+  const frame = Math.floor(this.getRequestedFrame() + frames)
+  if ((frame<0)|(frame>=getVideoInfo().nframes)) {
+    console.log("VideoControl.step: ABORTED, frame out of bounds",frame)
     return;
   }
-  if (this.currentMode == 'video') {
-    this.startSeekTimer();
-    frameMark('requested', this.video2.get() + frames, { mode: this.currentMode });
-    this.video2.seekForward(frames);
-  } else
-    this.seekFrame(this.currentFrame+frames)
+  if (this.playingState != "paused") this.pause();
+  this.seekFrame(frame)
+};
+VideoControl.prototype.rewind = function (frames) {
+  this.step(-(frames || 1))
+};
+VideoControl.prototype.forward = function (frames) {
+  this.step(frames || 1)
 };
 VideoControl.prototype.rewind2 = function () {
   this.rewind(getVideoInfo().videofps); // 1s
@@ -609,6 +609,7 @@ VideoControl.prototype.resetFramePath = function () {
   this.cacheImage = undefined
   this.currentImage = undefined
   this.currentFrame = 0
+  this.requestedFrame = 0
   this.savedFrame = 0
   this.seekTiming = false
 };

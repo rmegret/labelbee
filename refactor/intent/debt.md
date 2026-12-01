@@ -354,9 +354,9 @@ Globals created by assignment without declaration [read unless noted]: `videoLis
 
 ## DEBT-219: Frame bounds test lets NaN/undefined through
 
-`seekFrame` and `forward` test `(frame<0)|(frame>=videoinfo.nframes)` with a bitwise `|`; `NaN` and `undefined` (empty or non-numeric `#currentFrame`, unset delayed seek) evaluate to false and are not rejected [read]. `rewind` in `video` mode has no bound test at all [read].
+`seekFrame` and `step` test `(frame<0)|(frame>=videoinfo.nframes)` with a bitwise `|`; `NaN` and `undefined` (empty or non-numeric `#currentFrame`, unset delayed seek) evaluate to false and are not rejected [read].
 - **Code:**
-  - `VideoControl.js`: `VideoControl.seekFrame`, `VideoControl.forward`, `VideoControl.rewind`
+  - `VideoControl.js`: `VideoControl.seekFrame`, `VideoControl.step`
 - **Links:** BEH-218, BEH-219, BEH-220
 
 ## DEBT-220: Cache-mode playback never stops at the end

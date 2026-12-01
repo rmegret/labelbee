@@ -112,6 +112,9 @@ parallel, using the main or the preview video according to bandwidth or need. Ho
   list (virtual IDs added, hidden invalid and switched-off tags left out); `freetag` navigation skips the labelled intervals.
 - 9f: worthwhile by the 9b measurement. The label stage groups the track rows by ID first; same output.
 
+- 9g, requested frame: a step pauses playback; a seek during playback is followed; a hover makes cache playback wait; a step past an end is
+  ignored in every mode (before, the live video went back to frame 0 on a rewind that crossed it).
+
 ## Link with refresh
 
 This slice makes the pictures a proper late source of the refresh graph and removes the backward write that blocks it (Rfr2).

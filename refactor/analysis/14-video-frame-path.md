@@ -16,7 +16,7 @@ Every mode ends in `onFrameChanged` (`video/VideoControl.js:498-535`): URL hash,
 
 | Moment | Meaning | Represented by |
 |---|---|---|
-| Intent | a frame was asked for | nothing common to the modes: `cacheRequestedFrame` (cache modes), `previewFrame`, `video.currentTime` (video) |
+| Intent | a frame was asked for | `requestedFrame`, set by every seek and step (`video` mode reads the `<video>`, which holds it); the stale test still uses `cacheRequestedFrame` |
 | Ready | pixels of that frame exist | a different signal per mode (table above) |
 | Displayed | pixels and overlay of that frame are drawn | nothing: `currentFrame` is set before the draw; `frame:changed` fires after it |
 
@@ -24,12 +24,11 @@ Every mode ends in `onFrameChanged` (`video/VideoControl.js:498-535`): URL hash,
 
 | ID | Sev | Finding | Evidence |
 |---|---|---|---|
-| Vid2 | M | Relative steps depend on the mode. `video`: relative to `video.currentTime`, which already holds the last request. Cache modes: relative to `currentFrame`, the last ready frame, so steps made before it is ready repeat the same target. Only `forward` checks bounds in `video` mode | [read] `video/VideoControl.js:311-332`, `extern/VideoFrame.js:278-283` |
 | Vid3 | M | `video` mode reads the frame number from `currentTime`, which changes when a seek is requested, so a late `timeupdate` of an earlier seek reports the later target (the comment on `forceFrameChanged` describes this race; the value is never reset). Whether the pixels are then still the old ones was not tested | [read] `extern/VideoFrame.js:54-61`, `:345-349` |
 | Vid5 | | `video` mode is meant to be quick and show the video directly, so a mismatch is expected there; the frame events redraw the overlay as soon as possible (maintainer, 2026-11-30). In the code, the picture on screen is the canvas copy (canvas above the `<video>`; the flag for showing the element under it is never turned off). So a redraw not caused by a new frame, or the zoom view, takes whatever the element holds, possibly new pixels with the old frame's boxes | [read] `video/VideoControl.js:40`, `overlay/Overlay.js:419-434`, `labelbee/blueprints/labelbee/templates/labelbee_page.html:226-228`, `zoom/ZoomView.js:1395-1409`, `:2075-2093` |
 | Vid6 | M | Pixels that arrive late (image difference mode, frames missing from the cache) repaint through `refreshIfLoaded`, outside the frame path and `refresh`; nothing says when the picture is complete | [read] `overlay/Overlay.js:268-348` |
 | Vid8 | M | "Video Time" and "Real Time" are read from the page `<video>` in every mode, which cache modes do not seek | [read] `video/VideoControl.js:379-389`, `:536-566` |
-| Vid15 | M | Image difference and frame export use the chronogram frame as the cache frame number, without `frameoffset`, which display and hover add. With a non-zero offset they take another frame (`redrawVideoFromCache`, with no caller found, does the same). Debt, not fixed in this slice ([DEBT-848](../intent/debt.md)) | [read] `overlay/Overlay.js:232-234`, `:293-310`, `:338-353`; compare `video/VideoControl.js:285`, `video/HoverControl.js:47` |
+| Vid15 | M | Image difference and frame export use the chronogram frame as the cache frame number, without `frameoffset`, which display and hover add. With a non-zero offset they take another frame (`redrawVideoFromCache`, with no caller found, does the same). Debt, not fixed in this slice ([DEBT-848](../intent/debt.md)) | [read] `overlay/Overlay.js:232-234`, `:293-310`, `:338-353`; compare `video/VideoControl.js:286`, `video/HoverControl.js:47` |
 | Vid16 | | In `video` mode both redraw triggers follow `currentTime` (`timeupdate`; in playback a timer at twice the frame rate), not the presentation of a frame. `requestVideoFrameCallback` drives no redraw: only the cache decoder uses it. Delays: [baseline](#baseline); the one between picture and overlay on screen was not measured | [read] `extern/VideoFrame.js:51-67`, `:132-147`, `video/VideoCache.js:391` |
 
 ### <a id='pinned'></a>Pinned by the 9b tests
@@ -38,7 +37,6 @@ Every mode ends in `onFrameChanged` (`video/VideoControl.js:498-535`): URL hash,
 
 | Finding | Seen |
 |---|---|
-| Vid2 | cache mode: quick steps repeat one target; `video` mode: they add up, but forward is bounded by the ready frame: three steps from 38 take the `<video>` to its very end (number and picture stay 39) |
 | holds | request, ready, drawn, views in this order, picture = requested frame; out-of-range requests ignored; cache: only the latest of several requests is drawn, no answer is drawn after leaving the mode; both every-frame plays skip none |
 
 ## Findings: what blocks replacing the video code

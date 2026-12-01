@@ -566,9 +566,9 @@ Globals created by assignment without declaration [read unless noted]: `videoLis
 
 ## DEBT-219: Frame bounds test lets NaN/undefined through
 
-`seekFrame` and `forward` test `(frame<0)|(frame>=videoinfo.nframes)` with a bitwise `|`; `NaN` and `undefined` (empty or non-numeric `#currentFrame`, unset delayed seek) evaluate to false and are not rejected [read]. `rewind` in `video` mode has no bound test at all [read].
+`seekFrame` and `step` test `(frame<0)|(frame>=videoinfo.nframes)` with a bitwise `|`; `NaN` and `undefined` (empty or non-numeric `#currentFrame`, unset delayed seek) evaluate to false and are not rejected [read].
 - **Code:**
-  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.seekFrame`, `VideoControl.forward`, `VideoControl.rewind`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.seekFrame`, `VideoControl.step`
 - **Links:** [BEH-218](view_cap-200-load-play-video.md#beh-218-seek-to-a-frame-number-core-seek "Seek to a frame number (core seek)"), [BEH-219](view_cap-200-load-play-video.md#beh-219-frame-textbox "Frame textbox"), [BEH-220](view_cap-200-load-play-video.md#beh-220-step-buttons-and-relative-moves "Step buttons and relative moves")
 
 ## DEBT-220: Cache-mode playback never stops at the end

@@ -148,31 +148,98 @@ def test_zb_quick_steps_in_video_mode_add_up(ui):
     assert set(_changed_frames(ui)) == {8}               # how many times it is drawn is up to the browser
 
 
-def test_zb_today_quick_steps_in_cache_mode_repeat_the_same_target(ui):
-    """Vid2: a step is relative to the last frame that is ready."""
+def test_zb_quick_steps_in_cache_mode_add_up(ui):
+    """A step is relative to the latest requested frame, not to the last one that is ready."""
     _open(ui)
     _cache_mode(ui)
     _seek(ui, 5)
     ui.js(HOLD_JS)
     _clear(ui)
     ui.js("() => { videoControl.forward(1); videoControl.forward(1); videoControl.forward(1); }")
-    _let_decode(ui, 6)
+    assert [m for m in _marks(ui) if m[0] == "requested"] == [["requested", f] for f in (6, 7, 8)]
+    _let_decode(ui, 6)                                    # already decoding; then the latest one, before 7
+    _let_decode(ui, 8)
+    _let_decode(ui, 7)
     _queue_idle(ui)
-    assert ui.js(NOW) == {"frame": 6, "shown": 6, "mode": "cache"}
-    assert set(_changed_frames(ui)) == {6}
-    assert [m for m in _marks(ui) if m[0] == "requested"] == [["requested", 6]] * 3
+    assert ui.js("window.__changed") == [{"frame": 8, "shown": 8, "field": "8"}]
+    assert ui.js(NOW) == {"frame": 8, "shown": 8, "mode": "cache"}
 
 
-def test_zb_today_forward_at_the_end_is_checked_against_the_ready_frame_in_video_mode(ui):
-    """Vid2: `forward` checks `currentFrame`, which is behind the pending seek, so the page's <video> goes to its very
-    end; the number shown stays the last frame."""
+@pytest.mark.parametrize("mode", ["video", "cache"])
+def test_zb_steps_past_an_end_are_ignored(ui, mode):
+    """Checked against the requested frame, in both directions."""
     _open(ui)
+    if mode == "cache":
+        _cache_mode(ui)
     _seek(ui, 38)
-    _clear(ui)
     ui.js("() => { videoControl.forward(1); videoControl.forward(1); videoControl.forward(1); }")
+    _wait_frame(ui, 39)
     _quiet(ui, 800)
-    assert ui.js(NOW) == {"frame": 39, "shown": 39, "mode": "video"}
-    assert ui.js("videoControl.video.currentTime") == 2
+    assert ui.js(NOW) == {"frame": 39, "shown": 39, "mode": mode}
+    assert ui.js("videoControl.video.currentTime") < 2    # not at the very end of the video
+    _seek(ui, 3)
+    ui.js("() => { videoControl.rewind(20); }")
+    _quiet(ui, 500)
+    assert ui.js(NOW) == {"frame": 3, "shown": 3, "mode": mode}
+
+
+@pytest.mark.parametrize("mode", ["video", "cache"])
+def test_zb_a_step_stops_playback(ui, mode):
+    _open(ui)
+    if mode == "cache":
+        _cache_mode(ui)
+    _seek(ui, 5)
+    ui.js("() => { videoControl.playForwards(); }")
+    ui.wait_js("videoControl.currentFrame >= 8", timeout=20000)
+    target = ui.js("() => { videoControl.forward(10); return videoControl.getRequestedFrame(); }")
+    assert target >= 18
+    assert ui.js("videoControl.playingState") == "paused"
+    assert not ui.js("$('#play').hasClass('playing')")
+    _wait_frame(ui, target)
+    _quiet(ui, 500)
+    assert ui.js(NOW) == {"frame": target, "shown": target, "mode": mode}
+
+
+def test_zb_cache_play_goes_on_from_a_frame_sought_while_playing(ui):
+    _open(ui)
+    _cache_mode(ui)
+    _seek(ui, 5)
+    ui.js(HOLD_JS)
+    _clear(ui)
+    ui.js("() => { videoControl.playForwards(); }")
+    ui.wait_js("__held.has(6)")
+    ui.js("() => { videoControl.seekFrame(20); }")        # while 6 is still being decoded
+    _let_decode(ui, 6)
+    _let_decode(ui, 20)
+    _let_decode(ui, 21)
+    ui.wait_js("__held.has(22)")
+    assert _changed_frames(ui) == [20, 21]
+    assert ui.js("videoControl.playingState") == "playingForwards"
+    ui.js("() => { videoControl.pause(); }")
+    _let_decode(ui, 22)
+    _queue_idle(ui)
+
+
+def test_zb_cache_play_goes_on_after_a_hover(ui):
+    _open(ui)
+    _cache_mode(ui)
+    _seek(ui, 5)
+    ui.js(HOLD_JS)
+    _clear(ui)
+    ui.js("() => { videoControl.playForwards(); }")
+    ui.wait_js("__held.has(6)")
+    ui.js("() => { videoControl.seekFrame(30, 'preview'); }")
+    _let_decode(ui, 6)
+    _let_decode(ui, 30)
+    _wait_frame(ui, 30)
+    _quiet(ui, 500)
+    assert ui.js("[...__held.keys()]") == []              # playback waits during the hover
+    ui.js("() => { videoControl.seekFrame(-1, 'end-preview'); }")
+    ui.wait_js("__held.has(7)")                           # back to 6, the frame asked for before, and on from it
+    assert _changed_frames(ui) == [30, 6]
+    ui.js("() => { videoControl.pause(); }")
+    _let_decode(ui, 7)
+    _queue_idle(ui)
 
 
 def test_zb_cache_only_the_latest_of_several_requests_is_drawn(ui):
