@@ -957,3 +957,14 @@ _Proposed_: keep today's behavior; 9a measures both before a choice.
 _Significance_: it fixes the default of each driver in step 9g.
 _Proposed_: keep today's keys on the live video (native on the button and Space, every frame on Ctrl+Space); "every frame by default" applies to controlled play, as with the cache.
 **Answered** (maintainer, 2026-11-30): on `VideoCache`, every frame by default. On `VideoCanvas`, live play is fully asynchronous, so frames must be dropped if drawing takes too long; that is the default there. The other option is frame by frame, with the next frame requested exactly at the `requestVideoFrameCallback` callback, to load it in the background while overlay and chronogram are updated ([ADR 0023, play](design/0023-slice-video-frame-path.md#play)).
+
+**<a id='q73'>Q73</a>: In cache mode, are the next frames decoded ahead of the steps?**
+[ran] A cached frame is drawn ~6 ms after the request, an uncached forward step ~160 ms after (step 9k, [ADR 0023](design/0023-slice-video-frame-path.md#decoder-9k)); nothing decodes the next frame in advance in the timed runs. [read] The decoder takes one frame at a time and a decode in progress cannot be stopped (`labelbee/static/labelbee/js/video/VideoCache.js`).
+Choices: (a) when the queue is idle, decode a few frames ahead in the direction of the last step or play; (b) only on request, as with the preload buttons today.
+_Significance_: with (a), steps slower than the decoder become immediate; a jump that arrives during a decode ahead waits for it (up to about one decode), and the work uses processor time and cache entries that may not be needed. It does not make continuous play faster than the decoder.
+_Proposed_: (a), 3 frames ahead, after steps and in play, not after a hover or a jump.
+
+**<a id='q74'>Q74</a>: Two canvas buffers for the live video: who runs the headed measurement?**
+[ran] Headless, one picture onto a 1280x720 canvas took 22 ms from the `<video>`, and 9 ms into a full-size second canvas plus 4 ms onto the visible one ([baseline](analysis/14-video-frame-path.md#baseline)). The reading back that forces the timing may change how a browser stores a canvas, so a headed browser with a GPU was to confirm it ([Q71](#q71)). The sandbox of the jobs has no display.
+_Significance_: the second canvas doubles the code paths of drawing and zoom, and the headless figures alone may not hold.
+_Proposed_: no second canvas in slice 9; keep it for a later step, after a measurement on the maintainer's machine.
