@@ -202,7 +202,7 @@ and is its own commit series and review. The next slice is chosen after the prev
   - [x] 9c fixes: Vid1, Vid4, Vid7, Vid10, Vid17 and first-frame decode fixed.
   - [x] 9d derive: pure stages in `derive/`; `ChronoData.js` owns the result.
   - [x] 9e single result: the redraw no longer recomputes tag intervals.
-  - [ ] 9f derive speed: label pass, if measured worthwhile.
+  - [x] 9f derive speed: labels by ID; pass up to ~6x faster.
   - [ ] 9g frame states and play flows; preview video removed first.
   - [ ] 9h present callback: cached pictures cannot mix with overlays.
   - [ ] 9i page fields: none in drivers; video session file.

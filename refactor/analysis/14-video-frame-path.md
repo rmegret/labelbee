@@ -67,8 +67,7 @@ It does not depend on the current frame or selection (Rfr1 of [12](12-refresh-gr
 
 | ID | Sev | Finding | Evidence |
 |---|---|---|---|
-| Drv2 | M | `labelTagIntervals` (`updateTagsLabels` before 9d) loops over all observations for each tag interval, so its cost grows with the product. Measured share: [derived timings](#derived-timing) | [read] `derive/TagIntervals.js:149-239` |
-| Drv3 | M | The pass writes the status bar and timing fields, and the label stage mutates entries of an earlier list (`span`, `isredundant`), which `SelectionControl.modifyCurrentObsSpan` and navigation read | [read] `chrono/ChronoData.js:41`, `derive/TagIntervals.js:150-237` |
+| Drv3 | M | The pass writes the status bar and timing fields, and the label stage mutates entries of an earlier list (`span`, `isredundant`), which `SelectionControl.modifyCurrentObsSpan` and navigation read | [read] `chrono/ChronoData.js:41`, `derive/TagIntervals.js:151-241` |
 | Drv4 | | The file of the owner also holds the tag filters (state built from page fields with `Function`), the ROI filters and two commands that write | [read] `chrono/ChronoData.js:247-463` |
 
 ## <a id='baseline'></a>Baseline timings (step 9a)
@@ -98,7 +97,7 @@ One run per canvas size. Between the two, medians of the same scenario differ by
 - The next animation frame came at most ~16 ms (medians) after `drawn`; in the worst scenario (cached step backward) its p90 from the request was 46 ms, with `drawn` at 7 ms.
 - One picture onto the 1280x720 canvas, forced by reading a pixel back: from the `<video>` (today) 22 ms; from the `<video>` into a full-size second canvas 9 ms, then onto the visible one 4 ms; from a cached `Image` 17 ms; `createImageBitmap` 62 ms before its draw (6 ms). Reading back may change how the browser stores a canvas [inferred]: to confirm on a headed browser before choosing two buffers.
 
-### <a id='derived-timing'></a>Derived data timings (step 9b)
+### <a id='derived-timing'></a>Derived data timings (steps 9b, 9f)
 
 [ran] script and output `refactor/scratch/slice9-9b-derived-timing*` (two runs; headless, dirty-write detector off). Synthetic events: one tag per observation, 150 ids, 20 bees at a time, labels on ~5%.
 
@@ -109,7 +108,8 @@ One run per canvas size. Between the two, medians of the same scenario differ by
 | 36000 / 1200 | 346, 324 | 499, 489 | 69, 66 |
 | 18000 / 3000 (short tracks) | 353, 388 | 559, 561 | 83, 83 |
 
-- At equal observations, five times the intervals made the pass ~2.5 to 4 times slower: the product of Drv2.
+- The table is before step 9f. At equal observations, five times the intervals made the pass ~2.5 to 4 times slower: the label stage compared every interval with every observation.
+- Step 9f compares an interval with the rows of its ID only. [ran] `refactor/scratch/slice9-9f-derived-timing.txt`, one run before and after, rows in table order: pass 29, 106, 364, 368 ms before, 11, 48, 58, 98 ms after; `refreshChronogram` after: 15, 43, 51, 97 ms; label stage after: 31-35% of the profiled pass.
 - The split among the other functions varied between runs (probably inlining [inferred]) and is not recorded.
 - How close this data is to a real annotation file was not checked.
 

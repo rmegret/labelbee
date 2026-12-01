@@ -110,6 +110,7 @@ parallel, using the main or the preview video according to bandwidth or need. Ho
 - 9e: the redraw no longer calls `updateTagIntervals`. The renderer draws no tag interval, and the overlay reads `ttags` of the pass, so in the
   `Tracks` tag mode nothing visible changes. The differences are in the console-only paths: in the legacy `Tags` mode the ID rows take the labelled
   list (virtual IDs added, hidden invalid and switched-off tags left out); `freetag` navigation skips the labelled intervals.
+- 9f: worthwhile by the 9b measurement. The label stage groups the track rows by ID first; same output.
 
 ## Link with refresh
 

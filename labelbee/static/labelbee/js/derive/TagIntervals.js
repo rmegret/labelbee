@@ -147,7 +147,12 @@ export function tagIntervals(ttags, filters, idAxisMap) {
    also mark track obs on overlapping span as redundant.
    It writes into its arguments: `labeling` and `newid` of the intervals, `span` and `isredundant` of the track rows */
 export function labelTagIntervals(intervals, flatTracksAll, flatTracksValidGroupById) {
+  const rowsById = new Map();   // the rows of each id, in their order: an interval is compared with its own only
   for (let ann of flatTracksAll) {
+    const key = String(ann.id);
+    if (!rowsById.has(key)) rowsById.set(key, []);
+    rowsById.get(key).push(ann);
+
     if ("span" in ann.obs) {
       ann.span = { f1: Number(ann.obs.span.f1), f2: Number(ann.obs.span.f2) };
       ann.span.b1 = "manual";
@@ -168,9 +173,7 @@ export function labelTagIntervals(intervals, flatTracksAll, flatTracksValidGroup
       wrongid: false,
     };
 
-    for (let ann of flatTracksAll) {
-      if (ann.id != interval.id) continue;
-
+    for (let ann of rowsById.get(String(interval.id)) ?? []) {
       let f = Number(ann.frame);
       let f1 = Number(interval["begin"]);
       let f2 = Number(interval["end"]);
