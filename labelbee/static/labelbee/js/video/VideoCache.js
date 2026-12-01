@@ -268,9 +268,6 @@ VideoCache.prototype.processQueue = async function (force) {
   }
   this.processingQueue = true
 
-  function sleep(ms) {
-    return new Promise(resolve => setTimeout(resolve, ms));
-  }
   try {
     console.log('VideoCache.processQueue: start processing...')
     while (this.queryQueue.length > 0) {
@@ -317,9 +314,6 @@ VideoCache.prototype.processQueue = async function (force) {
       }
 
       this.updateStatus()
-      console.log('Sleeping...')
-      //await 
-      sleep(20)
     }
   } finally {
     this.processingQueue = false
