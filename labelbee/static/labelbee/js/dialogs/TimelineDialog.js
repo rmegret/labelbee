@@ -4,7 +4,6 @@
  * message box.
  */
 import { videoControl, overlay } from '../core/PageObjects.js';
-import { getVideoInfo } from '../video/VideoInfo.js';
 import { notify } from "../core/Notifier.js";
 
 const OFFSETS = [-16, -8, -4, -2, -1, 0, 1, 2, 4, 8, 16];
@@ -37,7 +36,7 @@ async function drawCrop(myRun, framedelta, displaySize) {
   const frame = Number(obs.frame) + Number(framedelta);
   let data = undefined;
   if (frame >= 0) {
-    data = await videoControl.videoCache.getFrameCropDataURL(videoControl.video.src, frame, getVideoInfo().videofps, crop);
+    data = await videoControl.getFrameCrop(frame, crop);
   }
   if (myRun !== run) return false;
 
@@ -57,7 +56,7 @@ export async function openTimelineDialog() {
   setStatus("Paused, need to preload video frames");
   $("#timelineDialog").modal("show");
   // DEBT-414: OFFSETS are preloaded as absolute frame numbers
-  await videoControl.videoCache.preloadFrames(videoControl.video.src, OFFSETS, getVideoInfo().videofps);
+  await videoControl.prefetchFrames(OFFSETS);
   overlay.hardRefresh();
   if (myRun !== run) return;
   setStatus("Drawing the frames...");

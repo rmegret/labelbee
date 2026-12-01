@@ -918,7 +918,7 @@ In `TimelineWidget.prototype.onClick`, the zoom case multiplies `this.zoom`, a p
 
 ## DEBT-414: Experimental timeline preloads the wrong frames
 
-`drawTimelineCurrentObject` passes the offsets `[-16, -8, ..., 16]` to `videoCache.preloadFrames` as if they were frame numbers (absolute frames -16..16), while the crops are then requested at `obs.frame + offset`; the preload thus warms frames near the start of the video instead of those around the event, and requests negative frames. The "select an annotation" check also runs only after the pause and preload, once per offset (11 times). [read] now `labelbee/static/labelbee/js/dialogs/TimelineDialog.js` (`openTimelineDialog`, `drawCrop`; since step 15c one error ends the drawing, so the check reports once). Intended: preload `currentFrame + offset` clamped at 0, check the selection first.
+`drawTimelineCurrentObject` passes the offsets `[-16, -8, ..., 16]` to `videoControl.prefetchFrames` as if they were frame numbers (absolute frames -16..16), while the crops are then requested at `obs.frame + offset`; the preload thus warms frames near the start of the video instead of those around the event, and requests negative frames. The "select an annotation" check also runs only after the pause and preload, once per offset (11 times). [read] now `labelbee/static/labelbee/js/dialogs/TimelineDialog.js` (`openTimelineDialog`, `drawCrop`; since step 15c one error ends the drawing, so the check reports once). Intended: preload `currentFrame + offset` clamped at 0, check the selection first.
 
 - **Code:**
   - [labelbee/static/labelbee/js/dialogs/TimelineDialog.js](../../../labelbee/static/labelbee/js/dialogs/TimelineDialog.js): `openTimelineDialog`, `drawCrop`

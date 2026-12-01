@@ -146,6 +146,10 @@ VideoCache.prototype.getFrameState = function (videoUrl, frame) {
   if (!item) return undefined
   return item.state
 }
+// The state of a frame under its public name (FRAME_STATES), 'absent' when the cache has nothing of it
+VideoCache.prototype.state = function (videoUrl, frame) {
+  return VideoCache.FRAME_STATES[this.getFrameState(videoUrl, frame)] || 'absent'
+}
 VideoCache.prototype.setFrameState = function (videoUrl, frame, state, image, promise) {
   let key = videoUrl + ':' + frame
 

@@ -845,3 +845,25 @@ def test_zb_the_first_load_of_a_page_can_fail(ui):
     ui.wait_js("[...document.querySelectorAll('.modal-message')].some(m => m.textContent.includes('could not load'))")
     assert ui.js("[videoControl.isValidVideo, videoControl.flagLoadingVideo]") == [False, False]
     assert ui.mod("core/StatusWidget.js", "M.statusWidget.statusInfo.videoLoad.done !== undefined")
+
+
+def test_zb_the_cache_is_reached_through_the_video_control(ui, sample_dir):
+    """Slice 9 step 9j: frame states under their public names, the two cache buttons and the frame export."""
+    _open(ui)
+    ui.js("""() => { const vc = videoControl.videoCache, url = videoControl.getVideoUrl();
+      vc.lrucache.set(url + ':40', {state: 'inqueue'}); vc.lrucache.set(url + ':41', {state: 'inprocess'});
+      vc.lrucache.set(url + ':42', {state: 'incache', image: 'picture'}); }""")
+    assert ui.js("[39, 40, 41, 42].map(f => videoControl.frameState(f))") == ["absent", "queued", "decoding", "ready"]
+    assert ui.js("videoControl.peekFrameImage(42)") == "picture"
+    ui.js("""() => { const vc = videoControl.videoCache; window.__calls = [];
+      vc.cancelQueue = () => window.__calls.push('cancel'); vc.resetCache = () => window.__calls.push('reset');
+      document.querySelector('button[value="Cancel"][onclick*="cancelCacheQueue"]').click();
+      document.querySelector('button[value="Reset Cache"]').click(); }""")
+    assert ui.js("window.__calls") == ["cancel", "reset"]
+    ui.js("""async () => { const vc = videoControl.videoCache;
+      vc.getFrameImageAsync = async (url, frame) => { window.__asked = [url, frame]; return {src: 'data:,picture'}; };
+      const doc = document.implementation.createHTMLDocument('');
+      window.open = () => ({document: doc}); window.__doc = doc;
+      await overlay.exportFrame(); }""")
+    assert ui.js("window.__asked[0] === videoControl.getVideoUrl() && window.__asked[1] === videoControl.getCurrentFrame()")
+    assert ui.js("window.__doc.querySelector('img').getAttribute('src')") == "data:,picture"

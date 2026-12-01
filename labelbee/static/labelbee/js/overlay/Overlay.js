@@ -223,15 +223,15 @@ OverlayControl.prototype.hardRefresh = function () {
 };
 OverlayControl.prototype.openVideoNewTab = async function() {
     console.log('overlay.openVideoNewTab')
-    let videoUrl = videoControl.video.src
+    let videoUrl = videoControl.getVideoUrl()
     var newTab = window.open(videoUrl);
 }
 OverlayControl.prototype.exportFrame = async function() {
     console.log('overlay.exportFrame')
-    let videoUrl = videoControl.video.src
+    let videoUrl = videoControl.getVideoUrl()
     let frame = videoControl.currentFrame
     console.log('overlay.exportFrame: ', videoUrl, frame)
-    let img = await videoControl.videoCache.getFrameImageAsync(videoUrl, frame, getVideoInfo().videofps)
+    let img = await videoControl.requestFrameImage(frame)
     var newTab = window.open();
     newTab.document.body.innerHTML = 'Extracted Frame '+frame+' from <a target="_blank" href="'+videoUrl+'">'+videoUrl+'</a><br><div><img src="'+img.src+'" style="max-width:100%; max-height:95%;"></div>';
     newTab.document.title = 'Frame '+frame+', video '+videoUrl
@@ -266,9 +266,9 @@ OverlayControl.prototype.diffImage = function(canvas2, canvas1, gain) {
 // Redraw once the frames requested by a redraw have arrived, if `frame` is still the current one.
 // Only when they are all in the cache: a frame that failed would otherwise request itself again forever.
 OverlayControl.prototype.refreshIfLoaded = function(videoUrl, frame, frames) {
-    if (videoControl.currentFrame !== frame || videoControl.video.src !== videoUrl) return
+    if (videoControl.currentFrame !== frame || videoControl.getVideoUrl() !== videoUrl) return
     for (let f of frames) {
-        if (f >= 0 && videoControl.videoCache.getFrameState(videoUrl, f) !== 'incache') return
+        if (f >= 0 && videoControl.frameState(f) !== 'ready') return
     }
     this.hardRefresh()
 }
@@ -278,8 +278,6 @@ OverlayControl.prototype.redrawVideoFrameDiff = function() {
     
     let w = overlay.canvas.width
     let h = overlay.canvas.height
-    
-    let video = videoControl.video
 
     function interval(start, end) {
         return Array.from({length: end-start+1}, (x, i) => start+i);
@@ -289,16 +287,16 @@ OverlayControl.prototype.redrawVideoFrameDiff = function() {
     overlay.canvas2.height = h
     let ctx2 = overlay.canvas2.getContext('2d');
 
-    let videoUrl = video.src
+    let videoUrl = videoControl.getVideoUrl()
     let frame=videoControl.currentFrame
 
     // Load async if frames not found
-    let state1 = videoControl.videoCache.getFrameState(videoUrl, frame)
-    let state2 = videoControl.videoCache.getFrameState(videoUrl, frame-1)
-    if ((!state1) || ((frame-1>=0)&&!state2)) {
+    let state1 = videoControl.frameState(frame)
+    let state2 = videoControl.frameState(frame-1)
+    if ((state1 === 'absent') || ((frame-1>=0)&&state2 === 'absent')) {
         // CAUTION: risk of infinite async loop if test always fail!
         //videoControl.videoCache.preloadFrames(videoUrl, interval(frame-20, frame+20), getVideoInfo().videofps)
-        videoControl.videoCache.preloadFrames(videoUrl, interval(frame-1,frame), getVideoInfo().videofps)
+        videoControl.prefetchFrames(interval(frame-1,frame))
         .then(function() {
             overlay.refreshIfLoaded(videoUrl, frame, [frame, frame-1])
         })
@@ -307,9 +305,9 @@ OverlayControl.prototype.redrawVideoFrameDiff = function() {
     }
 
     // In the cache modes the shown picture is the current one. In video mode both come from the cache (same decoder)
-    let img1 = videoControl.currentMode == "video" ? videoControl.videoCache.getFrameImageSync(videoUrl, frame)
-        : videoControl.currentImage
-    let img2 = videoControl.videoCache.getFrameImageSync(videoUrl, frame-1)
+    let img1 = videoControl.isLiveMode() ? videoControl.peekFrameImage(frame)
+        : videoControl.getShownImage()
+    let img2 = videoControl.peekFrameImage(frame-1)
     // Without both, the shown picture stays as painted. Frame 0 has no previous one: compared with a blank canvas
     if (!img1 || (frame>0 && !img2)) return
 
@@ -331,22 +329,20 @@ OverlayControl.prototype.redrawVideoFromCache = function() {
   
   let w = overlay.canvas.width
   let h = overlay.canvas.height
-  
-  let video = videoControl.video
 
   function interval(start, end) {
       return Array.from({length: end-start+1}, (x, i) => start+i);
   }
 
-  let videoUrl = video.src
+  let videoUrl = videoControl.getVideoUrl()
   let frame=videoControl.currentFrame
 
   // Load async if frames not found
-  let state1 = videoControl.videoCache.getFrameState(videoUrl, frame)
-  if (!state1) {
+  let state1 = videoControl.frameState(frame)
+  if (state1 === 'absent') {
       // CAUTION: risk of infinite async loop if test always fail!
       //videoControl.videoCache.preloadFrames(videoUrl, interval(frame-20, frame+20), getVideoInfo().videofps)
-      videoControl.videoCache.preloadFrames(videoUrl, interval(frame-1,frame), getVideoInfo().videofps)
+      videoControl.prefetchFrames(interval(frame-1,frame))
       .then(function() {
           overlay.refreshIfLoaded(videoUrl, frame, [frame])
       })
@@ -354,7 +350,7 @@ OverlayControl.prototype.redrawVideoFromCache = function() {
       //printMessage("Paused, need to preload video frames")
   }
 
-  let img1 = videoControl.videoCache.getFrameImageSync(videoUrl, frame)
+  let img1 = videoControl.peekFrameImage(frame)
   if (img1)
       overlay.ctx.drawImage(img1, 
           overlay.canvasTransform[4], overlay.canvasTransform[5],
@@ -393,8 +389,6 @@ OverlayControl.prototype.redrawVideoFrame = function() {
   let w = overlay.canvas.width;
   let h = overlay.canvas.height;
 
-  let video = videoControl.video;
-
   if (!videoControl.isValidVideo) {
     if (logging.frameEvents) console.log("refresh canceled, no valid video");
     overlay.ctx.save();
@@ -408,14 +402,14 @@ OverlayControl.prototype.redrawVideoFrame = function() {
     overlay.ctx.textBaseline = "middle";
     var lineHeight = overlay.ctx.measureText("M").width * 1.2;
     overlay.ctx.fillText("Could not load video", w / 2, h / 2);
-    overlay.ctx.fillText(video.src, w / 2, h / 2 + lineHeight);
+    overlay.ctx.fillText(videoControl.getVideoUrl(), w / 2, h / 2 + lineHeight);
     overlay.ctx.restore();
 
     overlay.canvas1.clear();
     return;
   }
 
-  if (videoControl.currentMode == "video") {
+  if (videoControl.isLiveMode()) {
     let video = videoControl.getShownPicture(); // the <video>, or the held copy of the shown frame
     if (videoControl.flagCopyVideoToCanvas) {
       // Copy video to canvas for fully synchronous display
@@ -432,8 +426,8 @@ OverlayControl.prototype.redrawVideoFrame = function() {
         (video.videoHeight * extraScale) / overlay.transformFactor
       );
     }
-  } else if ((videoControl.currentMode == "cache")||(videoControl.currentMode == "cache-preview")) {
-    let img = videoControl.currentImage
+  } else { // cache modes
+    let img = videoControl.getShownImage()
     if (!img) {
       console.log("overlay.redrawVideoFrame: cacheImage null. ABORT")
       overlay.ctx.save();

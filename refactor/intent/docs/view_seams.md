@@ -77,7 +77,9 @@ Current violations: `OverlayControl.optsClick` writes `videoControl.currentMode`
 What crosses: `videoControl.video` (HTMLVideoElement) in mode `video`, `videoControl.currentImage` (Image) in modes `cache`/`cache-preview`, `videoControl.flagCopyVideoToCanvas`; the frame-source geometry has two consumers: `onVideoSizeChanged -> overlay.canvasSetVideoSize(w,h)` (push at load and at load error, read in `VideoControl.js`) and `videoControl.videoSize()` (pull, called by `updateROIFromVideo` for the ROI "Reinit" button in `OverlayControl.js`) [read]; `overlay.videoSize` {w,h} is read back by `optsClick('fixedAspect')` [read].
 Direction: VideoControl -> OverlayControl/ZoomView (pull at redraw; push of the size at load). Owner: VideoControl.
 Proposed contract: `FrameBackend.getPresented() -> {frame, bitmap|element, width, height, exact}` and one `size` property/event; the overlay never branches on `currentMode`.
-Current violations: `OverlayControl.js` redraw and `ZoomView.js` (two places) branch on `videoControl.currentMode` [round 1]; `ZoomView.js` reads `videoControl.video.src` [round 1]; `OverlayControl.js` passes `videoControl.video.src` and hard-coded fps 20 to `videoCache` [round 1]; `VideoControl.onVideoSizeChanged` calls the global `overlay` directly [read].
+Since slice 9 step 9j no module outside `video/` reads `video`, `currentImage`, `currentMode` or `videoCache`: `VideoControl` has methods for
+them ([ADR 0023](../../design/0023-slice-video-frame-path.md#source)).
+Current violations: the overlay redraw still branches on the source of the frame (`videoControl.isLiveMode()`) [read]; `VideoControl.onVideoSizeChanged` calls the global `overlay` directly [read].
 
 ## SEAM-203: VideoCache interface
 

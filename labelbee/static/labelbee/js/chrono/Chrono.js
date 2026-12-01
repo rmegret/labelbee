@@ -342,7 +342,7 @@ function initChrono() {
   {
     chrono.keyframes = new VideoKeyframes();
     function loadKeyframes() {
-      var url = videoControl.video.src;
+      var url = videoControl.getVideoUrl();
       if (!url) return;
       chrono.keyframes.load(url).then(syncKeyframesOption);
       syncKeyframesOption(); // keyframes of the previous video are gone

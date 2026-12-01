@@ -94,6 +94,8 @@ use a held copy, which is one use of the two buffers below. Today's every-frame 
 
 Neither `VideoControl` nor `VideoCache` draws on the screen. `VideoControl` and the drivers import no page object.
 Outside modules use `VideoControl` (`shown`, `getCurrentFrame()`, its methods), not `video`, `currentImage`, `currentMode`, `videoCache` (Vid12).
+Since step 9j they call `getVideoUrl`, `isLiveMode`, `getShownPicture`, `getShownImage` (these four are `shown`, with `getCurrentFrame()`),
+`requestFrameImage`, `peekFrameImage`, `frameState`, `prefetchFrames`, `getFrameCrop`, `cancelCacheQueue`, `resetCache` and the cache status methods.
 
 **Preview video** ([Q67](../QUESTIONS.md#q67)): removed. It comes back only once `VideoCanvas` is encapsulated enough to run two of them in
 parallel, using the main or the preview video according to bandwidth or need. Hover and keyframe preview are another thing and stay.

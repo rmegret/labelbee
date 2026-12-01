@@ -2206,7 +2206,7 @@ ZoomOverlay.prototype.exportZoomImage = function () {
   let x = Math.round(obs?.x + obs?.width / 2) ?? ""
   let y = Math.round(obs?.y + obs?.height / 2) ?? ""
   let scale = this.scale
-  let videourl = videoControl.video.src
+  let videourl = videoControl.getVideoUrl()
 
   let content = `<table>
     <tr style="vertical-align:top">

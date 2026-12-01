@@ -511,7 +511,7 @@ Frame numbers passed in are media frames (`frame + frameoffset`) in `seekFrame`,
 
 Buttons next to "Use Cache":
 - `Preload` (`videoControl.preloadCache()`): centers on `currentFrame`, f1 = max(0, c - 50), f2 = min(nframes - 1, c + 100) (`preloadSpanBefore = 50`, `preloadSpanAfter = 100`), preloads `[c, f2]` first, then `[f1, c-1]`, each as one `preloadFrames` call (each call must stay within `videoCacheSize / 2`) [unverified].
-- `Cancel` (`videoCache.cancelQueue()`): removes every still-queued entry from the LRU, empties `queryQueue`, sets `processingQueue = false` and refreshes the status; the deferreds of the removed entries are neither resolved nor rejected ([BEH-231](#beh-231-cancel-leaves-waiting-seeks-unresolved "Cancel leaves waiting seeks unresolved")).
+- `Cancel` (`videoControl.cancelCacheQueue()`): removes every still-queued entry from the LRU, empties `queryQueue`, sets `processingQueue = false` and refreshes the status; the deferreds of the removed entries are neither resolved nor rejected ([BEH-231](#beh-231-cancel-leaves-waiting-seeks-unresolved "Cancel leaves waiting seeks unresolved")).
 - `Reset` (`resetCache()`): cancel, then empty the LRU.
 - `#cache-status` text: `<used>/<limit>,Q<queue length>`, refreshed on every queue change.
 - `#videoCacheSize` (Options > Video caching, default 1000, on change): `parseInt`; `NaN` is rejected; otherwise sets `opts.videoCacheSize` and the LRU limit (excess entries are evicted); the text box is rewritten with the stored value. The page hint says to try 10 when Image Diff is slow [unverified].

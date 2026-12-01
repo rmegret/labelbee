@@ -4,7 +4,6 @@ import { getObsHandle, obs_swapID } from '../annotation/Model.js'
 import { identifyBeeRect } from './Drawing.js'
 import { gotoEvent } from '../chrono/ChronoControlInteraction.js'
 import { updateSelectionPanels } from '../form/Form.js'
-import { getVideoInfo } from '../video/VideoInfo.js'
 import { refresh } from '../annotation/RefreshBridge.js'
 import { selection } from '../annotation/SelectionModelBridge.js'
 import { events } from '../annotation/AnnotationStore.js'
@@ -107,7 +106,7 @@ TimelineWidget.prototype.redraw = async function () {
         let frame = this.frame0 + delta
         //console.log(frame); 
         let data = undefined
-        data = await videoControl.videoCache.getFrameCropDataURL(videoControl.video.src, frame, getVideoInfo().videofps, this.crop)
+        data = await videoControl.getFrameCrop(frame, this.crop)
         if (this.counter != c) {
             // Abort if not the latest update
             return
@@ -292,7 +291,7 @@ TimelinePicker.prototype.pickFlowerButtonCallback = function (param, value) {
 TimelinePicker.prototype.getFrameCropImg = async function(frame, crop) {
     let data = undefined
     if (frame>=0) {
-        data = await videoControl.videoCache.getFrameCropDataURL(videoControl.video.src, frame, getVideoInfo().videofps, crop)
+        data = await videoControl.getFrameCrop(frame, crop)
         //console.log(videoControl.video.src, frame)
         //console.log(crop)
         //console.log(data)

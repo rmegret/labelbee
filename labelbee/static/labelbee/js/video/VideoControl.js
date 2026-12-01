@@ -101,6 +101,43 @@ VideoControl.prototype.showCacheStatus = function () {
   $('#cache-status').html(`${counts.used}/${counts.capacity},Q${counts.queued}`)
 };
 
+// #MARK ### What the other modules need of the video and its cache (ADR 0023)
+// Frames are those of the video shown. Nothing is tracked here: the cache knows its content
+
+VideoControl.prototype.getVideoUrl = function () {
+  return this.video.src
+};
+// Whether the frames come from the live video (otherwise from the cache)
+VideoControl.prototype.isLiveMode = function () {
+  return this.currentMode == "video"
+};
+// The image of the shown frame, if there is one: in the live mode usually none, the <video> is the picture
+VideoControl.prototype.getShownImage = function () {
+  return this.currentImage
+};
+// The picture of `frame` from the cache: resolves with it / what is held now, or nothing
+VideoControl.prototype.requestFrameImage = function (frame) {
+  return this.videoCache.getFrameImageAsync(this.video.src, frame, getVideoInfo().videofps)
+};
+VideoControl.prototype.peekFrameImage = function (frame) {
+  return this.videoCache.getFrameImageSync(this.video.src, frame)
+};
+// 'absent', 'queued', 'decoding' or 'ready'
+VideoControl.prototype.frameState = function (frame) {
+  return this.videoCache.state(this.video.src, frame)
+};
+VideoControl.prototype.prefetchFrames = function (frames) {
+  return this.videoCache.preloadFrames(this.video.src, frames, getVideoInfo().videofps)
+};
+VideoControl.prototype.getFrameCrop = function (frame, rect) {
+  return this.videoCache.getFrameCropDataURL(this.video.src, frame, getVideoInfo().videofps, rect)
+};
+VideoControl.prototype.cancelCacheQueue = function () {
+  this.videoCache.cancelQueue()
+};
+VideoControl.prototype.resetCache = function () {
+  this.videoCache.resetCache()
+};
 // What the cache holds of the video shown (VideoCache.status())
 VideoControl.prototype.cacheStatus = function () {
   return this.videoCache.status(this.video.src)
