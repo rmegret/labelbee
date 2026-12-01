@@ -963,8 +963,16 @@ _Proposed_: keep today's keys on the live video (native on the button and Space,
 Choices: (a) when the queue is idle, decode a few frames ahead in the direction of the last step or play; (b) only on request, as with the preload buttons today.
 _Significance_: with (a), steps slower than the decoder become immediate; a jump that arrives during a decode ahead waits for it (up to about one decode), and the work uses processor time and cache entries that may not be needed. It does not make continuous play faster than the decoder.
 _Proposed_: (a), 3 frames ahead, after steps and in play, not after a hover or a jump.
+**Answered** (maintainer, 2026-12-01): options of `VideoCache` that `VideoControl` can set, `lookAheadBuffer` and `lookBackBuffer`, in
+frames (0: none). The queue needs it inside: neither a priority nor a regular request can place a frame right after the current one. A
+request takes an extra list of frames to prefetch, in order of priority: queued right after a priority request, at the back after a
+regular one. The existing batch prefetch is a regular prefetch with no main request. Whether to prefetch is `VideoControl`'s decision,
+which needs intent and context: a step one way or the other should at least prefetch the next frame the same way, and so should play, so
+that it loads while the current overlay is drawn.
 
 **<a id='q74'>Q74</a>: Two canvas buffers for the live video: who runs the headed measurement?**
 [ran] Headless, one picture onto a 1280x720 canvas took 22 ms from the `<video>`, and 9 ms into a full-size second canvas plus 4 ms onto the visible one ([baseline](analysis/14-video-frame-path.md#baseline)). The reading back that forces the timing may change how a browser stores a canvas, so a headed browser with a GPU was to confirm it ([Q71](#q71)). The sandbox of the jobs has no display.
 _Significance_: the second canvas doubles the code paths of drawing and zoom, and the headless figures alone may not hold.
 _Proposed_: no second canvas in slice 9; keep it for a later step, after a measurement on the maintainer's machine.
+**Answered** (maintainer, 2026-12-01): a mode, with a button that switches between one buffer (today) and two, to compare them. A step
+of its own in slice 9, once `VideoCanvas` is clean enough that adding it changes only a few connections.

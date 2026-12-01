@@ -184,6 +184,7 @@ It covers topic C of [ADR 0018](0018-dependency-cleanup.md#topics) and the video
 | 9i page fields | drivers without page fields; `VideoControl` keeps the video controls; video session file | none |
 | 9j drivers | driver interface, `VideoCanvas`, cache status in the driver, cache split from decoder; outside users moved to `VideoControl` | none |
 | 9k speed | drawing, decoder and cache changes chosen from the 9a numbers, compared with them | speed; maybe memory |
+| 9l two buffers | a mode of the live video with two canvas buffers, and a button to compare it with one ([Q74](../QUESTIONS.md#q74)); first, `VideoCanvas` cleaned until the mode changes only a few connections | none unless switched on |
 
 `VideoWebCodec` and image-sequence drivers are not in this slice.
 
@@ -203,6 +204,16 @@ once; `Image.decode()` is no longer called. The bytes are those of `toDataURL` (
 uncached step 230 / 232 ms before, 159 / 161 after; uncached jump 345 / 308, 229 / 243; play 4.4 / 4.7 frames per s, 5.9 / 6.6; cached jump
 unchanged (~6 ms). Encoding stayed at ~70 ms. Not measured: a headed browser with a GPU, and decodes in a hidden tab, where Chrome may
 delay `toBlob` [inferred]. (The play rates in that file are printed 1000 times too large.)
+
+<a id='lookahead-9k'></a>**9k, decoding ahead** ([Q73](../QUESTIONS.md#q73)).
+
+- A request of `VideoCache` takes `prefetch`, other frames in order of priority. With a priority request they wait right after it (at the
+  head when it is not waiting), with a regular one at the back. A prefetch makes no room in a full queue. `preloadFrames` is unchanged.
+- `VideoCache.opts.lookAheadBuffer` and `lookBackBuffer` say how many frames to expect further on and behind. `VideoControl` builds the list,
+  from the stride of a step or of play: `frame + k * stride`, then `frame - k * stride`, inside the video. A jump, a hover, a mode change and
+  a load have no stride, so no list.
+- Defaults: 1 ahead, 0 behind, the least that Q73 asks for.
+- A prefetch not started stays queued after later requests, which go before it. A decode in progress is not stopped.
 
 ## Alternatives considered
 
