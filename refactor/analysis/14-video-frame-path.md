@@ -13,7 +13,7 @@ What a change must redraw is in [12](12-refresh-graph.md); this stage does not r
 | `cache-preview` | `hover.query` | the same, filtered by `HoverControl` | `currentImage` | on ready, the hovered (or snapped) frame |
 | `preview` | `previewVideo.currentTime` | `timeupdate` of `previewVideo` | `previewVideo` | on ready |
 
-Every mode ends in `onFrameChanged` (`video/VideoControl.js:504-535`): URL hash, `selection.changeFrame`, then synchronously the form and `overlay.hardRefresh`, then `frame:changed` (time mark, track window). Playback pauses there at the first or last frame, and when a cache request it waits for fails.
+Every mode ends in `onFrameChanged` (`video/VideoControl.js:504-535`): URL hash, `selection.changeFrame`, then synchronously the form and `overlay.hardRefresh`, then `frame:changed` (time mark, track window). Playback pauses there at the first or last frame, and when a cache request it waits for fails. Loading a video drops the whole frame path of the previous one (`resetFramePath`: playback, hover, decoder queue, frame numbers and pictures) and requests frame 0, unless another frame is asked for during the load.
 
 | Moment | Meaning | Represented by |
 |---|---|---|
@@ -36,7 +36,6 @@ Every mode ends in `onFrameChanged` (`video/VideoControl.js:504-535`): URL hash,
 | Vid10 | M | The timeline crops assume 20 fps in two of three callers | [read] `overlay/TimelinePicker.js:110`, `dialogs/TimelineDialog.js:40`; compare `overlay/TimelinePicker.js:295` |
 | Vid15 | M | Image difference and frame export use the chronogram frame as the cache frame number, without `frameoffset`, which display and hover add. With a non-zero offset they take another frame (`redrawVideoFromCache`, with no caller found, does the same). Debt, not fixed in this slice ([DEBT-848](../intent/debt.md)) | [read] `overlay/Overlay.js:232-234`, `:293-310`, `:338-353`; compare `video/VideoControl.js:257`, `video/HoverControl.js:47` |
 | Vid16 | | In `video` mode both redraw triggers follow `currentTime` (`timeupdate`; in playback a timer at twice the frame rate), not the presentation of a frame. `requestVideoFrameCallback` drives no redraw: only the cache decoder uses it. Delays: [baseline](#baseline); the one between picture and overlay on screen was not measured | [read] `extern/VideoFrame.js:51-67`, `:132-147`, `video/VideoCache.js:391` |
-| Vid17 | M | A video change does not reset the frame path. `video` mode: frame 0 is drawn although nothing requested it, and at the first `frame:changed` the label can be 0 while the canvas still shows the old picture (corrected by the refresh 500 ms later). Cache modes: the old frame number and picture stay. A pending answer is matched by frame number only, so the previous video's picture can be drawn | [ran] `refactor/tests/browser/test_zb_frame_path.py`; [read] `video/VideoControl.js:259`, `:921-981` |
 
 ### <a id='pinned'></a>Pinned by the 9b tests
 
@@ -46,7 +45,6 @@ Every mode ends in `onFrameChanged` (`video/VideoControl.js:504-535`): URL hash,
 |---|---|
 | Vid1 | to cache mode: the previous cache picture under the current frame number (with none: nothing new drawn); back to `video` mode: where the page `<video>` was left |
 | Vid2 | cache mode: quick steps repeat one target; `video` mode: they add up, but forward is bounded by the ready frame: three steps from 38 take the `<video>` to its very end (number and picture stay 39) |
-| Vid17 | the cases above, in both modes |
 | holds | request, ready, drawn, views in this order, picture = requested frame; out-of-range requests ignored; cache: only the latest of several requests is drawn, no answer is drawn after leaving the mode; both every-frame plays skip none |
 
 ## Findings: what blocks replacing the video code

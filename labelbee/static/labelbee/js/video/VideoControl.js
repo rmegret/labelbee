@@ -437,6 +437,7 @@ VideoControl.prototype.onFrameTextChanged = function () {
 // This callback is the only one that should handle frame changes. It is called automatically by video2
 VideoControl.prototype.onFrameChangedVideo2 = function (event) {
   //console.log("videoControl.onFrameChangedVideo2");
+  if (this.flagLoadingVideo) return; // the new source resets currentTime: nobody asked for that frame
   if (this.currentMode != "video") {
     console.log("onFrameChangedVideo2: DISMISSED event, currentMode=", this.currentMode);
     return;
@@ -627,10 +628,30 @@ VideoControl.prototype.refresh = function () {
 
 // #MARK ## Loading
 
+// Another video is being loaded: nothing of the frame path of the previous one is kept
+VideoControl.prototype.resetFramePath = function () {
+  this.flagLoadingVideo = true
+  this.pause()
+  clearTimeout(this.afterLoadTimer)
+  this.delayedSeekFrame = undefined
+  if (this.currentMode == "cache-preview") this.currentMode = this.savedMode
+  this.hover.end()
+  this.videoCache.cancelQueue()
+  this.cacheRequestedFrame = undefined
+  this.cacheFrame = undefined
+  this.cacheImage = undefined
+  this.currentImage = undefined
+  this.previewFrame = undefined
+  this.currentFrame = 0
+  this.savedFrame = 0
+  this.seekTiming = false
+};
+
 // WARNING: DEPRECATED. Use loadVideo2 instead
 VideoControl.prototype.loadVideo = function (url, previewURL) {
   if (logging.videoEvents) console.log("loadVideo: url=", url);
 
+  this.resetFramePath();
   this.name = url;
   this.video.src = url;
   getVideoInfo().videoURL = url;
@@ -696,6 +717,7 @@ VideoControl.prototype.onVideoError = function (event) {
     fromServerDialog.showError("onVideoError: could not load \n" + this.video.src);
     statusWidget.statusUpdate("videoLoad", false, []);
     this.isValidVideo = false;
+    this.flagLoadingVideo = false;
     
     this.onVideoSizeChanged();
     this.hardRefresh();
@@ -946,7 +968,7 @@ const timeout = (promise, time, name) =>
 
 VideoControl.prototype.loadVideo2 = function (videoURL, callback) {
   if (logging.videoEvents) console.log("loadVideo2: url=", videoURL);
-  this.flagLoadingVideo = true
+  this.resetFramePath()
   
   let P = new Promise((resolve, reject)=>{
       this.video.addEventListener('loadeddata', ()=>{console.log("loadVideo2: RESOLVED loadeddata videoURL=",videoURL); resolve()}, {once: true});
@@ -992,10 +1014,11 @@ VideoControl.prototype.onVideoLoaded2 = async function () {
     console.log("onVideoLoaded2 delayedSeekFrame",this.delayedSeekFrame)
     const frame = this.delayedSeekFrame // read before clearing: the timer used to read the cleared value
     this.delayedSeekFrame = undefined
-    setTimeout(() => { videoControl.seekFrame(frame); }, 500);
+    this.afterLoadTimer = setTimeout(() => { videoControl.seekFrame(frame); }, 500);
   } else {
     console.log("onVideoLoaded2 delayedSeekFrame undefined")
-    setTimeout(() => { videoControl.hardRefresh(); }, 500);
+    this.seekFrame(0);
+    this.afterLoadTimer = setTimeout(() => { videoControl.hardRefresh(); }, 500);
   }
 
   $(this).trigger("video:loaded");

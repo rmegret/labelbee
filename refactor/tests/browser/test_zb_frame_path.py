@@ -286,40 +286,68 @@ def _load_other_url(ui):
     _quiet(ui, 900)                                       # the refresh comes 500 ms after the load
 
 
-def test_zb_today_video_change_in_video_mode_draws_frame_0_that_nothing_requested(ui):
-    """Vid17: the `timeupdate` of the new source goes through the frame path."""
+@pytest.mark.parametrize("mode", ["video", "cache"])
+def test_zb_video_change_requests_and_draws_frame_0_of_the_new_video(ui, mode):
     _open(ui)
+    if mode == "cache":
+        _cache_mode(ui)
     _seek(ui, 14)
     _clear(ui)
     _load_other_url(ui)
-    assert ui.js(NOW) == {"frame": 0, "shown": 0, "mode": "video"}
-    assert _marks(ui) == [["ready", 0], ["drawn", 0], ["views", 0]]
+    assert ui.js(NOW) == {"frame": 0, "shown": 0, "mode": mode}
+    assert _marks(ui) == [["requested", 0], ["ready", 0], ["drawn", 0], ["views", 0]]
+    assert ui.js("window.__changed") == [{"frame": 0, "shown": 0, "field": "0"}]
 
 
-def test_zb_today_video_change_in_cache_mode_keeps_the_previous_number_and_picture(ui):
-    """Vid17."""
-    _open(ui)
-    _cache_mode(ui)
-    _seek(ui, 14)
-    _clear(ui)
-    _load_other_url(ui)
-    assert ui.js(NOW) == {"frame": 14, "shown": 14, "mode": "cache"}
-    assert _marks(ui) == [] and _changed_frames(ui) == []
-
-
-def test_zb_today_cache_answer_for_the_previous_video_is_drawn(ui):
-    """Vid17: a pending request is matched by frame number only."""
+def test_zb_video_change_drops_the_pending_cache_request(ui):
     _open(ui)
     _cache_mode(ui)
     _seek(ui, 3)
     ui.js(HOLD_JS)
     ui.js("() => { videoControl.seekFrame(17); }")
     ui.wait_js("__held.has(17)")
-    _load_other_url(ui)
     _clear(ui)
-    _let_decode(ui, 17)
-    _wait_frame(ui, 17)
-    assert ui.js("videoControl.video.src.endsWith('?other')") and _changed_frames(ui) == [17]
+    _load_other_url(ui)
+    assert ui.js("[videoControl.currentFrame, videoControl.currentImage === undefined]") == [0, True]
+    _let_decode(ui, 17)                                   # the old decode ends late
+    _let_decode(ui, 0)
+    _queue_idle(ui)
+    assert _changed_frames(ui) == [0] and ui.js(NOW) == {"frame": 0, "shown": 0, "mode": "cache"}
+
+
+@pytest.mark.parametrize("mode", ["video", "cache"])
+def test_zb_video_change_stops_playback_and_ends_the_hover(ui, mode):
+    _open(ui)
+    if mode == "cache":
+        _cache_mode(ui)
+    _seek(ui, 5)
+    ui.js("() => { videoControl.playForwards(); videoControl.seekFrame(25, 'preview'); }")
+    _load_other_url(ui)
+    _quiet(ui, 500)
+    assert ui.js("videoControl.playingState") == "paused"
+    assert ui.js(NOW) == {"frame": 0, "shown": 0, "mode": mode}
+
+
+def test_zb_seek_asked_during_a_load_is_the_one_drawn(ui):
+    _open(ui)
+    _seek(ui, 14)
+    _clear(ui)
+    ui.mod("core/PageObjects.js", "(M.videoControl.loadVideo2(M.videoControl.video.currentSrc + '?other'), "
+                                  "M.videoControl.delayedSeek(9), 0)")
+    _wait_frame(ui, 9)
+    _quiet(ui, 800)
+    assert _changed_frames(ui) == [9] and ui.js(NOW) == {"frame": 9, "shown": 9, "mode": "video"}
+
+
+def test_zb_video_change_drops_the_seek_waiting_for_the_previous_video(ui):
+    _open(ui)
+    _seek(ui, 14)
+    _clear(ui)
+    ui.mod("core/PageObjects.js", "(M.videoControl.loadVideo2(M.videoControl.video.currentSrc + '?a').catch(() => {}), "
+                                  "M.videoControl.delayedSeek(9), 0)")
+    _load_other_url(ui)
+    _quiet(ui, 500)
+    assert set(_changed_frames(ui)) == {0} and ui.js(NOW) == {"frame": 0, "shown": 0, "mode": "video"}
 
 
 # ---- play

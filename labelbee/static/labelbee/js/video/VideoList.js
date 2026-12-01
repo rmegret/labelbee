@@ -524,7 +524,7 @@ VideoManager.prototype.selectVideoBy_video_id = async function (video_id, report
   } else {
     // Else, this is manually loaded video. video_id is the URI. Load manual
     let uri = url_for('/data')+video_id
-    this.loadVideoManual(uri)
+    await this.loadVideoManual(uri)
   }
 };
 
