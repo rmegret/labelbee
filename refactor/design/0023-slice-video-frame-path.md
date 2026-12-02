@@ -226,6 +226,39 @@ parallel, using the main or the preview video according to bandwidth or need. Ho
   moved there as they were; deleting them is not part of this slice. `VideoControl` imports no page object; its jQuery is the video
   controls of decision 3.
 
+## <a id='requests'></a>Decision 5: one request contract and `VideoPlay` (steps 9u-9z, maintainer 2026-12-02)
+
+Today the same wish, "this frame, now", takes five paths (native flow, random seek, paused step, every-frame play, cache), and
+`VideoControl` filters the raw events of the element (`liveTicket`, `stepLoad`, loading, mode). The filtering moves to the drivers.
+
+| Role | Does | Does not |
+|---|---|---|
+| `VideoControl` | commands (`seek`, `play`, `pause`); policy (a seek pauses the play; tickets; a failed request leaves `currentFrame`); `waiting`; `present`; `isPlayEnd` as a query | know element events, snapshots or play loops |
+| driver (`VideoCache`, `VideoCanvas`) | `request(frame, {force})` answers with the picture, or `null` if superseded; `cancel()`; `snapshot(picture)`; natural bounds | decide what is shown |
+| `VideoPlay(driver)` | `play(dir, {everyFrame, first, last, repeat})`, `pause()`; native forward play or the request loop | show frames: it calls `onPlayFrame(frame, picture)` |
+
+- **Queue**, the same for both drivers and for hover: one request active, at most one queued. A default request waits behind the active
+  one and replaces the queued one (answered `null`; the cache keeps that frame as a prefetch). A frame is shown as soon as it arrives, the
+  frames skipped are those the delay forces. `force` abandons the active request and takes its place (the cache requeues it); it is
+  used by a jump, a request whose frame is not the previous one +/-1. If the active request does not answer within a delay, the queued
+  one becomes active (answers of the first: `null`, or a failure if nothing is queued). `cancel()` drops all.
+- **Answer by timestamp**: the live driver answers when `requestVideoFrameCallback` presents `round(mediaTime * fps)` equal to the frame
+  requested; no `seeked`, no `timeupdate`, no count of events. After a source change it waits for `firstPicture`.
+- **Pictures**: a live picture (the element) is valid until the next request, or during the callback while playing; a `snapshot` until
+  the next snapshot. The loop snapshots when it requests the next frame before the drawing; for the cache `snapshot` is the identity.
+- **Tickets** stay in `VideoControl` ("is this answer still wanted"); they never talk to the element. `canShow`: newer than the frame
+  shown and not cancelled by a jump or `cancel()`. `stepRun`, the direction rule and the `stride` argument go.
+- **Play**: default start is the current frame, bounds are those of the video; `first`/`last` select a segment, `repeat` is `none`
+  (default), `loop` or `bounce`. Native play (forward, not every-frame, live video) reports the presented frames; backward, every-frame
+  and cache play use the loop, paced to at least one frame period `1/(fps*rate)`, otherwise as fast as answered. One request ahead at most.
+- **Pause** stops at the current frame and ignores the frames still coming. After native play the element is sent to the last frame
+  presented (the picture drawn is the element, 9q); not when a seek follows.
+- `frameoffset` is applied once, in `VideoControl`; prefetch is derived by the driver from the delta with its previous request.
+- Hidden tab: no special design; the watchdog covers a request, and the current frame is reported once on return.
+
+Edge cases pinned by tests in the step that meets them: frame 0 after a URL change, a seek to the frame shown, the last frame
+(`currentTime` = duration), a request cancelled by the element, pause in the loop, backward play at frame 0, a jump during a cold decode.
+
 ## Link with refresh
 
 This slice makes the pictures a proper late source of the refresh graph and removes the backward write that blocks it (Rfr2).
@@ -255,6 +288,14 @@ It covers topic C of [ADR 0018](0018-dependency-cleanup.md#topics) and the video
 | 9p steps | `refresh.frame()` runs one step per view (hash, fields, selection, overlay, panels, `frame:changed`); panels out of `hardRefresh`; `currentFrameReady`; `pause` before the views | none |
 | 9q snapshot | option "Snapshot": the live frame is copied into one canvas of the video size when the element reports it; overlay and zoom draw from it; default off | none while off |
 | 9r waiting | `waiting` is a field of `VideoControl`, shown by `refresh.waiting()` through `frameFields` (`waitingChanged`); `snapshot()` and `snapshotIfOn()` in `VideoCanvas` | none |
+| 9s dead code | `nextSeekFocusWindow` and `gotoEvent_seekCB` (no caller) deleted | none |
+| 9t mark | time mark `presented` between `ready` and `drawn` | none (logs) |
+| 9u design | [Decision 5](#requests) | none |
+| 9v cache queue | `VideoCache` follows the queue contract: default replaces the queued request, `force`, `cancel()`; hover uses the default | cache: skipped requests no longer decoded as requests |
+| 9w live request | `VideoCanvas.request` for one buffer (queue, `mediaTime` match, watchdog); `VideoControl.seek(frame)` the one entry, a jump is `force`; `stepLoad`, `stepRun`, `stride`, `live.seek` branch removed | random seek answered by the picture, not `timeupdate`; a seek pauses the play |
+| 9x play loop | `VideoPlay` over both drivers: pipelined, backward, cache; pacing; `repeat` | pipelined play paced to the frame rate |
+| 9y native play | native forward play behind `VideoPlay`; `onFrameChangedVideo2` becomes `onPlayFrame` | none |
+| 9z timeupdate | no `VideoFrame` callback in the driver; the report without a frame removed | hidden tab: no coarse updates |
 
 `VideoWebCodec` and image-sequence drivers are not in this slice.
 

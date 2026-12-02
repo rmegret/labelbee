@@ -215,6 +215,14 @@ and is its own commit series and review. The next slice is chosen after the prev
   - [x] 9p `refresh.frame()` runs one step per view; panels out of `hardRefresh`; `currentFrameReady`.
   - [x] 9q option "Snapshot": live frame copied to one video-size canvas at present; default off; timings and memory measured.
   - [x] 9r wait for a late frame shown by `refresh.waiting()`; `VideoCanvas.snapshot()` and `snapshotIfOn()`.
+  - [x] 9s dead `nextSeekFocusWindow` and `gotoEvent_seekCB` deleted.
+  - [x] 9t time mark `presented` between `ready` and `drawn`.
+  - [x] 9u design of the request contract and `VideoPlay` (ADR 0023 Decision 5).
+  - [ ] 9v `VideoCache` queue: default replaces the queued request, `force`, `cancel()`.
+  - [ ] 9w `VideoCanvas.request` for one buffer; `VideoControl.seek(frame)` the one entry; `loadStep` and `stride` out.
+  - [ ] 9x `VideoPlay` loop for both drivers (pipelined, backward, cache), paced, `repeat`.
+  - [ ] 9y native forward play behind `VideoPlay`; `onPlayFrame`.
+  - [ ] 9z `timeupdate` and the report without a frame out of the driver.
 
 Backlog, unordered, not commitments (module names from `intent/modules.md`):
 
