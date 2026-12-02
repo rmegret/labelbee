@@ -49,6 +49,7 @@ function toLocaleISOString(date) {
 // The fields and the link of the current frame; the times also change with the start time and the real FPS (hub call refresh.timeBase)
 export const updateFrameFields = instrument("frame", "FrameViews.updateFrameFields", function updateFrameFields() {
   $('#currentFrame').val('' + videoControl.getCurrentFrame())
+  $('#currentFrame').toggleClass('pending', videoControl.isWaiting()) // a requested frame is late
   $("#vidTime").html("Video Time: " + videoControl.getCurrentVideoTime(true));
   $("#realTime").html("Real Time: " + toLocaleISOString(videoControl.getCurrentRealDate()));
   $('.currentFrameDiv').html(`<a href="#video_id=${videoManager.currentVideoID}&frame=${videoControl.getCurrentFrame()}" target="_blank">Frame: ${videoControl.getCurrentFrame()}</a>`) // Add link to current frame in Labelbee

@@ -11,6 +11,8 @@ import { videoRequested, videoLoaded, videoLoadFailed } from '../video/VideoSess
 export const videoPageWiring = {
   // The current frame and its picture are set: the views that depend on the frame (refresh.frame)
   currentFrameReady: () => refresh.frame(),
+  // A requested frame is late, or has come: the frame fields show it (refresh.waiting)
+  waitingChanged: () => refresh.waiting(),
   // The video changed with no frame to show (invalid, load error, after a load): the overlay is drawn again
   redrawNeeded: () => refresh.overlayRebuild(),
   videoSizeChanged: (w, h) => overlay.canvasSetVideoSize(w, h),

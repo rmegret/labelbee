@@ -192,7 +192,7 @@ parallel, using the main or the preview video according to bandwidth or need. Ho
 - 9q, snapshot of the live frame (option): the `<video>` is only valid for the frame it shows now; a view that draws it later (hover redraw,
   option change, zoom) can draw a frame that is not `currentFrame`. With the option `useFrameSnapshot` (video settings and side panel
   "Snapshot", `VideoCanvas.opts.snapshot`, not saved, default off) the page copies the frame into one canvas of the video's size
-  (`VideoCanvas.snapshotPicture`, which is `holdPicture`) in the turn the element reports it, before `present` sets `currentFrame`, so the
+  (`VideoCanvas.snapshotIfOn`, which is `snapshot`) in the turn the element reports it, before `present` sets `currentFrame`, so the
   canvas and `currentFrame` change together; `drawCurrent` then copies and rescales from that canvas. Taken in `onFrameChangedVideo2`
   (native play, paused seeks), `requestLivePicture` (when no copy was held) and `loadStep` (paused steps). Not taken for two-buffers
   frames, which already have their own canvas, nor when the element has no picture. The canvas is reused: `currentImage` aliases it until
@@ -210,6 +210,15 @@ parallel, using the main or the preview video according to bandwidth or need. Ho
   moved on before a redraw) is pinned by `test_zb_9q_a_redraw_after_the_element_moved_on`. Default stays off: the gain is a deferred
   copy measured without a GPU or a visible tab, the redraw is slower, and the 90th percentile of the wait for the frame is worse
   (186 to 233 ms); to be decided after a run on a machine with a GPU.
+- 9r, waiting and snapshot names: `VideoControl` no longer writes a view. The wait for a late frame (`pendingDelay`) is a field of the
+  model, `waiting` (`isWaiting()`), and the timer that sets it tells the page through `waitingChanged` = `refresh.waiting()`, a trigger
+  that runs the step `frameFields`; `updateFrameFields` sets the class `pending` of `#currentFrame` from `isWaiting()`, so the frame
+  fields are written in one place, by `refresh.frame()` as well. `settlePending` is gone: `present` calls `clearWaiting()` (timer and
+  flag; the views run next and show it), and the places that end a wait with no frame presented (a failed request, a new video) call
+  `stopWaiting()`, which also tells the page when the wait was showing. `awaitFrame` stays the only start. In `VideoCanvas`, `holdPicture`
+  is `snapshot()` (always copies the picture of the element into the one video-size canvas) and `snapshotPicture` is `snapshotIfOn()`
+  (the same, only with the option and when the element has a picture); the pipelined play calls `snapshot()` as before. No behaviour
+  change: the same class at the same moments.
 
 - 9i: `VideoCache` announces that its counts changed (`onCountsChanged`, `counts()`); `VideoControl` writes `#cache-status` and handles
   the size field. The page work of a load (load dialog, status line, video name and links) is in `video/VideoSession.js`, reached through
@@ -245,6 +254,7 @@ It covers topic C of [ADR 0018](0018-dependency-cleanup.md#topics) and the video
 | 9o frame views | `VideoControl` signals, `core/FrameViews.js` runs the views of the frame; one `drawCurrent` for overlay and zoom; no call back into `VideoControl` | none |
 | 9p steps | `refresh.frame()` runs one step per view (hash, fields, selection, overlay, panels, `frame:changed`); panels out of `hardRefresh`; `currentFrameReady`; `pause` before the views | none |
 | 9q snapshot | option "Snapshot": the live frame is copied into one canvas of the video size when the element reports it; overlay and zoom draw from it; default off | none while off |
+| 9r waiting | `waiting` is a field of `VideoControl`, shown by `refresh.waiting()` through `frameFields` (`waitingChanged`); `snapshot()` and `snapshotIfOn()` in `VideoCanvas` | none |
 
 `VideoWebCodec` and image-sequence drivers are not in this slice.
 

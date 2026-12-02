@@ -39,6 +39,9 @@ test('frame is one step per view that depends on the frame, in order; overlayReb
   calls.length = 0;
   r.timeBase();
   assert.deepEqual(calls, ['timeAxis', 'frameFields']);
+  calls.length = 0;
+  r.waiting();
+  assert.deepEqual(calls, ['frameFields']);
 });
 
 test('each primitive runs its own step only', async () => {

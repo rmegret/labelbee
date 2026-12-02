@@ -1335,7 +1335,7 @@ def test_zb_9q_without_the_option_there_is_no_copy(ui):
     _wait_frame(ui, 10)
     _quiet(ui)
     assert ui.js("videoControl.currentImage") is None and ui.js("videoControl.live.heldPicture") is None
-    assert ui.js("videoControl.live.snapshotPicture()") is None
+    assert ui.js("videoControl.live.snapshotIfOn()") is None
 
 
 def test_zb_9q_during_native_play_the_views_draw_the_frame_they_are_labelled_with(ui):

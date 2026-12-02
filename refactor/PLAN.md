@@ -214,6 +214,7 @@ and is its own commit series and review. The next slice is chosen after the prev
   - [x] 9o frame views in `core/FrameViews.js`, run by refresh; `VideoControl` only signals; one `drawCurrent`.
   - [x] 9p `refresh.frame()` runs one step per view; panels out of `hardRefresh`; `currentFrameReady`.
   - [x] 9q option "Snapshot": live frame copied to one video-size canvas at present; default off; timings and memory measured.
+  - [x] 9r wait for a late frame shown by `refresh.waiting()`; `VideoCanvas.snapshot()` and `snapshotIfOn()`.
 
 Backlog, unordered, not commitments (module names from `intent/modules.md`):
 

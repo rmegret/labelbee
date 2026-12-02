@@ -14,7 +14,7 @@ import { logging, frameMark } from "../core/Notifier.js";
 
 
 // `page`: what the page does for the control (core/VideoPageWiring.js). The control only signals through it (currentFrameReady,
-// redrawNeeded, videoSizeChanged...) and is asked for information; it is never told to draw or refresh.
+// waitingChanged, redrawNeeded, videoSizeChanged...) and is asked for information; it is never told to draw or refresh.
 export function VideoControl(videoTagId, page) {
   if (this === window) {
     console.log(
@@ -53,6 +53,7 @@ export function VideoControl(videoTagId, page) {
   // Pending indicator: a requested frame that is not shown within this delay (ms) is signalled
   this.pendingDelay = 200;
   this.pendingTimer = undefined;
+  this.waiting = false; // a requested frame is late (after pendingDelay): the page shows it, see waitingChanged
   // Play flows (ADR 0023). Native: the <video> plays by itself, its reports are drawn as the page can follow.
   // Controlled: every frame, each requested by the page. On the live video it is pipelined, see requestLivePicture()
   this.playEveryFrame = false;
@@ -321,7 +322,7 @@ VideoControl.prototype.playDirection = function () {
 VideoControl.prototype.startPipelinedPlay = function () {
   const requested = this.getRequestedFrame()
   if (requested !== this.currentFrame || this.live.isSeeking()) { this.seekFrame(requested); return }
-  this.currentImage = this.live.holdPicture() // the element is about to leave the shown frame
+  this.currentImage = this.live.snapshot() // the element is about to leave the shown frame
   this.seekFrame(requested + this.playDirection())
 };
 // Another play takes over: a pipelined request still on its way no longer counts, the element reports again
@@ -354,10 +355,10 @@ VideoControl.prototype.requestLivePicture = async function (frame, ticket) {
   const next = frame + this.playDirection()
   let held = undefined
   if (this.isPipelinedPlay() && next >= 0 && next < getVideoInfo().nframes) {
-    held = this.live.holdPicture()
+    held = this.live.snapshot()
     this.seekFrame(next)
   }
-  this.present("video", frame, held || this.live.snapshotPicture())
+  this.present("video", frame, held || this.live.snapshotIfOn())
   if (held) this.awaitFrame(this.requestedFrame)
 };
 
@@ -467,7 +468,7 @@ VideoControl.prototype.presentWhenReady = function (source, driver, frame, strid
       if (!VideoCache.isCanceled(err)) console.error('videoControl.seekFrame getFrameImageAsync ERROR',err)
       // playback waits for the requested frame: it stops if that one will not come
       if (!this.isLatest(ticket)) return
-      this.settlePending() // nothing more will come
+      this.stopWaiting() // nothing more will come
       if (this.playingState != "paused") this.pause()
     });
 };
@@ -500,9 +501,9 @@ VideoControl.prototype.loadStep = function (frame, stride, ticket) {
     let shown = buffered ? picture : undefined
     const next = load.next
     if (next) {
-      if (!buffered) shown = this.live.holdPicture() // the element is about to leave it
+      if (!buffered) shown = this.live.snapshot() // the element is about to leave it
       this.loadStep(next.frame, next.stride, next.ticket)
-    } else if (!buffered) shown = this.live.snapshotPicture()
+    } else if (!buffered) shown = this.live.snapshotIfOn()
     this.showAnswer(ticket, "video", frame, shown)
   })
 };
@@ -548,14 +549,22 @@ VideoControl.prototype.dropStepLoad = function () {
 // The delay counts from the first request that left another frame on screen: requests that follow do not restart it
 VideoControl.prototype.awaitFrame = function (frame) {
   const onScreen = frame === this.currentFrame && (this.currentMode == "video" || this.currentImage !== undefined)
-  if (onScreen) { this.settlePending(); return }
+  if (onScreen) { this.stopWaiting(); return }
   if (this.pendingTimer === undefined)
-    this.pendingTimer = setTimeout(() => $('#currentFrame').addClass('pending'), this.pendingDelay)
+    this.pendingTimer = setTimeout(() => { this.waiting = true; this.page.waitingChanged() }, this.pendingDelay)
 };
-VideoControl.prototype.settlePending = function () {
+VideoControl.prototype.isWaiting = function () { return this.waiting };
+// Nothing is waited for any more, and the page is not told: for `present`, whose frame views show it
+VideoControl.prototype.clearWaiting = function () {
   clearTimeout(this.pendingTimer)
   this.pendingTimer = undefined
-  $('#currentFrame').removeClass('pending')
+  this.waiting = false
+};
+// Same, and the page is told if it was showing the wait: when no frame is presented (failed request, new video)
+VideoControl.prototype.stopWaiting = function () {
+  const was = this.waiting
+  this.clearWaiting()
+  if (was) this.page.waitingChanged()
 };
 // The frame asked for last, shown or not yet. The <video> of video mode holds it itself (also while it plays)
 VideoControl.prototype.getRequestedFrame = function () {
@@ -710,7 +719,7 @@ VideoControl.prototype.onFrameChangedVideo2 = function (presented) {
     return
   }
 
-  this.present("video", frame, this.live.snapshotPicture()) // taken here, in the turn the element reports the frame
+  this.present("video", frame, this.live.snapshotIfOn()) // taken here, in the turn the element reports the frame
 }
 
 // The one step that shows a frame: it becomes the shown one, then picture and overlay are drawn and the other views
@@ -723,7 +732,7 @@ VideoControl.prototype.present = function (source, frame, picture) {
   }
   this.currentFrame = frame;
   this.currentImage = picture;
-  this.settlePending()
+  this.clearWaiting() // the frame views below show it
   if (this.currentMode != "cache-preview" && this.isPlayEnd(this.currentFrame)) this.pause(); // the model first, then the views
   this.page.currentFrameReady() // picture and frame are set: the views follow (refresh.frame)
 };
@@ -741,7 +750,7 @@ VideoControl.prototype.resetFramePath = function () {
   this.videoCache.cancelQueue()
   this.videoGeneration += 1 // no answer asked for the previous video is shown
   this.dropStepLoad()
-  this.settlePending()
+  this.stopWaiting()
   this.currentImage = undefined
   this.currentFrame = 0
   this.requestedFrame = 0

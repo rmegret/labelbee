@@ -8,6 +8,7 @@
  *   frame()           VideoControl has a new current frame              = hash, frameFields, selectionFrame, overlayRebuild, selectionPanels, frameChanged
  *   overlayRebuild()  the boxes or the picture changed                  = overlayRebuild, selectionPanels
  *   timeBase()        the start time or the real FPS changed            = timeAxis, frameFields
+ *   waiting()         a requested frame is late, or has come            = frameFields
  * and the single-step calls notes (the notes of the events file, after a load), regionControls, chrono, chronoHeight, overlayUpdate,
  * form, zoom, selection (the panels and the zoom that show `selection`, ADR 0009 section 0b: it reads the model, it never writes it).
  * A call made while a refresh runs is an error and is dropped (no loop). `audit(events)` is a development check: it records
@@ -52,6 +53,7 @@ export class Refresh {
       this.#steps.frameFields();
     });
   }
+  waiting() { this.#run('waiting', () => this.#steps.frameFields()); } // the frame field shows that a requested frame is late
   regionControls() { this.#run('regionControls', () => this.#steps.regionControls()); } // ROI and exclude rects buttons
   chrono() { this.#run('chrono', () => this.#steps.chrono()); }
   chronoHeight() { this.#run('chronoHeight', () => this.#steps.chronoHeight()); } // the row height, after new tags
