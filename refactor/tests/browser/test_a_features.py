@@ -326,7 +326,7 @@ def test_a15_a_region_change_redraws_once(ui, sample_dir):
         ui.mod("chrono/ChronoData.js", f"M.{change}()")
         ui.settle()
         names = ui.js("() => refreshLog.map(e => e.what)")
-        assert names.count("refreshChronogram") == 1 and names.count("FrameViews.rebuildOverlay") == 1, names
+        assert names.count("refreshChronogram") == 1 and names.count("OverlayControl.hardRefresh") == 1, names
 
 
 REGION = """() => { const r = chrono.config.region; const on = id => $('#' + id).hasClass('active');

@@ -1,19 +1,18 @@
 /*jshint esversion: 6, asi: true */
 /*
- * The views of the shown frame (refactor slice 9 step 9o, ADR 0023): what the page does once VideoControl says a frame is
- * ready. `showFrame` is the step of `refresh.frame()`, `rebuildOverlay` the one of `refresh.overlayRebuild()`.
- * VideoControl is only asked for information (frame, times, picture) here; it is never told to do something.
+ * Steps of `refresh.frame()` that are about the current frame itself (refactor slice 9 steps 9o and 9p, ADR 0023): the hash,
+ * the fields and the link, the `frame:changed` event. The overlay, the panels and the selection have their own steps (annotation/RefreshBridge.js).
+ * VideoControl is only asked for information (frame, times) here; it is never told to do something.
  */
-import { videoControl, videoManager, overlay } from './PageObjects.js';
+import { videoControl, videoManager } from './PageObjects.js';
 import { hashState } from './HashState.js';
-import { selection } from '../annotation/SelectionModelBridge.js';
 import { instrument } from './RefreshInstrumentBridge.js';
 import { logging, frameMark } from './Notifier.js';
 
 // `#frame=n` stays in the URL until another frame is shown
-function removeFrameFromHash() {
+export function removeFrameFromHash() {
   if (!hashState.removeHashOnFrameChange) return
-  if ((videoControl.delayedSeekFrame != undefined) || (videoControl.currentFrame == hashState.removeHashOnFrameChangeFrame)) return
+  if ((videoControl.delayedSeekFrame != undefined) || (videoControl.getCurrentFrame() == hashState.removeHashOnFrameChangeFrame)) return
   const parsedHash = new URLSearchParams(
     location.hash.substring(1) // foo=bar&baz=qux&val=val+has+spaces
   );
@@ -47,35 +46,19 @@ function toLocaleISOString(date) {
   return day + "T" + time;
 }
 
-// "Video Time" and "Real Time": they also change with the start time and the real FPS (hub step refresh.timeBase)
-export function updateTimeFields() {
+// The fields and the link of the current frame; the times also change with the start time and the real FPS (hub call refresh.timeBase)
+export const updateFrameFields = instrument("frame", "FrameViews.updateFrameFields", function updateFrameFields() {
+  $('#currentFrame').val('' + videoControl.getCurrentFrame())
   $("#vidTime").html("Video Time: " + videoControl.getCurrentVideoTime(true));
   $("#realTime").html("Real Time: " + toLocaleISOString(videoControl.getCurrentRealDate()));
-}
-
-// The picture of the shown frame with its overlay, and the fields and link of the frame
-export const rebuildOverlay = instrument("overlay", "FrameViews.rebuildOverlay", function rebuildOverlay() {
-  if (logging.frameEvents) console.log("rebuildOverlay", videoControl.currentFrame);
-  $('#currentFrame').val('' + videoControl.currentFrame)
-  updateTimeFields()
-  $('.currentFrameDiv').html(`<a href="#video_id=${videoManager.currentVideoID}&frame=${videoControl.currentFrame}" target="_blank">Frame: ${videoControl.currentFrame}</a>`) // Add link to current frame in Labelbee
-  overlay.hardRefresh()
-  // Zoom Overlay supposed to be updated by triggers from overlay refresh
+  $('.currentFrameDiv').html(`<a href="#video_id=${videoManager.currentVideoID}&frame=${videoControl.getCurrentFrame()}" target="_blank">Frame: ${videoControl.getCurrentFrame()}</a>`) // Add link to current frame in Labelbee
 })
 
-// What follows a change of the shown frame
-export const showFrame = instrument("frame", "FrameViews.showFrame", function showFrame() {
-  if (logging.frameEvents) console.log("showFrame", videoControl.currentFrame);
-
-  removeFrameFromHash()
-  // The frame is the controller's to change, not a view's: the selection keeps its id and takes the observation of that id here
-  selection.changeFrame(videoControl.currentFrame)
-  rebuildOverlay()
-  const drawnFrame = videoControl.currentFrame;
-  frameMark('drawn', drawnFrame); // picture and overlay are drawn (not: shown on the screen)
-
-  // Public event, listened by ChronoControl (track window and time mark views)
+// The views that listen to `frame:changed` (the chronogram: time mark, track window) run once the picture, the overlay and the panels are drawn
+export const notifyFrameChanged = instrument("frame", "FrameViews.notifyFrameChanged", function notifyFrameChanged() {
+  const frame = videoControl.getCurrentFrame();
+  frameMark('drawn', frame); // picture and overlay are drawn (not: shown on the screen)
   $(videoControl).trigger('frame:changed')
-  frameMark('views', drawnFrame); // the listeners of frame:changed are done
-  if (logging.frameTiming) requestAnimationFrame(() => frameMark('animationframe', drawnFrame));
+  frameMark('views', frame); // the listeners of frame:changed are done
+  if (logging.frameTiming) requestAnimationFrame(() => frameMark('animationframe', frame));
 })

@@ -713,14 +713,14 @@ def test_zb_redraws_during_a_pipelined_load_keep_the_shown_picture(ui):
     assert ui.js("videoControl.live.api.get()") == 7
     assert ui.js(NOW) == {"frame": 6, "shown": 6, "mode": "video"}
     assert ui.js("() => { overlay.hardRefresh(); return __shown(); }") == 6
-    assert ui.js("videoControl.getShownPicture() !== videoControl.video")
+    assert ui.js("videoControl.getCurrentPicture() !== videoControl.video")
     ui.wait_js("$('#currentFrame').hasClass('pending')")  # 7 is slow
     ui.js("() => { videoControl.pause(); }")              # the frame already asked for is still shown
     _release(ui, 7)
     _wait_frame(ui, 7)
     _quiet(ui, 500)
     assert ui.js(NOW) == {"frame": 7, "shown": 7, "mode": "video"}
-    assert ui.js("videoControl.getShownPicture() === videoControl.video")
+    assert ui.js("videoControl.getCurrentPicture() === videoControl.video")
     assert not ui.js(PENDING) and ui.js("[...__gates.keys()]") == []
     _seek(ui, 20)                                         # the reports of the element are heard again
 
@@ -938,7 +938,7 @@ def test_zb_two_buffers_a_step_draws_its_picture_and_loads_the_next_frame(ui):
     assert ui.js(NOW) == {"frame": 6, "shown": 6, "mode": "video"}
     assert ui.js("[videoControl.getRequestedFrame(), videoControl.getCurrentVideoFrame()]") == [6, 6]
     assert ui.js("() => { overlay.hardRefresh(); return __shown(); }") == 6
-    assert ui.js("videoControl.getShownPicture() !== videoControl.video")
+    assert ui.js("videoControl.getCurrentPicture() !== videoControl.video")
     assert _changed_frames(ui) == [6]                               # the load ahead reports nothing
     # the next step is there already: it is shown before anything else can run
     at_once = ui.js("async () => { videoControl.forward(1); await null; await null; return "
@@ -1039,7 +1039,7 @@ def test_zb_two_buffers_switched_off_the_video_is_the_picture_again(ui):
     ui.wait_js("__changed.length > 0")
     _quiet(ui, 500)
     assert ui.js(LIVE) == {"element": 6, "seeking": False}
-    assert ui.js("videoControl.getShownPicture() === videoControl.video")
+    assert ui.js("videoControl.getCurrentPicture() === videoControl.video")
     assert ui.js(NOW) == {"frame": 6, "shown": 6, "mode": "video"} and set(_changed_frames(ui)) == {6}
     _seek(ui, 20)
     assert ui.js(NOW) == {"frame": 20, "shown": 20, "mode": "video"}
@@ -1267,12 +1267,12 @@ def test_zb_a_frame_from_before_the_start_of_play_is_not_taken_as_played(ui):
 
 
 def test_zb_9o_videocontrol_only_signals_and_draws_the_shown_picture_on_request(ui):
-    """ADR 0023 step 9o: the page does the views (refresh.frame), VideoControl is only asked for information, plus drawShown."""
+    """ADR 0023 step 9o: the page does the views (refresh.frame), VideoControl is only asked for information, plus drawCurrent."""
     _open(ui)
     _seek(ui, 5)
     _quiet(ui)
-    assert ui.js("['onFrameChanged', 'refresh', 'hardRefresh', 'updateTimeFields'].filter((m) => typeof videoControl[m] === 'function')") == []
+    assert ui.js("['onFrameChanged', 'refresh', 'hardRefresh', 'updateTimeFields', 'frameShown'].filter((m) => typeof videoControl[m] === 'function')") == []
     assert ui.js("""() => { const c = document.createElement('canvas'); c.width = c.height = 8;
-      return videoControl.drawShown(c.getContext('2d'), 0, 0) }""") is True
+      return videoControl.drawCurrent(c.getContext('2d'), 0, 0) }""") is True
     assert ui.js("""() => { videoControl.setMode('cache'); const c = document.createElement('canvas'); c.width = c.height = 8;
-      videoControl.currentImage = undefined; return videoControl.drawShown(c.getContext('2d'), 0, 0) }""") is False
+      videoControl.currentImage = undefined; return videoControl.drawCurrent(c.getContext('2d'), 0, 0) }""") is False

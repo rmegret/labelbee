@@ -272,12 +272,12 @@ function initChrono() {
   $(videoControl).on("frame:changed", updateTimeMark);
   $(videoControl).on("previewframe:changed", updatePreviewTimeMark);
 
-  $(videoControl).on("frame:changed", function () {
+  // The track window follows the frame: its span is redrawn, and with "Follow" on the x domain is moved to it (focusTrackWindow)
+  function signalTrackWindowChange() {
     $(chrono).trigger("trackWindow:change");
-  });
-  $(videoControl).on("previewframe:changed", function () {
-    $(chrono).trigger("trackWindow:change");
-  });
+  }
+  $(videoControl).on("frame:changed", signalTrackWindowChange);
+  $(videoControl).on("previewframe:changed", signalTrackWindowChange);
 
   $(chrono.axes).on("axes:clicked", onAxesClick);
   $(chrono.axes).on("axes:dblclick", onAxesDblClick);

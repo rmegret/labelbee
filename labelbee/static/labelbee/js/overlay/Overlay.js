@@ -141,6 +141,7 @@ OverlayControl.prototype.setInteractionMode = function(mode, opts) {
     }
     this.refreshInteraction()
     this.hardRefresh()
+    updateSelectionPanels() // a mode that starts or ends changes what is selected: not a frame change, so no refresh call (it could be nested)
     if (wroteSpan) refresh.chrono() // the chronogram can show the span ("Show spans")
 }
 OverlayControl.prototype.refreshInteraction = function() {
@@ -215,7 +216,6 @@ OverlayControl.prototype.hardRefresh = function () {
     console.log(`using selection id=${selection.getId()}`)
     overlay.setActiveRectID(selection.getId());
   }
-  updateSelectionPanels();
 
   this.refreshOverlay(true);
 
@@ -306,7 +306,7 @@ OverlayControl.prototype.redrawVideoFrameDiff = function() {
 
     // In the cache modes the shown picture is the current one. In video mode both come from the cache (same decoder)
     let img1 = videoControl.isLiveMode() ? videoControl.peekFrameImage(frame)
-        : videoControl.getShownImage()
+        : videoControl.getCurrentImage()
     let img2 = videoControl.peekFrameImage(frame-1)
     // Without both, the shown picture stays as painted. Frame 0 has no previous one: compared with a blank canvas
     if (!img1 || (frame>0 && !img2)) return
@@ -410,7 +410,7 @@ OverlayControl.prototype.redrawVideoFrame = function() {
   }
 
   // The picture is copied to the canvas for a fully synchronous display with the overlay
-  if (!videoControl.drawShown(overlay.ctx,
+  if (!videoControl.drawCurrent(overlay.ctx,
       overlay.canvasTransform[4], overlay.canvasTransform[5],
       overlay.canvasTransform[0] * w, overlay.canvasTransform[3] * h,
       0, 0, w, h)) {

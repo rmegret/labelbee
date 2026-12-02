@@ -9,8 +9,8 @@ import { updateChronoXDomainFromVideo } from '../chrono/ChronoRender.js';
 import { videoRequested, videoLoaded, videoLoadFailed } from '../video/VideoSession.js';
 
 export const videoPageWiring = {
-  // A frame is shown, picture included: the page's frame step (core/FrameViews.js)
-  frameShown: () => refresh.frame(),
+  // The current frame and its picture are set: the views that depend on the frame (refresh.frame)
+  currentFrameReady: () => refresh.frame(),
   // The video changed with no frame to show (invalid, load error, after a load): the overlay is drawn again
   redrawNeeded: () => refresh.overlayRebuild(),
   videoSizeChanged: (w, h) => overlay.canvasSetVideoSize(w, h),

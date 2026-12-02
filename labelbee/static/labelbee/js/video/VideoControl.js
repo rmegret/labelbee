@@ -13,7 +13,7 @@ import { logging, frameMark } from "../core/Notifier.js";
 //var LRUCache = require("extern/lru_cache-master/index").LRUCache
 
 
-// `page`: what the page does for the control (core/VideoPageWiring.js). The control only signals through it (frameShown,
+// `page`: what the page does for the control (core/VideoPageWiring.js). The control only signals through it (currentFrameReady,
 // redrawNeeded, videoSizeChanged...) and is asked for information; it is never told to draw or refresh.
 export function VideoControl(videoTagId, page) {
   if (this === window) {
@@ -40,7 +40,7 @@ export function VideoControl(videoTagId, page) {
   this.currentMode = "video";
   // The frame states (ADR 0023). Requested: set at once by every seek and step, see getRequestedFrame()
   this.requestedFrame = 0;
-  // Shown, exactly one: currentFrame with currentImage (its picture in the cache modes). Set by present() only
+  // Current, exactly one: currentFrame with currentImage (its picture in the cache modes). Set by present() only
   this.currentFrame = 0;
   // Ticket of a request: its answer may be shown if canShow() says so
   this.videoGeneration = 0;
@@ -107,7 +107,7 @@ VideoControl.prototype.isLiveMode = function () {
   return this.currentMode == "video"
 };
 // The image of the shown frame, if there is one: in the live mode usually none, the <video> is the picture
-VideoControl.prototype.getShownImage = function () {
+VideoControl.prototype.getCurrentImage = function () {
   return this.currentImage
 };
 // The picture of `frame` from the cache: resolves with it / what is held now, or nothing
@@ -331,13 +331,13 @@ VideoControl.prototype.dropLiveRequest = function () {
   this.liveTicket = undefined
 };
 // The picture of the shown frame in video mode: the <video>, or the held copy of the shown frame
-VideoControl.prototype.getShownPicture = function () {
+VideoControl.prototype.getCurrentPicture = function () {
   return this.currentImage || this.live.getPicture()
 };
 // Paints the shown picture on `ctx`: the arguments of `drawImage` follow the picture (`dx, dy` or the source and destination
 // rectangles). False when there is none to paint (a cache mode whose frame is not there). Views never test live or cache.
-VideoControl.prototype.drawShown = function (ctx, ...rect) {
-  const picture = this.isLiveMode() ? this.getShownPicture() : this.currentImage
+VideoControl.prototype.drawCurrent = function (ctx, ...rect) {
+  const picture = this.isLiveMode() ? this.getCurrentPicture() : this.currentImage
   if (!picture) return false
   // The picture is always copied: the canvas is the frame the overlay is drawn on, in sync with it
   ctx.drawImage(picture, ...rect)
@@ -717,8 +717,8 @@ VideoControl.prototype.present = function (source, frame, picture) {
   this.currentFrame = frame;
   this.currentImage = picture;
   this.settlePending()
-  this.page.frameShown() // the page shows the frame: picture, overlay and the other views (refresh.frame)
-  if (this.currentMode != "cache-preview" && this.isPlayEnd(this.currentFrame)) this.pause();
+  if (this.currentMode != "cache-preview" && this.isPlayEnd(this.currentFrame)) this.pause(); // the model first, then the views
+  this.page.currentFrameReady() // picture and frame are set: the views follow (refresh.frame)
 };
 
 // #MARK ## Loading

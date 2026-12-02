@@ -211,7 +211,8 @@ and is its own commit series and review. The next slice is chosen after the prev
   - [x] 9l two-buffer mode on the live video, with a switch (off).
   - [x] 9m a run of arrow steps draws frames on the way.
   - [x] 9n fields for frames prepared and waiting delay; second Two Buffers button.
-  - [x] 9o frame views in `core/FrameViews.js`, run by refresh; `VideoControl` only signals; one `drawShown`.
+  - [x] 9o frame views in `core/FrameViews.js`, run by refresh; `VideoControl` only signals; one `drawCurrent`.
+  - [x] 9p `refresh.frame()` runs one step per view; panels out of `hardRefresh`; `currentFrameReady`.
 
 Backlog, unordered, not commitments (module names from `intent/modules.md`):
 

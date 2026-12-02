@@ -1400,7 +1400,7 @@ ZoomOverlay.prototype.updateTagView = function (tag) {
   //ctx2.scale(zoomScale,zoomScale)
   ctx2.translate(-cx, -cy);
 
-  videoControl.drawShown(ctx2, 0, 0); // Possibly out of sync when playing
+  videoControl.drawCurrent(ctx2, 0, 0); // Possibly out of sync when playing
 
   ctx2.restore();
 
@@ -2077,7 +2077,7 @@ ZoomOverlay.prototype.refreshZoom = function () {
   zoom_ctx.rotate(-angle);
   zoom_ctx.translate(-cx, -cy);
 
-  videoControl.drawShown(zoom_ctx, 0, 0); // Possibly out of sync when playing
+  videoControl.drawCurrent(zoom_ctx, 0, 0); // Possibly out of sync when playing
 
   zoom_ctx.restore();
 
