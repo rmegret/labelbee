@@ -418,14 +418,6 @@ function findPreviousEventFrame(frame) {
   return obs?.frame;
 }
 
-function nextSeekFocusWindow() {
-  $(videoControl).on("frame:changed", gotoEvent_seekCB);
-}
-function gotoEvent_seekCB() {
-  $(videoControl).off("frame:changed", gotoEvent_seekCB);
-  focusTrackWindow();
-}
-
 export function onClickNextID() {
   //let domain = validAllTagIdsDomain()
   //              .map(function(d){return String(d);})
