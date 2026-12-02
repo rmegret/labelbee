@@ -104,7 +104,7 @@ def _changed_frames(ui):
 
 
 def _marks(ui):
-    return ui.js("__log.filter((e) => e.phase === 'mark' && e.what !== 'decode' && e.what !== 'animationframe')"
+    return ui.js("__log.filter((e) => e.phase === 'mark' && ['requested', 'ready', 'drawn', 'views'].includes(e.what))"  # other kinds of mark do not matter here
                  ".map((e) => [e.what, e.frame])")
 
 
@@ -126,6 +126,23 @@ def test_zb_request_ready_drawn_in_this_order_and_the_picture_is_the_requested_f
         # at `frame:changed` the picture, `currentFrame` and the frame field already agree
         assert ui.js("window.__changed") == [{"frame": target, "shown": target, "field": str(target)}], action
         assert ui.js(NOW) == {"frame": target, "shown": target, "mode": mode}
+
+
+@pytest.mark.parametrize("snapshot", [False, True])
+def test_zb_9r_presented_mark_comes_between_ready_and_drawn(ui, snapshot):
+    """The time marks tell where the delay goes: requested to ready (the element), ready to presented (the snapshot, if any),
+    presented to drawn (the views)."""
+    _open(ui)
+    ui.js(f"() => videoControl.setSnapshot({str(snapshot).lower()})")
+    _clear(ui)
+    ui.js("() => videoControl.seekFrame(9)")
+    _wait_frame(ui, 9)
+    _quiet(ui)
+    names = ui.js("__log.filter((e) => e.phase === 'mark' && e.frame === 9).map((e) => e.what)")
+    assert [n for n in names if n in ("requested", "ready", "presented", "drawn", "views")] == \
+        ["requested", "ready", "presented", "drawn", "views"]
+    t = ui.js("Object.fromEntries(__log.filter((e) => e.phase === 'mark' && e.frame === 9).map((e) => [e.what, e.t]))")
+    assert t["ready"] <= t["presented"] <= t["drawn"] <= t["views"]
 
 
 @pytest.mark.parametrize("mode", ["video", "cache"])

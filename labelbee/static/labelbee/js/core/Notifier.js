@@ -153,7 +153,7 @@ export function logRefresh(phase, what) {
 }
 
 /* A time mark of the frame path (ADR 0023): an instant entry with phase `mark`, only while `logging.frameTiming`.
- * `what`: requested, ready, drawn, views, animationframe or decode; `frame` and the fields of `data` are added to the entry */
+ * `what`: requested, ready, presented, drawn, views, animationframe or decode; `frame` and the fields of `data` are added to the entry */
 export function frameMark(what, frame, data) {
   if (!logging.frameTiming) return;
   Object.assign(pushRefresh("mark", what), data, { frame });

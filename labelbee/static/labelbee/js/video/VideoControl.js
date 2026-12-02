@@ -732,6 +732,7 @@ VideoControl.prototype.present = function (source, frame, picture) {
   }
   this.currentFrame = frame;
   this.currentImage = picture;
+  frameMark('presented', frame) // the picture is the current one: after the snapshot, if any
   this.clearWaiting() // the frame views below show it
   if (this.currentMode != "cache-preview" && this.isPlayEnd(this.currentFrame)) this.pause(); // the model first, then the views
   this.page.currentFrameReady() // picture and frame are set: the views follow (refresh.frame)
