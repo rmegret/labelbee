@@ -189,6 +189,27 @@ parallel, using the main or the preview video according to bandwidth or need. Ho
   `signalTrackWindowChange`: it triggers `trackWindow:change`, whose listeners redraw the span; `focusTrackWindow` (the x domain) is
   bound only while Follow is on. Not done (proposed, for the maintainer): the `derivedData` step split from `chrono`, and the chronogram
   listeners of `frame:changed` as steps of `refresh.frame()`.
+- 9q, snapshot of the live frame (option): the `<video>` is only valid for the frame it shows now; a view that draws it later (hover redraw,
+  option change, zoom) can draw a frame that is not `currentFrame`. With the option `useFrameSnapshot` (video settings and side panel
+  "Snapshot", `VideoCanvas.opts.snapshot`, not saved, default off) the page copies the frame into one canvas of the video's size
+  (`VideoCanvas.snapshotPicture`, which is `holdPicture`) in the turn the element reports it, before `present` sets `currentFrame`, so the
+  canvas and `currentFrame` change together; `drawCurrent` then copies and rescales from that canvas. Taken in `onFrameChangedVideo2`
+  (native play, paused seeks), `requestLivePicture` (when no copy was held) and `loadStep` (paused steps). Not taken for two-buffers
+  frames, which already have their own canvas, nor when the element has no picture. The canvas is reused: `currentImage` aliases it until
+  the next snapshot; turning the option off keeps it. Cost and numbers: `refactor/scratch/slice9-9q/`
+  (`slice9-9q-timing.py`: micro, e2e, memory, pixel check; headless Chromium 129, software rendering, no GPU, loaded 64-core host).
+  Per-frame cost is the first read of a decoded frame (YUV to RGB), whichever canvas receives it: 25 / 64 / 160 ms (median) for a 720p /
+  1440p / 2160p source, direct to the 1280 view or to a full-size canvas; the copy full-size canvas to view is then 4 / 8 / 8 ms, a
+  repeated draw of the same video frame about 0.3 ms (cached by the browser), of the snapshot 2.7 ms. `createImageBitmap` and a
+  full-size `OffscreenCanvas`, `willReadFrequently`, `desynchronized`, `alpha: false` are within noise of a plain canvas; WebCodecs
+  `VideoFrame(video)` costs nothing at the call and moves the whole cost to each draw. The page-level result at 1280 px, 1440p source,
+  option off to on: step request to drawn 175 to 130 ms (p90 264 to 240), native play 14.9 to 16.8 frames/s, redraw (`hardRefresh`) 6.2 to
+  8.8 ms; 2160p source: 348 to 291 ms, 7.8 to 10.2 frames/s, redraw 6.2 to 6.9 ms. Memory: one canvas, w*h*4 bytes (14.1 MB for 1440p,
+  31.6 MB for 2160p); the browser processes grow by 18 and 32 MB (PSS), the JS heap by about 1 MB. Pixel check during native play: the
+  canvas is the labelled frame with and without the option (0 wrong in about 100 frames each); the case the option fixes (the element
+  moved on before a redraw) is pinned by `test_zb_9q_a_redraw_after_the_element_moved_on`. Default stays off: the gain is a deferred
+  copy measured without a GPU or a visible tab, the redraw is slower, and the 90th percentile of the wait for the frame is worse
+  (186 to 233 ms); to be decided after a run on a machine with a GPU.
 
 - 9i: `VideoCache` announces that its counts changed (`onCountsChanged`, `counts()`); `VideoControl` writes `#cache-status` and handles
   the size field. The page work of a load (load dialog, status line, video name and links) is in `video/VideoSession.js`, reached through
@@ -223,6 +244,7 @@ It covers topic C of [ADR 0018](0018-dependency-cleanup.md#topics) and the video
 | 9n option fields | video settings, "Frame loading": frames prepared ahead and behind (one value for both drivers), delay of the waiting mark; "Two Buffers" also next to "Image Cache". Not saved. Timeouts stay in the code | new controls |
 | 9o frame views | `VideoControl` signals, `core/FrameViews.js` runs the views of the frame; one `drawCurrent` for overlay and zoom; no call back into `VideoControl` | none |
 | 9p steps | `refresh.frame()` runs one step per view (hash, fields, selection, overlay, panels, `frame:changed`); panels out of `hardRefresh`; `currentFrameReady`; `pause` before the views | none |
+| 9q snapshot | option "Snapshot": the live frame is copied into one canvas of the video size when the element reports it; overlay and zoom draw from it; default off | none while off |
 
 `VideoWebCodec` and image-sequence drivers are not in this slice.
 

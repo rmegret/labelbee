@@ -40,7 +40,7 @@ export function VideoControl(videoTagId, page) {
   this.currentMode = "video";
   // The frame states (ADR 0023). Requested: set at once by every seek and step, see getRequestedFrame()
   this.requestedFrame = 0;
-  // Current, exactly one: currentFrame with currentImage (its picture in the cache modes). Set by present() only
+  // Current, exactly one: currentFrame with currentImage (its picture in the cache modes, or the snapshot of the live frame with the option). Set by present() only
   this.currentFrame = 0;
   // Ticket of a request: its answer may be shown if canShow() says so
   this.videoGeneration = 0;
@@ -330,7 +330,7 @@ VideoControl.prototype.dropLiveRequest = function () {
   if (this.liveTicket && this.isLatest(this.liveTicket)) this.newTicket()
   this.liveTicket = undefined
 };
-// The picture of the shown frame in video mode: the <video>, or the held copy of the shown frame
+// The picture of the shown frame in video mode: the <video>, or the held copy / snapshot of the shown frame
 VideoControl.prototype.getCurrentPicture = function () {
   return this.currentImage || this.live.getPicture()
 };
@@ -357,8 +357,15 @@ VideoControl.prototype.requestLivePicture = async function (frame, ticket) {
     held = this.live.holdPicture()
     this.seekFrame(next)
   }
-  this.present("video", frame, held)
+  this.present("video", frame, held || this.live.snapshotPicture())
   if (held) this.awaitFrame(this.requestedFrame)
+};
+
+// Option of the live video: each frame shown is copied at once onto a canvas of the video size, which the views then draw
+// from, instead of reading the <video> when they draw (it may be elsewhere by then)
+VideoControl.prototype.setSnapshot = function (on) {
+  this.endStepLoad()
+  this.live.setSnapshot(on)
 };
 
 // Switch of the live video, to compare: one buffer (the <video> is the picture) or two (VideoCanvas.request)
@@ -495,7 +502,7 @@ VideoControl.prototype.loadStep = function (frame, stride, ticket) {
     if (next) {
       if (!buffered) shown = this.live.holdPicture() // the element is about to leave it
       this.loadStep(next.frame, next.stride, next.ticket)
-    }
+    } else if (!buffered) shown = this.live.snapshotPicture()
     this.showAnswer(ticket, "video", frame, shown)
   })
 };
@@ -703,7 +710,7 @@ VideoControl.prototype.onFrameChangedVideo2 = function (presented) {
     return
   }
 
-  this.present("video", frame)
+  this.present("video", frame, this.live.snapshotPicture()) // taken here, in the turn the element reports the frame
 }
 
 // The one step that shows a frame: it becomes the shown one, then picture and overlay are drawn and the other views

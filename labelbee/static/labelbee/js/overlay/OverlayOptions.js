@@ -47,6 +47,7 @@ export class OverlayOptions {
     this.showImageDiff = false
     this.useImageCache = false
     this.useTwoBuffers = false
+    this.useFrameSnapshot = false
     this.showPredictedStatus = false
     this.timelineZoom = 4.0
     this.timelineMaxDelta = 3
@@ -97,6 +98,10 @@ export class OverlayOptions {
       videoControl.setTwoBuffers(this[option])
       return
     }
+    if (option=="useFrameSnapshot") {
+      videoControl.setSnapshot(this[option])
+      return
+    }
     if (option=="fixedAspect") {
       if (this[option]) { // Enable fixed aspect ratio
         overlay.canvasSetVideoSize(overlay.videoSize.w,overlay.videoSize.h)
@@ -115,7 +120,7 @@ export class OverlayOptions {
     //console.log('overlay.opts.updateButtons')
     for (const option of ['showRect','showID','showLabels','showNotes','showSpan','resizeAroundCenter',
                     'clickModeSelectMultiframe','clickModeNewAnnotation','clickModeAutoCentering',
-                    'showImageDiff','useImageCache','useTwoBuffers','showPredictedStatus',  'fixedAspect']) {
+                    'showImageDiff','useImageCache','useTwoBuffers','useFrameSnapshot','showPredictedStatus',  'fixedAspect']) {
         //console.log(option)
         if ( this[option] ) {
             $(".overlayOpts-"+option).addClass("active")

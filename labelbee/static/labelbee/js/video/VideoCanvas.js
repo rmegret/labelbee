@@ -1,7 +1,8 @@
 /*
  * VideoCanvas: the driver of the live video (ADR 0023). It alone handles the <video> element of the page, through
  * extern/VideoFrame.js, which seeks it and reports its frames. The element is the picture: it holds one frame, the one
- * it was last sent to, so a picture is valid until the next seek; holdPicture() copies it.
+ * it was last sent to, so a picture is valid until the next seek; holdPicture() copies it. With the option `snapshot`, the
+ * page takes that copy for every frame it shows (snapshotPicture): the picture is then its own, whatever the element does next.
  * With two buffers (opts.buffers = 2), request() copies the pictures into two canvases and loads the next one ahead:
  * the element may then be past the frame asked for, which only this driver knows (`target`).
  * Frames here are those of the video file. `VideoControl` pilots it; moved from VideoControl.js (refactor slice 9
@@ -20,8 +21,9 @@ const timeout = (promise, time, name) =>
 export function VideoCanvas(videoTagId, frameRate, events) {
   this.capacity = 1 // requested or ready frames: the element holds one
   // buffers: pictures held for request(), 1 (the element alone: no request()) or 2. lookAheadBuffer, lookBackBuffer:
-  // as in VideoCache; with two buffers, only the first frame of a prefetch is loaded
-  this.opts = { buffers: 1, lookAheadBuffer: 1, lookBackBuffer: 0 }
+  // as in VideoCache; with two buffers, only the first frame of a prefetch is loaded. snapshot: a frame shown is copied
+  // at once onto a canvas of the size of the video (see snapshotPicture)
+  this.opts = { buffers: 1, lookAheadBuffer: 1, lookBackBuffer: 0, snapshot: false }
   this.target = undefined // set while the frames are served from the buffers: the frame asked for last
   this.firstPicture = undefined // after a source change, until the element can be drawn: see _newSource
   this.heldPicture = undefined; // canvas copy of a frame the element is about to leave
@@ -134,6 +136,16 @@ VideoCanvas.prototype.seek = function (frame) {
 VideoCanvas.prototype.seekElement = function (frame) {
   this._leaveBuffers()
   return this._load(frame)
+};
+// With the option `snapshot`: a copy of the picture the element holds now, to keep with the frame it shows (the same
+// canvas every time, valid until the next call). Nothing otherwise, and nothing while the element has no picture to copy
+VideoCanvas.prototype.snapshotPicture = function () {
+  if (!this.opts.snapshot || this.target !== undefined) return undefined
+  if (this.element.readyState < 2 || this.firstPicture || !this.element.videoWidth) return undefined
+  return this.holdPicture()
+};
+VideoCanvas.prototype.setSnapshot = function (on) {
+  this.opts.snapshot = on
 };
 // A copy of the picture of getPicture()
 VideoCanvas.prototype.holdPicture = function () {

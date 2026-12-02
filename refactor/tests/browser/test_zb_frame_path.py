@@ -1276,3 +1276,94 @@ def test_zb_9o_videocontrol_only_signals_and_draws_the_shown_picture_on_request(
       return videoControl.drawCurrent(c.getContext('2d'), 0, 0) }""") is True
     assert ui.js("""() => { videoControl.setMode('cache'); const c = document.createElement('canvas'); c.width = c.height = 8;
       videoControl.currentImage = undefined; return videoControl.drawCurrent(c.getContext('2d'), 0, 0) }""") is False
+
+
+# ---- 9q: the option "Snapshot": the frame shown is copied at once, and the views draw from that copy
+
+# the element goes to `frame` without the page being told (it listens to nothing meanwhile), then the overlay is redrawn
+ELEMENT_AWAY = r"""async (frame) => {
+  const api = videoControl.live.api, v = videoControl.video;
+  const callback = api.obj.callback; api.obj.callback = () => {};
+  await new Promise((r) => {                            // both asked before the seek: the frame can be presented before 'seeked' is heard
+    let n = 0; const one = () => { if (++n === 2) r(); };
+    v.addEventListener('seeked', one, { once: true }); v.requestVideoFrameCallback(one);
+    v.currentTime = (frame + 0.5) / 20;
+  });
+  const element = __element();
+  overlay.hardRefresh();
+  const out = { element, shown: __shown(), current: videoControl.currentFrame };
+  api.obj.callback = callback;
+  return out;
+}"""
+
+
+@pytest.mark.parametrize("snapshot", [False, True])
+def test_zb_9q_a_redraw_after_the_element_moved_on(ui, snapshot):
+    """Without the option the overlay draws the element, wherever it is by then (today); with it, the copy of the frame shown."""
+    _open(ui)
+    if snapshot:
+        ui.js("() => overlay.opts.toggle('useFrameSnapshot')")
+    _seek(ui, 14)
+    _quiet(ui)
+    assert ui.js("__shown()") == 14
+    got = ui.js(ELEMENT_AWAY, 25)
+    assert got["element"] == 25 and got["current"] == 14
+    assert got["shown"] == (14 if snapshot else 25)
+
+
+def test_zb_9q_the_snapshot_is_a_canvas_of_the_video_size_taken_with_the_frame(ui):
+    _open(ui)
+    assert ui.js("videoControl.currentImage") is None
+    ui.js("() => overlay.opts.toggle('useFrameSnapshot')")
+    assert ui.js("videoControl.live.opts.snapshot") is True
+    for how in ("seek", "step", "jump"):                  # a seek of the element, a paused step (one load at a time), a jump
+        frame = {"seek": 9, "step": 10, "jump": 31}[how]
+        ui.js({"seek": "() => videoControl.seekFrame(9)", "step": "() => videoControl.forward(1)",
+               "jump": "() => videoControl.seekFrame(31)"}[how])
+        _wait_frame(ui, frame)
+        _quiet(ui)
+        assert ui.js("videoControl.currentImage === videoControl.live.heldPicture"), how
+        assert ui.js("[videoControl.currentImage.width, videoControl.currentImage.height]") \
+            == ui.js("[videoControl.video.videoWidth, videoControl.video.videoHeight]")
+        assert ui.js("__shown()") == frame
+
+
+def test_zb_9q_without_the_option_there_is_no_copy(ui):
+    _open(ui)
+    _seek(ui, 9)
+    ui.js("() => videoControl.forward(1)")
+    _wait_frame(ui, 10)
+    _quiet(ui)
+    assert ui.js("videoControl.currentImage") is None and ui.js("videoControl.live.heldPicture") is None
+    assert ui.js("videoControl.live.snapshotPicture()") is None
+
+
+def test_zb_9q_during_native_play_the_views_draw_the_frame_they_are_labelled_with(ui):
+    _open(ui)
+    ui.js("() => overlay.opts.toggle('useFrameSnapshot')")
+    _seek(ui, 0)
+    _quiet(ui)
+    _clear(ui)
+    # 25 ms after each frame is shown, still the same frame: the overlay is redrawn, as a mouse move does
+    ui.js("""() => { window.__later = [];
+      $(videoControl).on('frame:changed', () => { const f = videoControl.currentFrame;
+        setTimeout(() => { if (videoControl.currentFrame !== f) return; overlay.hardRefresh(); __later.push({ frame: f, shown: __shown() }); }, 25); }); }""")
+    ui.js("() => videoControl.playForwards()")
+    ui.wait_js("__changed.length >= 8")
+    ui.js("() => videoControl.pause()")
+    _quiet(ui)
+    changed = [c for c in ui.js("__changed") if c["frame"] < 40]          # the references are the first 40 frames
+    assert len(changed) >= 4 and all(c["shown"] == c["frame"] for c in changed), changed
+    later = [c for c in ui.js("__later") if c["frame"] < 40]
+    assert all(c["shown"] == c["frame"] for c in later), later
+
+
+def test_zb_9q_the_snapshot_button_of_the_side_panel(ui):
+    _open(ui)
+    assert ui.page.locator(".overlayOpts-useFrameSnapshot").count() == 2
+    ui.js("() => document.querySelectorAll('.overlayOpts-useFrameSnapshot')[1].click()")
+    assert ui.js("videoControl.live.opts.snapshot") is True
+    active = "() => [...document.querySelectorAll('.overlayOpts-useFrameSnapshot')].map((b) => b.classList.contains('active'))"
+    assert ui.js(active) == [True, True]
+    ui.js("() => document.querySelectorAll('.overlayOpts-useFrameSnapshot')[0].click()")
+    assert ui.js("videoControl.live.opts.snapshot") is False and ui.js(active) == [False, False]
