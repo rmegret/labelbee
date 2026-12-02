@@ -340,8 +340,7 @@ export function initTrackWindowSpan() {
     .style("fill", "pink")
     .style("fill-opacity", "0.4");
 
-  $(videoControl).on("frame:changed", updateTrackWindowSpan);
-  $(videoControl).on("previewframe:changed", updateTrackWindowSpan);
+  // frame:changed and previewframe:changed reach it through trackWindow:change (signalTrackWindowChange in Chrono.js)
   $(chrono.axes).on("previewframe:trackend", updateTrackWindowSpan);
   $(chrono).on("trackWindow:change", updateTrackWindowSpan);
 }
