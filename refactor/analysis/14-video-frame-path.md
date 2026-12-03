@@ -8,7 +8,7 @@ What a change must redraw is in [12](12-refresh-graph.md); this stage does not r
 
 | Mode (`currentMode`) | Request | "Ready" signal | Pixels painted from | `currentFrame` set |
 |---|---|---|---|---|
-| `video` (default) | `live.seek` (`video/VideoCanvas.js`) | `timeupdate` of the page `<video>`; in playback also a timer reading `currentTime` (`extern/VideoFrame.js:51-67`, `:132-147`) | a copy of the `<video>` element on the canvas above it (`overlay/Overlay.js:412-412`) | on ready, from `video.currentTime` |
+| `video` (default) | `live.request(frame)` (`video/VideoCanvas.js`) | `seeked` and `requestVideoFrameCallback` of the page `<video>`; in native play each presented frame (`playFrame`). The frame is `frameAt(mediaTime)` (since 9z-9ac; `extern/VideoFrame.js` is no longer loaded) | a copy of the `<video>` element on the canvas above it (`overlay/Overlay.js:412-412`) | on ready, the frame of the answer or report |
 | `cache` | `videoCache.getFrameImageAsync` | promise resolves with a decoded `Image` | `currentImage` (`overlay/Overlay.js:412`) | on ready, the requested frame |
 | `cache-preview` | `hover.query` | the same, filtered by `HoverControl` | `currentImage` | on ready, the hovered (or snapped) frame |
 
@@ -24,12 +24,12 @@ On the live video, play is native (dropping frames when drawing is slow; forward
 
 | ID | Sev | Finding | Evidence |
 |---|---|---|---|
-| Vid3 | M | `video` mode reads the frame number from `currentTime`, which changes when a seek is requested, so a late `timeupdate` of an earlier seek reports the later target (the comment on `forceFrameChanged` describes this race; the value is never reset). Whether the pixels are then still the old ones was not tested | [read] `extern/VideoFrame.js:54-61`, `:345-349` |
+| Vid3 | | Closed in 9z-9ac: `video` mode no longer reads the frame from `currentTime`; each answer carries `frameAt(mediaTime)` of its own presented frame, and a replaced request answers `null` | [read] `video/VideoCanvas.js` (`_load`, `frameAt`), `video/VideoControl.js` (`showAnswer`) |
 | Vid5 | | `video` mode is meant to be quick and show the video directly, so a mismatch is expected there; the frame events redraw the overlay as soon as possible (maintainer, 2026-11-30). In the code, the picture on screen is the canvas copy (canvas above the `<video>`; the flag for showing the element under it is never turned off). So a redraw not caused by a new frame, or the zoom view, takes whatever the element holds, possibly new pixels with the old frame's boxes (not during pipelined play, which holds a copy) | [read] `video/VideoControl.js:35`, `overlay/Overlay.js:412-412`, `labelbee/blueprints/labelbee/templates/labelbee_page.html:226-228`, `zoom/ZoomView.js:1394-1405`, `:2070-2085` |
 | Vid6 | M | Pixels that arrive late (image difference mode, frames missing from the cache) repaint through `refreshIfLoaded`, outside `refresh` (until then the shown picture stays); nothing says when the picture is complete | [read] `overlay/Overlay.js:268-348` |
 | Vid8 | M | "Video Time" and "Real Time" are read from the page `<video>` in every mode, which cache modes do not seek | [read] `video/VideoControl.js:622-633`, `:722-722` |
 | Vid15 | M | Image difference and frame export use the chronogram frame as the cache frame number, without `frameoffset`, which display and hover add. With a non-zero offset they take another frame (`redrawVideoFromCache`, with no caller found, does the same). Debt, not fixed in this slice ([DEBT-848](../intent/debt.md)) | [read] `overlay/Overlay.js:232-234`, `:291-308`, `:338-353`; compare `video/VideoControl.js:453`, `video/HoverControl.js:46` |
-| Vid16 | | For single requests and backward play, `video` mode redraws follow `timeupdate` (backwards also a timer), which for a request came with the settled picture ([baseline](#baseline)). Native forward play follows `requestVideoFrameCallback` since 9j, except in a hidden tab. The delay between picture and overlay on screen was not measured | [read] `extern/VideoFrame.js:51-67`, `:132-147`, `video/VideoCanvas.js` |
+| Vid16 | | Requests, backward play and native forward play all follow `requestVideoFrameCallback` (a hidden tab shows nothing until visible again). `VideoControl.frameTiming()` reports the play fps or the seek time of the last frames, shown in `#frameTiming` (9ad). The delay between picture and overlay on screen was not measured | [read] `video/VideoCanvas.js`, `video/VideoControl.js` (`noteTiming`), `core/FrameViews.js` (`updateFrameTiming`) |
 
 ### <a id='pinned'></a>Pinned by the 9b tests
 
@@ -115,5 +115,5 @@ One run per canvas size. Between the two, medians of the same scenario differ by
 ## Limits
 
 No reproduction of Vid3, Vid5, Vid6, Vid8, Vid15 or Vid16. The timings are from a headless browser on VP9: they compare versions of the code, not what annotators see [inferred]. The refresh trace of [12](12-refresh-graph.md) used `video` mode with a stub image.
-`video/VideoList.js` and `extern/VideoFrame.js` beyond seek, play and the frame callback were not analysed.
+`video/VideoList.js` was not analysed. The baseline timings and the table above of the `timeupdate` runs are of before 9z; the `timeupdate` observations are kept as history.
 `VideoControl` has no drawing call of its own: it calls the overlay, which draws.
