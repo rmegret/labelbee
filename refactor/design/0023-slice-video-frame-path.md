@@ -253,7 +253,7 @@ Today the same wish, "this frame, now", takes five paths (native flow, random se
 - **Play**: default start is the current frame, bounds are those of the video; `first`/`last` select a segment, `repeat` is `none`
   (default), `loop` or `bounce`. Native play (forward, not every-frame, live video) reports the presented frames; backward, every-frame
   and cache play use the loop, paced to at least one frame period `1/(fps*rate)`, otherwise as fast as answered. One request ahead at most.
-- **Pause** stops at the current frame and ignores the frames still coming. After native play the element is sent to the last frame
+- **Pause** stops the loop: the frames already asked for are shown (at most one on its way and one ahead), the last one is where it rests. After native play the element is sent to the last frame
   presented (the picture drawn is the element, 9q); not when a seek follows.
 - `frameoffset` is applied once, in `VideoControl`; prefetch is derived by the driver from the delta with its previous request.
 - Hidden tab: no special design; the watchdog covers a request, and the current frame is reported once on return.
@@ -297,7 +297,7 @@ It covers topic C of [ADR 0018](0018-dependency-cleanup.md#topics) and the video
 | 9v2 hover | `HoverControl` asks as a display request and shows each answer newer than the last shown, not only the latest key | hover shows frames on the way |
 | 9w live request | `VideoCanvas.request(frame, prefetch, {force})` for the live video, one or two buffers: one active request, at most one queued, `mediaTime` match, watchdog (`requestTimeout`); `VideoControl.seekFrame` the entry that pauses the play, `requestFrame` the request (also of the play loops); a jump is `force`; `stepLoad`, `requestStep`, `loadStep` and the `live.seek` branch removed | random seek answered by the picture, not `timeupdate`; a seek pauses the play; a step in the other direction waits for the load on its way |
 | 9w2 request ticket | `force` for the cache too (every earlier unanswered display request answered `null`, also one for the same frame); an answer is shown if not `null` and of the same video, so `stepRun`, `stride` and `canShow` go; the step (delta of 1 from the frame asked for last; else a jump) is derived in `requestFrame` | frames on the way are drawn in both directions; a step of more than one frame, or a seek to the next frame, prefetches only as a ±1 step does; a jump prefetches nothing |
-| 9x play loop | `VideoPlay` over both drivers: pipelined, backward, cache; pacing; `repeat` | pipelined play paced to the frame rate |
+| 9x play loop | `VideoPlay` (`video/VideoPlay.js`) over both drivers: every-frame, backward, cache; pacing; `first`/`last`/`repeat`; `requestLivePicture`, `startPipelinedPlay`, `dropLiveRequest`, `playTick`, `liveTicket`, `seekElement` and the native backward play go; while the loop runs, the reports of the element are ignored (until 9z); a play asks for the frame after the one asked for last, one request ahead; the shown `<video>` picture is copied when the loop asks for another frame | every-frame play paced to the frame rate; cache play asks one frame ahead; a pause shows the frames already asked for, the last one is where it rests; a hover during a play returns to the frame asked for before it |
 | 9y native play | native forward play behind `VideoPlay`; `onFrameChangedVideo2` becomes `onPlayFrame` | none |
 | 9z timeupdate | no `VideoFrame` callback in the driver; the report without a frame removed | hidden tab: no coarse updates |
 

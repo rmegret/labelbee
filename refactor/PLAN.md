@@ -222,7 +222,7 @@ and is its own commit series and review. The next slice is chosen after the prev
   - [x] 9v2 hover shows the frames on the way: display requests, answers newer than the last shown.
   - [x] 9w live video answers `request` (one active, one queued, `force`); a seek pauses the play; `loadStep` out.
   - [x] 9w2 `force` for the cache; an answer is shown if not `null` and of the same video; `stepRun` and `stride` out.
-  - [ ] 9x `VideoPlay` loop for both drivers (pipelined, backward, cache), paced, `repeat`.
+  - [x] 9x `VideoPlay`: one paced request loop for every-frame, backward and cache play; segment, `repeat`.
   - [ ] 9y native forward play behind `VideoPlay`; `onPlayFrame`.
   - [ ] 9z `timeupdate` and the report without a frame out of the driver.
 

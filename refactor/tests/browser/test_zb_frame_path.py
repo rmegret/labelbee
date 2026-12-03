@@ -94,6 +94,13 @@ def _asked(ui, frame):
     ui.wait_js("(f) => videoControl.getRequestedFrame() === f", frame)
 
 
+def _drain(ui):
+    """Let the decodes held run until the queue is idle."""
+    ui.wait_js("() => { for (const f of [...__held.keys()]) __run(f);"
+               " return videoControl.videoCache.queryQueue.length === 0 && !videoControl.videoCache.processingQueue; }")
+    _quiet(ui, 100)
+
+
 def _queue_idle(ui):
     ui.wait_js("videoControl.videoCache.queryQueue.length === 0 && !videoControl.videoCache.processingQueue")
     _quiet(ui, 100)
@@ -253,20 +260,20 @@ def test_zb_cache_play_goes_on_after_a_hover(ui):
     _clear(ui)
     ui.js("() => { videoControl.playForwards(); }")
     ui.wait_js("__held.has(6)")
+    _asked(ui, 7)                                         # one ahead
     ui.js("() => { videoControl.seekFrame(30, 'preview'); }")
     _let_decode(ui, 6)
     _let_decode(ui, 30)
     _wait_frame(ui, 30)
     _let_decode(ui, 7)                                    # prefetched before the hover: it waited behind 30
     _quiet(ui, 500)
-    assert ui.js("[...__held.keys()]") == []              # playback waits during the hover
+    assert ui.js("[...__held.keys()]") == [8]             # playback waits during the hover: 8 is only the prefetch of 7
     ui.js("() => { videoControl.seekFrame(-1, 'end-preview'); }")
-    _asked(ui, 8)                                         # back to 6, the frame asked for before, and on from it
-    assert _changed_frames(ui) == [30, 6, 7]
+    _asked(ui, 8)                                         # back to 7, the frame asked for before (one ahead), and on from it
+    assert _changed_frames(ui) == [30, 7]
     ui.js("() => { videoControl.pause(); }")
     _let_decode(ui, 8)
-    _let_decode(ui, 9)
-    _queue_idle(ui)
+    _drain(ui)                                            # and the prefetch of 8
 
 
 def test_zb_cache_only_the_latest_of_several_requests_is_drawn(ui):
@@ -515,14 +522,14 @@ def test_zb_cache_play_waits_for_the_frame_it_asked_for(ui):
     ui.js("() => { videoControl.playForwards(); }")
     ui.wait_js("__held.has(6)")
     _quiet(ui, 500)                                       # ten frame periods
-    assert ui.js("[...__held.keys()]") == [6] and ui.js("videoControl.playFrame") == 6
+    assert ui.js("[...__held.keys()]") == [6] and ui.js("videoControl.getRequestedFrame()") == 7  # one request ahead, no more
     _let_decode(ui, 6)
-    _asked(ui, 7)
+    _asked(ui, 8)                                         # 6 is shown, 7 is decoded, and 8 asked for: one ahead
     assert _changed_frames(ui) == [6]
     ui.js("() => { videoControl.pause(); }")
     _let_decode(ui, 7)
     _let_decode(ui, 8)
-    _queue_idle(ui)
+    _drain(ui)                                            # the prefetch of 8
 
 
 def test_zb_cache_play_stops_after_a_failed_decode(ui):
@@ -689,13 +696,15 @@ def test_zb_pending_is_not_left_by_a_repeated_hover_or_a_quick_live_seek(ui):
 
 # ---- the two play flows
 
-# a pipelined request is complete only when the test releases it; the element has its picture before that
+# the load of a frame by the live video, during a play, is complete only when the test releases it; the element has its
+# picture before that
 GATE_JS = r"""() => {
-  const load = videoControl.live.seekElement.bind(videoControl.live);
+  const load = videoControl.live._load.bind(videoControl.live);
   window.__gates = new Map();
-  videoControl.live.seekElement = async (frame) => {
-    await load(frame);
-    await new Promise((resolve) => __gates.set(frame, resolve));
+  videoControl.live._load = async (frame) => {
+    const video = await load(frame);
+    if (videoControl.playingState !== 'paused') await new Promise((resolve) => __gates.set(frame, resolve));
+    return video;
   };
   window.__release = (f) => { __gates.get(f)(); __gates.delete(f); };
 }"""
@@ -709,10 +718,23 @@ def _release(ui, frame):
 def test_zb_pipelined_play_requests_the_next_frame_before_drawing_the_current_one(ui):
     _open(ui)
     _seek(ui, 5)
+    ui.js(GATE_JS)
     _clear(ui)
-    frames, changed = _play(ui, 2, 6)
-    assert frames == list(range(6, 6 + len(frames)))
-    assert all(c["shown"] == c["frame"] for c in changed), changed
+    ui.js("() => { videoControl.playForwards(2); }")
+    ui.wait_js("__gates.has(6)")                          # 6 is slow: 7 is asked for meanwhile, and no more than 7
+    ui.wait_js("__log.some((e) => e.phase === 'mark' && e.what === 'requested' && e.frame === 7)")
+    _quiet(ui, 300)
+    assert ["requested", 8] not in _marks(ui)
+    for n in range(6, 11):
+        _release(ui, n)
+        _wait_frame(ui, n)
+    ui.js("() => { videoControl.pause(); }")
+    _release(ui, 11)                                      # the frame asked for last is shown
+    _quiet(ui, 500)
+    frames = _changed_frames(ui)
+    assert frames == sorted(frames) and frames[:5] == [6, 7, 8, 9, 10], frames
+    assert ui.js(NOW)["shown"] == ui.js("videoControl.getRequestedFrame()") == frames[-1]
+    assert all(c["shown"] == c["frame"] for c in ui.js("window.__changed"))
     marks = _marks(ui)
     for n in range(6, 11):
         assert marks.index(["requested", n + 1]) < marks.index(["drawn", n]) < marks.index(["drawn", n + 1]), marks
@@ -731,11 +753,11 @@ def test_zb_redraws_during_a_pipelined_load_keep_the_shown_picture(ui):
     assert ui.js("() => { overlay.hardRefresh(); return __shown(); }") == 6
     assert ui.js("videoControl.getCurrentPicture() !== videoControl.video")
     ui.wait_js("$('#currentFrame').hasClass('pending')")  # 7 is slow
-    ui.js("() => { videoControl.pause(); }")              # the frame already asked for is still shown
+    ui.js("() => { videoControl.pause(); }")              # the frames already asked for are still shown: 8 is the last
     _release(ui, 7)
-    _wait_frame(ui, 7)
+    _wait_frame(ui, 8)
     _quiet(ui, 500)
-    assert ui.js(NOW) == {"frame": 7, "shown": 7, "mode": "video"}
+    assert ui.js(NOW) == {"frame": 8, "shown": 8, "mode": "video"}
     assert ui.js("videoControl.getCurrentPicture() === videoControl.video")
     assert not ui.js(PENDING) and ui.js("[...__gates.keys()]") == []
     _seek(ui, 20)                                         # the reports of the element are heard again
@@ -821,6 +843,60 @@ def test_zb_native_play_takes_over_from_a_pending_pipelined_request(ui):
     frames = _changed_frames(ui)
     assert frames == sorted(frames), frames
     assert ui.js(NOW)["shown"] == ui.js(NOW)["frame"] >= 12
+
+
+# ---- the play by requests (VideoPlay): segment, repeat, pace
+def _played(ui, options, count, mode):
+    """Play a segment in `mode` until `count` frames were drawn, pause; returns the frames drawn, in order."""
+    if mode == "cache":
+        _cache_mode(ui)
+    _seek(ui, 11)
+    _clear(ui)
+    ui.js("(o) => { videoControl.play(1, o); }", options)
+    ui.wait_js("(n) => __changed.length >= n", count, timeout=20000)
+    ui.js("() => { videoControl.pause(); }")
+    _quiet(ui, 500)
+    return _changed_frames(ui)
+
+
+@pytest.mark.parametrize("mode", ["video", "cache"])
+def test_zb_play_a_segment_ends_on_its_last_frame(ui, mode):
+    _open(ui)
+    ui.js("() => { videoControl.setMode('%s'); }" % mode)
+    _seek(ui, 11)
+    _clear(ui)
+    ui.js("() => { videoControl.play(1, { first: 10, last: 13 }); }")
+    ui.wait_js("videoControl.playingState === 'paused'", timeout=20000)
+    _quiet(ui, 300)
+    assert _changed_frames(ui) == [12, 13] and ui.js(NOW)["shown"] == 13
+
+
+@pytest.mark.parametrize("mode", ["video", "cache"])
+def test_zb_play_a_segment_in_a_loop(ui, mode):
+    _open(ui)
+    frames = _played(ui, {"first": 10, "last": 12, "repeat": "loop"}, 6, mode)
+    assert frames[:6] == [12, 10, 11, 12, 10, 11], frames
+
+
+@pytest.mark.parametrize("mode", ["video", "cache"])
+def test_zb_play_a_segment_back_and_forth(ui, mode):
+    _open(ui)
+    frames = _played(ui, {"first": 10, "last": 12, "repeat": "bounce"}, 6, mode)
+    assert frames[:6] == [12, 11, 10, 11, 12, 11], frames
+
+
+def test_zb_play_by_requests_is_paced_to_the_frame_rate(ui):
+    _open(ui)
+    _seek(ui, 39)
+    ui.js("() => { videoControl.playbackRate = 0.25; }")
+    _clear(ui)
+    ui.js("() => { videoControl.playBackwards(2); }")
+    _quiet(ui, 1500)
+    ui.js("() => { videoControl.pause(); }")
+    _quiet(ui, 300)
+    rate = ui.js("videoControl.live.api.frameRate")
+    frames = _changed_frames(ui)
+    assert frames == sorted(frames, reverse=True) and 3 <= len(frames) <= 1.5 * rate * 0.25 + 3, (rate, frames)
 
 
 # the colour of a corner away from the 300 px strip of the "not in cache" message

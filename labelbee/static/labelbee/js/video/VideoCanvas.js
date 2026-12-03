@@ -137,17 +137,17 @@ VideoCanvas.prototype.seek = function (frame) {
   this._leaveBuffers()
   this._seekTo(frame)
 };
-// Controlled flow of the pipelined play: seeks, and resolves with the element once it holds the picture of `frame`
-VideoCanvas.prototype.seekElement = function (frame) {
-  this._leaveBuffers()
-  return this._load(frame)
-};
-// With the option `snapshot`: a copy of the picture the element holds now, to keep with the frame it shows (the same
-// canvas every time, valid until the next call). Nothing otherwise, and nothing while the element has no picture to copy
-VideoCanvas.prototype.snapshotIfOn = function () {
-  if (!this.opts.snapshot || this.buffered) return undefined
+// A copy of the picture the element holds now, to keep with the frame it shows before the element leaves it (the same
+// canvas every time, valid until the next call). Nothing while the element has no picture to copy, or with two buffers (the
+// pictures are then the buffers)
+VideoCanvas.prototype.holdPicture = function () {
+  if (this.buffered) return undefined
   if (this.element.readyState < 2 || this.firstPicture || !this.element.videoWidth) return undefined
   return this.snapshot()
+};
+// With the option `snapshot`: the same, for each frame shown
+VideoCanvas.prototype.snapshotIfOn = function () {
+  return this.opts.snapshot ? this.holdPicture() : undefined
 };
 VideoCanvas.prototype.setSnapshot = function (on) {
   this.opts.snapshot = on
@@ -318,15 +318,11 @@ VideoCanvas.prototype._fillBuffers = function () {
 
 // #MARK ## Native play
 
-VideoCanvas.prototype.play = function (direction) {
+// Forward only: there is no native backward play (see VideoPlay)
+VideoCanvas.prototype.play = function () {
   this.cancel() // play starts from the frame asked for, not from one loaded ahead
-  if (direction < 0) {
-    //this.api.stopListen(); // Cut any other play occuring
-    this.api.playBackwards(); // no native backward play: one seek after the other, at the frame rate
-  } else {
-    this.followPresentedFrames();
-    this.api.playForwards();
-  }
+  this.followPresentedFrames();
+  this.api.playForwards();
 };
 // Reports each frame presented, by its own time. A report is drawn in its turn, so frames presented meanwhile are
 // dropped: the next report is that of the latest one
