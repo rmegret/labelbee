@@ -322,3 +322,62 @@ def test_q20_cache_play_has_the_next_frame_asked_for_while_one_is_awaited(ui, sa
     ui.wait_js("window.__dec.length === 2")
     assert ui.js("__dec[1].frame") == 11 + off and ui.js(QUEUE) == [12 + off]
     ui.js("() => { videoControl.pause(); }")
+
+
+DISPLAY = """() => {
+  const vc = videoControl.videoCache; window.__ans = {};
+  window.__disp = (f) => { vc.getFrameImageAsync(__url, f, 25, undefined, {display: true})
+    .then((img) => window.__ans[f] = img === null ? 'null' : 'image', () => window.__ans[f] = 'error'); };
+}"""
+
+
+def test_q21_a_display_request_replaces_the_one_queued_not_the_one_in_process(ui, sample_dir):
+    _start(ui, sample_dir)
+    ui.js(DISPLAY)
+    ui.js("__disp(100)")
+    ui.wait_js("window.__dec.length === 1")                          # 100 in process
+    ui.js("__disp(101)")
+    ui.js("__disp(102)")                                            # replaces 101: answered at once, still queued
+    ui.wait_js("window.__ans[101] === 'null'")
+    assert ui.js(QUEUE) == [102, 101] and "100" not in ui.js("Object.keys(__ans)")
+    _finish(ui, 0)
+    ui.wait_js("window.__ans[100] === 'image'")                      # the one in process is answered
+    ui.wait_js("window.__dec.length === 2")
+    assert ui.js(DECODED) == [100, 102]
+    _finish(ui, 1)
+    ui.wait_js("window.__ans[102] === 'image'")
+    assert ui.js("__ans[101]") == "null"                            # stays null; its frame is decoded next, as a prefetch
+
+
+def test_q22_a_background_request_is_never_replaced(ui, sample_dir):
+    _start(ui, sample_dir)
+    ui.js(DISPLAY)
+    ui.js("__disp(100)")
+    ui.wait_js("window.__dec.length === 1")
+    ui.js("__req(200, true)")                                       # image diff, crop: not a display request
+    ui.js("__disp(101)")
+    ui.js("__disp(102)")
+    assert ui.js(QUEUE) == [102, 101, 200]
+    _finish(ui, 0)
+    ui.wait_js("window.__dec.length === 2")
+    _finish(ui, 1)
+    ui.wait_js("window.__dec.length === 3")
+    _finish(ui, 2)
+    ui.wait_js("window.__dec.length === 4")
+    _finish(ui, 3)
+    ui.wait_js("window.__st[200] === 'ok'")
+
+
+def test_q23_the_same_frame_asked_again_or_a_cached_one_is_not_a_replacement(ui, sample_dir):
+    _start(ui, sample_dir)
+    ui.js(DISPLAY)
+    ui.js("__disp(100)")
+    ui.wait_js("window.__dec.length === 1")
+    ui.js("__disp(101)")
+    ui.js("__disp(101)")                                            # same frame: the same decode answers both
+    ui.js("__disp(100)")                                            # in process: not queued, not replaced
+    _finish(ui, 0)
+    ui.wait_js("window.__ans[100] === 'image'")
+    ui.wait_js("window.__dec.length === 2")
+    _finish(ui, 1)
+    ui.wait_js("window.__ans[101] === 'image'")

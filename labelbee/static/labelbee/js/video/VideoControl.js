@@ -459,8 +459,9 @@ VideoControl.prototype.seekFrame = function (frame, useFastSeek, stride) {
 // Asks `driver` for the picture of `frame`, and for the frames expected after it; shows it once there, if still wanted
 VideoControl.prototype.presentWhenReady = function (source, driver, frame, stride, ticket) {
   const offset = getVideoInfo().frameoffset
-  driver.request(frame + offset, this.expectedFrames(frame, stride, driver.opts).map(f => f + offset))
+  driver.request(frame + offset, this.expectedFrames(frame, stride, driver.opts).map(f => f + offset), { display: true })
     .then((img) => {
+      if (img === null) return // replaced by a newer request while queued: that one is waited for
       if (!this.canShow(ticket)) return // newer requests were made since
       this.showAnswer(ticket, source, frame, img)
     }, (err) => {

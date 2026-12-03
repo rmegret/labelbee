@@ -239,8 +239,10 @@ Today the same wish, "this frame, now", takes five paths (native flow, random se
 
 - **Queue**, the same for both drivers and for hover: one request active, at most one queued. A default request waits behind the active
   one and replaces the queued one (answered `null`; the cache keeps that frame as a prefetch). A frame is shown as soon as it arrives, the
-  frames skipped are those the delay forces. `force` abandons the active request and takes its place (the cache requeues it); it is
-  used by a jump, a request whose frame is not the previous one +/-1. If the active request does not answer within a delay, the queued
+  frames skipped are those the delay forces. Only a *display* request (`{display: true}`: the picture shown, by `VideoControl` or the
+  hover) replaces or is replaced; image diff and crops share the queue and are never replaced. `force` abandons the active request and
+  takes its place; it is used by a jump, a request whose frame is not the previous one +/-1. The element can do it (a new seek
+  overrides); the cache cannot, one hidden element decodes and a decode cannot be killed, so for it `force` is the default. If the active request does not answer within a delay, the queued
   one becomes active (answers of the first: `null`, or a failure if nothing is queued). `cancel()` drops all.
 - **Answer by timestamp**: the live driver answers when `requestVideoFrameCallback` presents `round(mediaTime * fps)` equal to the frame
   requested; no `seeked`, no `timeupdate`, no count of events. After a source change it waits for `firstPicture`.
@@ -291,7 +293,8 @@ It covers topic C of [ADR 0018](0018-dependency-cleanup.md#topics) and the video
 | 9s dead code | `nextSeekFocusWindow` and `gotoEvent_seekCB` (no caller) deleted | none |
 | 9t mark | time mark `presented` between `ready` and `drawn` | none (logs) |
 | 9u design | [Decision 5](#requests) | none |
-| 9v cache queue | `VideoCache` follows the queue contract: default replaces the queued request, `force`, `cancel()`; hover uses the default | cache: skipped requests no longer decoded as requests |
+| 9v cache queue | `VideoCache.request(..., {display})`: a display request replaces the queued one, answered `null` at once (its frame stays queued as a prefetch); `VideoControl` ignores `null` | none (the queue order is unchanged; replaced answers were ignored by the tickets) |
+| 9v2 hover | `HoverControl` asks as a display request and shows each answer newer than the last shown, not only the latest key | hover shows frames on the way |
 | 9w live request | `VideoCanvas.request` for one buffer (queue, `mediaTime` match, watchdog); `VideoControl.seek(frame)` the one entry, a jump is `force`; `stepLoad`, `stepRun`, `stride`, `live.seek` branch removed | random seek answered by the picture, not `timeupdate`; a seek pauses the play |
 | 9x play loop | `VideoPlay` over both drivers: pipelined, backward, cache; pacing; `repeat` | pipelined play paced to the frame rate |
 | 9y native play | native forward play behind `VideoPlay`; `onFrameChangedVideo2` becomes `onPlayFrame` | none |
