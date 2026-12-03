@@ -228,6 +228,7 @@ and is its own commit series and review. The next slice is chosen after the prev
   - [x] 9aa one `frameAt(mediaTime)` in `VideoCanvas` for the frames of the rVFC reports.
   - [x] 9ab `VideoCanvas` owns frame/time conversion, time text and play: no `VideoFrame` object.
   - [x] 9ac the page no longer loads `VideoFrame.js` (the file stays).
+  - [x] 9ad video settings by topic (source, live, cache, loading); the Video panel shows the play/seek speed.
 
 Backlog, unordered, not commitments (module names from `intent/modules.md`):
 

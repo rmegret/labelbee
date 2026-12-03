@@ -270,24 +270,53 @@
                     class="btn btn-info btn-xs x-small nopad fwbut fwbut3 toolbar-step-minute" title="+200 frames"><span
                       class="glyphicon glyphicon-fast-forward"></span></button>
 
+                  <span id="frameTiming" class="small"
+                    title="play: frames shown per second, and ms from the frame shown to the views drawn. seek: ms from the request to the views drawn, and the rate it would give"></span>
                 </span>
               </div>
 
               <!-- Video settings dialog (js/layout/VideoSettings.js): cache, display, toolbar -->
               <div id="dialog-video-settings" title="Video settings" style="display:none">
                 <div class="block settings-section">
-                  <div class="block-header small">Cache</div>
+                  <div class="block-header small">Frame source</div>
                   <div>
                     <button value="Image Cache" onclick="overlay.opts.toggle('useImageCache')" type="button"
                       class="btn btn-blue-toggle btn-xs x-small nopad overlayOpts overlayOpts-useImageCache"
                       title="Use image cache (yes), or open video directly (no)">Use Cache</button>
+                    <span class="small">frames come from the image cache (on) or from the video itself (off)</span>
+                  </div>
+                </div>
+                <div class="block settings-section">
+                  <div class="block-header small">Live video (without cache)</div>
+                  <div>
                     <button value="Two Buffers" onclick="overlay.opts.toggle('useTwoBuffers')" type="button"
                       class="btn btn-blue-toggle btn-xs x-small nopad overlayOpts overlayOpts-useTwoBuffers"
-                      title="Without cache, keep the next frame ready in a second buffer (yes), or use the video alone (no)">Two Buffers</button>
+                      title="Keep the next frame ready in a second buffer (yes), or use the video alone (no)">Two Buffers</button>
                     <button value="Frame Snapshot" onclick="overlay.opts.toggle('useFrameSnapshot')" type="button"
                       class="btn btn-blue-toggle btn-xs x-small nopad overlayOpts overlayOpts-useFrameSnapshot"
-                      title="Without cache, copy each frame shown onto a canvas of the video size, and draw from it (yes), or draw from the video (no)">Snapshot</button>
-                    <span id="cache-status"></span>
+                      title="Copy each frame shown onto a canvas of the video size, and draw from it (yes), or draw from the video (no)">Snapshot</button>
+                  </div>
+                </div>
+                <div class="block settings-section">
+                  <div class="block-header small">Image cache</div>
+                  <div>
+                    <label class="small">Size (frames)
+                      <input type="text" value="1000" size="5" id="videoCacheSize" autocomplete="off"
+                        onchange="videoControl.onVideoCacheParamsChanged(event)"
+                        title="Images kept in the cache. Try 10 if the interface is slow when using Image Diff"></label>
+                    <label class="small" title="Frames held / size, Q: frames waiting to be loaded">Held
+                      <span id="cache-status"></span></label>
+                    <div></div>
+                    <label class="small"><input type="checkbox" id="showVideoCacheStatus"
+                        onclick="if (videoCacheStatus) videoCacheStatus.setEnabled(this.checked)"> Show the cache on the chronogram</label>
+                    <div class="small">Preload around the current frame (0 to 10000):</div>
+                    <label class="small">Before
+                      <input type="text" value="50" size="5" id="preloadSpanBefore" autocomplete="off"
+                        onchange="videoControl.onPreloadParamsChanged()"></label>
+                    <label class="small">After
+                      <input type="text" value="100" size="5" id="preloadSpanAfter" autocomplete="off"
+                        onchange="videoControl.onPreloadParamsChanged()"></label>
+                    <div></div>
                     <button value="Preload" onclick="videoControl.preloadCache()" type="button"
                       class="btn btn-info btn-xs x-small nopad " title="Preload images around current frame">Preload</button>
                     <button value="Cancel" onclick="videoControl.cancelCacheQueue()" type="button"
@@ -297,7 +326,7 @@
                   </div>
                 </div>
                 <div class="block settings-section">
-                  <div class="block-header small">Frame loading</div>
+                  <div class="block-header small">Frame loading (cache and live video)</div>
                   <div>
                     <div class="small">Frames prepared after a step or during cache play (0 to 20):</div>
                     <label class="small">Ahead
@@ -1338,10 +1367,6 @@
                         <label><input type="checkbox" checked="true" id="showTagsChrono"
                             onclick="chrono.display.onChanged()" />Show Tags</label>
                       </div>
-                      <div class="checkbox">
-                        <label><input type="checkbox" id="showVideoCacheStatus"
-                            onclick="if (videoCacheStatus) videoCacheStatus.setEnabled(this.checked)" />Show Video Cache status</label>
-                      </div>
                     </div>
                   </div>
                     
@@ -1512,16 +1537,6 @@
                         title="Delete obsolete events: no associated tag or low DM or inside excludeRects">Clean
                         obsolete Events</button>
 
-                    </div>
-                  </div>
-                  <div class='subpanel collapsible'>
-                    <label>Video caching</label>
-                    <div>
-                      <div class="inline-block">
-                        <b>Caching of video frames</b><br>
-                        Cache size (try 10 is interface is slow when using image diff) <input type="text" value="1000"
-                          size="4" id="videoCacheSize" onchange="videoControl.onVideoCacheParamsChanged(event)">
-                      </div>
                     </div>
                   </div>
                 </div>

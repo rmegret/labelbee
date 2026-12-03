@@ -34,6 +34,8 @@ export function VideoControl(videoTagId, page) {
   this.isValidVideo = false;
   this.seekWallTime = 0;
   this.seekTiming = false;
+  // Speed of the frames shown, for the page (frameTiming()): the last seek, the recent frames of a play
+  this.timing = { kind: undefined, seekMs: 0, presented: [], presentedAt: 0 }
   this.playbackRate = 1;
   this.playingState = 'paused'
   this.videoname = "unknownVideo";
@@ -147,6 +149,18 @@ VideoControl.prototype.onVideoCacheParamsChanged = function (event) {
   // Update GUI
   $('#videoCacheSize').val(String(this.videoCache.opts.videoCacheSize))
 };
+// "Image cache" of the video settings: the frames preloaded around the current one. A bad entry goes back to the value in use
+VideoControl.prototype.onPreloadParamsChanged = function () {
+  const read = (id, current) => {
+    const text = $(id).val().trim()
+    const n = Number(text)
+    const value = text !== '' && Number.isInteger(n) && n >= 0 && n <= 10000 ? n : current
+    $(id).val(String(value))
+    return value
+  }
+  this.preloadSpanBefore = read('#preloadSpanBefore', this.preloadSpanBefore)
+  this.preloadSpanAfter = read('#preloadSpanAfter', this.preloadSpanAfter)
+};
 // "Frame loading" of the video settings. An entry that is not a whole number in range goes back to the value in use
 VideoControl.prototype.onFrameLoadingParamsChanged = function () {
   const read = (id, current, max) => {
@@ -213,6 +227,7 @@ VideoControl.prototype.play = function (direction, options) {
   this.pause()
   this.playingState = direction > 0 ? "playingForwards" : "playingBackwards"
   this.player.prepare(direction, options)
+  this.timing.presented = [] // the rate of this play only
   if (this.isPlayEnd(this.getRequestedFrame())) { this.pause(); return; }
   this.player.start()
   this.updateNavigationView();
@@ -274,7 +289,7 @@ VideoControl.prototype.setMode = function (mode) {
   else this.seekFrame(frame)
 };
 VideoControl.prototype.startSeekTimer = function () {
-  this.seekWallTime = new Date().getTime();
+  this.seekWallTime = performance.now();
   this.seekTiming = true;
 };
 
@@ -553,14 +568,39 @@ VideoControl.prototype.present = function (source, frame, picture) {
   this.currentFrame = frame;
   this.currentImage = picture === this.live.element ? undefined : picture; // the <video> is read when drawn, no copy
   frameMark('presented', frame) // the picture is the current one: after the snapshot, if any
-  if (this.seekTiming) {
-    this.seekTiming = false;
-    if (logging.frameEvents)
-      console.log("Seek frame " + frame + ": elapsed=" + (new Date().getTime() - this.seekWallTime) / 1000.0 + " s");
-  }
+  this.noteTiming()
   this.clearWaiting() // the frame views below show it
   if (this.currentMode != "cache-preview" && this.isPlayEnd(this.currentFrame)) this.pause(); // the model first, then the views
   this.page.currentFrameReady() // picture and frame are set: the views follow (refresh.frame)
+};
+
+// Notes how long the frame just presented took: from its request for a seek, from the frame before for a play
+VideoControl.prototype.noteTiming = function () {
+  const now = performance.now()
+  const timing = this.timing
+  timing.presentedAt = now
+  if (this.playingState != "paused") {
+    timing.kind = 'play'
+    timing.presented.push(now)
+    if (timing.presented.length > 25) timing.presented.shift()
+  } else if (this.seekTiming) {
+    timing.kind = 'seek'
+    timing.seekMs = now - this.seekWallTime
+    if (logging.frameEvents)
+      console.log("Seek elapsed=" + timing.seekMs / 1000.0 + " s");
+  }
+  this.seekTiming = false
+};
+// The speed of the frame just presented, or undefined (no frame since the video was loaded):
+// {kind: 'play', fps: rate of the last frames shown, since: ms since the frame was presented}, or
+// {kind: 'seek', ms: from the request to the frame presented, since: ...}
+VideoControl.prototype.frameTiming = function () {
+  const { kind, seekMs, presented, presentedAt } = this.timing
+  const since = performance.now() - presentedAt
+  if (kind == 'seek') return { kind, ms: seekMs, since }
+  if (kind == 'play' && presented.length > 1)
+    return { kind, fps: 1000 * (presented.length - 1) / (presented[presented.length - 1] - presented[0]), since }
+  return undefined
 };
 
 // #MARK ## Loading
@@ -581,6 +621,7 @@ VideoControl.prototype.resetFramePath = function () {
   this.requestedFrame = 0
   this.savedFrame = 0
   this.seekTiming = false
+  this.timing = { kind: undefined, seekMs: 0, presented: [], presentedAt: 0 }
 };
 
 // WARNING: DEPRECATED. Use loadVideo2 instead

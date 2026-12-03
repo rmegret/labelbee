@@ -1466,3 +1466,45 @@ def test_zb_9q_the_snapshot_button_of_the_side_panel(ui):
     assert ui.js(active) == [True, True]
     ui.js("() => document.querySelectorAll('.overlayOpts-useFrameSnapshot')[0].click()")
     assert ui.js("videoControl.live.opts.snapshot") is False and ui.js(active) == [False, False]
+
+
+# Slice 9 step 9ad: the video settings dialog is organised by topic, the Video panel shows the speed of the frames
+
+def test_zb_9ad_the_dialog_sections_follow_the_topics(ui):
+    _open(ui)
+    titles = ui.js("() => [...document.querySelectorAll('#dialog-video-settings .settings-section > .block-header')]"
+                   ".map((h) => h.textContent.trim())")
+    assert titles == ["Frame source", "Live video (without cache)", "Image cache", "Frame loading (cache and live video)",
+                      "Video Display", "Toolbar"]
+    section = "(id) => document.getElementById(id).closest('.settings-section').querySelector('.block-header').textContent.trim()"
+    for id, title in (("videoCacheSize", "Image cache"), ("showVideoCacheStatus", "Image cache"), ("cache-status", "Image cache"),
+                      ("preloadSpanBefore", "Image cache"), ("preloadSpanAfter", "Image cache"),
+                      ("lookAheadBuffer", "Frame loading (cache and live video)")):
+        assert ui.js(section, id) == title, id
+    assert ui.js("() => document.querySelectorAll('#videoCacheSize, #showVideoCacheStatus').length") == 2   # one each: no copy left
+
+
+def test_zb_9ad_the_preload_span_fields_set_the_control(ui):
+    _open(ui)
+    assert ui.js("() => [videoControl.preloadSpanBefore, videoControl.preloadSpanAfter]") == [50, 100]
+    ui.page.click("#video-settings-button")
+    _set_field(ui, "preloadSpanBefore", "7")
+    _set_field(ui, "preloadSpanAfter", "12")
+    assert ui.js("() => [videoControl.preloadSpanBefore, videoControl.preloadSpanAfter]") == [7, 12]
+    for name, value in (("preloadSpanBefore", ""), ("preloadSpanBefore", "-1"), ("preloadSpanAfter", "1.5"),
+                        ("preloadSpanAfter", "10001"), ("preloadSpanAfter", "many")):
+        _set_field(ui, name, value)
+        assert ui.js("() => [videoControl.preloadSpanBefore, videoControl.preloadSpanAfter]") == [7, 12], (name, value)
+    assert ui.js("() => ['preloadSpanBefore', 'preloadSpanAfter'].map((id) => document.getElementById(id).value)") == ["7", "12"]
+
+
+def test_zb_9ad_the_panel_shows_the_seek_then_the_play_speed(ui):
+    _open(ui)
+    _seek(ui, 10)
+    ui.wait_js("() => /^seek: [0-9.]+ fps, [0-9]+ ms$/.test(document.getElementById('frameTiming').textContent)")
+    assert ui.js("() => videoControl.frameTiming().kind") == "seek"
+    ui.js("() => videoControl.playForwards()")
+    ui.wait_js("() => /^play: [0-9.]+ fps, [0-9]+ ms$/.test(document.getElementById('frameTiming').textContent)")
+    ui.js("() => videoControl.pause()")
+    ui.js("() => videoControl.seekFrame(3)")
+    ui.wait_js("() => /^seek: /.test(document.getElementById('frameTiming').textContent)")

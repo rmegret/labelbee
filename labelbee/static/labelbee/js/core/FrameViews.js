@@ -55,10 +55,21 @@ export const updateFrameFields = instrument("frame", "FrameViews.updateFrameFiel
   $('.currentFrameDiv').html(`<a href="#video_id=${videoManager.currentVideoID}&frame=${videoControl.getCurrentFrame()}" target="_blank">Frame: ${videoControl.getCurrentFrame()}</a>`) // Add link to current frame in Labelbee
 })
 
+// "play: 24.0 fps, 12 ms" or "seek: 11 fps, 87 ms" at the end of the Video panel. Play: the rate of the frames shown, and the
+// ms from the frame shown to the views drawn. Seek: the ms from the request to the views drawn, and the rate that would give
+function updateFrameTiming() {
+  const timing = videoControl.frameTiming()
+  if (!timing) { $('#frameTiming').text(''); return }
+  const ms = timing.kind == 'play' ? timing.since : timing.ms + timing.since
+  const fps = timing.kind == 'play' ? timing.fps : 1000 / ms
+  $('#frameTiming').text(`${timing.kind}: ${fps.toFixed(1)} fps, ${Math.round(ms)} ms`)
+}
+
 // The views that listen to `frame:changed` (the chronogram: time mark, track window) run once the picture, the overlay and the panels are drawn
 export const notifyFrameChanged = instrument("frame", "FrameViews.notifyFrameChanged", function notifyFrameChanged() {
   const frame = videoControl.getCurrentFrame();
   frameMark('drawn', frame); // picture and overlay are drawn (not: shown on the screen)
+  updateFrameTiming()
   $(videoControl).trigger('frame:changed')
   frameMark('views', frame); // the listeners of frame:changed are done
   if (logging.frameTiming) requestAnimationFrame(() => frameMark('animationframe', frame));

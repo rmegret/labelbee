@@ -303,6 +303,7 @@ It covers topic C of [ADR 0018](0018-dependency-cleanup.md#topics) and the video
 | 9aa frame at | one `VideoCanvas.frameAt(mediaTime)` for the rVFC reports (`_load`, native play) | none |
 | 9ab own time | `VideoCanvas` owns frame/time conversion (the seek target keeps the 1 ms epsilon), time text and native play; no `VideoFrame` object; checked against `VideoFrame.js` over many frames and rates | none |
 | 9ac unload | the page no longer loads `extern/VideoFrame.js` (the file stays) | none |
+| 9ad settings | the video settings dialog is grouped by topic (frame source, live video, image cache, frame loading, display, toolbar); the cache size and "show the cache on the chronogram" move into it from the side panel, with new fields for the frames preloaded before and after; `#frameTiming` at the end of the Video panel, filled by `FrameViews` per frame from `VideoControl.frameTiming()` (play: rate and draw ms; seek: request-to-drawn ms and its rate) | UI only: same ids and handlers; the side panel no longer holds the cache size and the cache-on-chrono checkbox |
 
 `VideoWebCodec` and image-sequence drivers are not in this slice.
 
