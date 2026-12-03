@@ -102,6 +102,10 @@ VideoCanvas.prototype.setFrameRate = function (frameRate) {
 
 // #MARK ## Frames and time
 
+// The frame presented at `mediaTime` (rVFC metadata): the time of a frame is exact, so rounding needs no epsilon
+VideoCanvas.prototype.frameAt = function (mediaTime) {
+  return Math.round(mediaTime * this.api.frameRate)
+};
 // The frame the element is at, or is seeking to; with two buffers, the one asked for. During native forward play, the
 // last one presented: currentTime may not have reached it yet (see pause)
 VideoCanvas.prototype.getFrame = function () {
@@ -169,7 +173,7 @@ VideoCanvas.prototype._load = function (frame) {
   return new Promise((resolve) => {
     const watch = () => video.requestVideoFrameCallback((now, metadata) => {
       if (this.load !== load) return
-      if (Math.round(metadata.mediaTime * this.api.frameRate) === frame) resolve(video)
+      if (this.frameAt(metadata.mediaTime) === frame) resolve(video)
       else watch()
     })
     watch()
@@ -325,7 +329,7 @@ VideoCanvas.prototype.followPresentedFrames = function () {
   const next = () => this.element.requestVideoFrameCallback((now, metadata) => {
     if (this.following !== following) return
     next()
-    const frame = Math.round(metadata.mediaTime * this.api.frameRate)
+    const frame = this.frameAt(metadata.mediaTime)
     // Played forward, nothing comes before the start: such a frame was loaded before (ahead, with two buffers)
     if (frame < following.from) return
     following.frame = frame

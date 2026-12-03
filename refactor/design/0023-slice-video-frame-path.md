@@ -300,6 +300,9 @@ It covers topic C of [ADR 0018](0018-dependency-cleanup.md#topics) and the video
 | 9x play loop | `VideoPlay` (`video/VideoPlay.js`) over both drivers: every-frame, backward, cache; pacing; `first`/`last`/`repeat`; `requestLivePicture`, `startPipelinedPlay`, `dropLiveRequest`, `playTick`, `liveTicket`, `seekElement` and the native backward play go; while the loop runs, the reports of the element are ignored (until 9z); a play asks for the frame after the one asked for last, one request ahead; the shown `<video>` picture is copied when the loop asks for another frame | every-frame play paced to the frame rate; cache play asks one frame ahead; a pause shows the frames already asked for, the last one is where it rests; a hover during a play returns to the frame asked for before it |
 | 9y native play | native forward play started by `VideoPlay` (it alone chooses native or loop); the presented frames reach `VideoControl.onPlayFrame` through the driver event `playFrame`; the report without a frame stays in `onFrameChangedVideo2` until 9z | none |
 | 9z timeupdate | no `VideoFrame` callback in the driver; `frameReport` and `onFrameChangedVideo2` removed (`showReported` folded into `onPlayFrame`); `setTwoBuffers` requests the frame asked for last again, since `cancel()` no longer reports; the seek timing log moves to `present` | hidden tab: no coarse updates; switching the buffers loads the frame again |
+| 9aa frame at | one `VideoCanvas.frameAt(mediaTime)` for the rVFC reports (`_load`, native play) | none |
+| 9ab own time | `VideoCanvas` owns frame/time conversion (the seek target keeps the 1 ms epsilon), time text and native play; no `VideoFrame` object; checked against `VideoFrame.js` over many frames and rates | none |
+| 9ac unload | the page no longer loads `extern/VideoFrame.js` (the file stays) | none |
 
 `VideoWebCodec` and image-sequence drivers are not in this slice.
 
