@@ -553,7 +553,7 @@ object (not parsed from a string) and `setTags` it; `null` gives a red message "
 function returns `undefined` immediately (asynchronous call), so `loadEvents` always takes its "ERROR setTags: Invalid
 tag information" branch (invisible, see BEH-727) and never sets `basedOn` for tags. Net: server tag loading does not
 work in the repo as read; tags are loaded from local files (BEH-722) or from the CSV import (BEH-737). Also called with a URL from
-the obsolete `VideoControl.onVideoLoaded`.
+the obsolete `onVideoLoaded` (`video/VideoSession.js`).
 
 - **Group:** CAP-703
 - **Origin:** accident

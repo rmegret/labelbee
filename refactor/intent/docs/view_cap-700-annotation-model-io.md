@@ -603,7 +603,7 @@ object (not parsed from a string) and `setTags` it; `null` gives a red message "
 function returns `undefined` immediately (asynchronous call), so `loadEvents` always takes its "ERROR setTags: Invalid
 tag information" branch (invisible, see [BEH-727](#beh-727-loading-an-event-tracks-file-from-the-server "Loading an event (Tracks) file from the server")) and never sets `basedOn` for tags. Net: server tag loading does not
 work in the repo as read; tags are loaded from local files ([BEH-722](#beh-722-load-tags-from-a-local-file "Load Tags from a local file")) or from the CSV import ([BEH-737](#beh-737-import-of-a-tags-csv-tracks-and-tags-together "Import of a tags CSV (Tracks and Tags together)")). Also called with a URL from
-the obsolete `VideoControl.onVideoLoaded`.
+the obsolete `onVideoLoaded` (`video/VideoSession.js`).
 
 - **Group:** [CAP-703](view_capabilities.md#cap-703-server-load-and-save "Server load and save")
 - **Origin:** accident

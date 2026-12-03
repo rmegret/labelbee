@@ -27,6 +27,7 @@ export const logging = {
   store: false,
   storeCheckValid: false,
   refresh: false, // echo each refresh entry to the console and record its trigger (caller); the log itself is always recorded
+  frameTiming: false, // record the time marks of the frame path in refreshLog (frameMark, ADR 0023 step 9a)
   tagMissCenter: true // log a tag without center (partial tag, e.g. loaded from an events CSV) instead of failing
 };
 
@@ -149,6 +150,13 @@ function echoRefresh(e) {
 /* An instant entry (no duration) */
 export function logRefresh(phase, what) {
   pushRefresh(phase, what);
+}
+
+/* A time mark of the frame path (ADR 0023): an instant entry with phase `mark`, only while `logging.frameTiming`.
+ * `what`: requested, ready, presented, drawn, views, animationframe or decode; `frame` and the fields of `data` are added to the entry */
+export function frameMark(what, frame, data) {
+  if (!logging.frameTiming) return;
+  Object.assign(pushRefresh("mark", what), data, { frame });
 }
 
 /* Runs `fn` and logs it as `phase` with its duration; entries logged while it runs are nested one level deeper. Returns its result */

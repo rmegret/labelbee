@@ -4,29 +4,19 @@
 //   cachedFramesRuns  [{startFrame, endFrame, status}] consecutive frames of the same status (a run can be 1 frame long)
 //
 // The strip is drawn with d3 in the x axis group, just below the frame axis (it does not overlap it).
-// Off by default. While off, no callback is installed in the VideoCache and nothing is computed.
+// The cache reports its content (VideoControl.cacheStatus()). Off by default: while off, no callback is installed in the
+// cache and nothing is computed.
 // Frames are chronogram frames (cache frame minus the frame offset of the video).
 
 export const LOADED = "loaded";
 export const PENDING = "pending";
 export const PROCESSING = "processing";
-const STATUS_OF_STATE = { incache: LOADED, inqueue: PENDING, inprocess: PROCESSING }; // VideoCache item.state -> status
+const STATUS_OF_STATE = { ready: LOADED, queued: PENDING, decoding: PROCESSING }; // frame state of the cache -> status
 const COLOR = { [LOADED]: "#2ca02c", [PENDING]: "#ffd400", [PROCESSING]: "#ff8c00" };
 
-// Frames of `url` held by the VideoCache LRU, with status loaded/pending, sorted by frame.
-// Reads the LRU without touching its recency order.
-export function collectCachedFrames(lrucache, url, frameOffset) {
-  const prefix = url + ":";
-  const frames = [];
-  lrucache.forEach(function (key, item) {
-    if (!key.startsWith(prefix)) return;
-    const status = item && STATUS_OF_STATE[item.state];
-    if (!status) return;
-    const frame = Number(key.slice(prefix.length)) - frameOffset;
-    if (Number.isFinite(frame)) frames.push({ frame, status });
-  });
-  frames.sort((a, b) => a.frame - b.frame);
-  return frames;
+// Frames reported by the cache ({frame, state}, sorted by frame) -> {frame, status} in chronogram frames
+export function collectCachedFrames(frames, frameOffset) {
+  return frames.map((f) => ({ frame: f.frame - frameOffset, status: STATUS_OF_STATE[f.state] }));
 }
 
 // cachedFrames (sorted) -> intervals of consecutive frames with the same status
@@ -41,12 +31,12 @@ export function toRuns(cachedFrames) {
 }
 
 export class VideoCacheStatus {
-  // axes: ChronoAxes (xScale, chronoGroup, jQuery events); videoCache: VideoCache
-  // getSource(): {url, frameOffset} of the video currently displayed
-  constructor(axes, videoCache, getSource, { y = 21, height = 8 } = {}) {
+  // axes: ChronoAxes (xScale, chronoGroup, jQuery events); video: VideoControl (cacheStatus(), watchCacheStatus())
+  // getFrameOffset(): of the video currently displayed
+  constructor(axes, video, getFrameOffset, { y = 21, height = 8 } = {}) {
     this.axes = axes;
-    this.videoCache = videoCache;
-    this.getSource = getSource;
+    this.video = video;
+    this.getFrameOffset = getFrameOffset;
     this.y = y;
     this.height = height;
     this.enabled = false;
@@ -70,11 +60,11 @@ export class VideoCacheStatus {
     if (enabled === this.enabled) return;
     this.enabled = enabled;
     if (enabled) {
-      this.videoCache.onStatusChanged = this._onCacheChange;
+      this.video.watchCacheStatus(this._onCacheChange);
       this.g.style("display", null);
       this.update();
     } else {
-      if (this.videoCache.onStatusChanged === this._onCacheChange) this.videoCache.onStatusChanged = null;
+      this.video.unwatchCacheStatus(this._onCacheChange);
       if (this._raf) cancelAnimationFrame(this._raf);
       this._raf = 0;
       this.cachedFrames = [];
@@ -87,8 +77,7 @@ export class VideoCacheStatus {
   // Recompute the lists from the cache, then redraw
   update() {
     if (!this.enabled) return; // guard: no work while off
-    const { url, frameOffset } = this.getSource();
-    this.cachedFrames = collectCachedFrames(this.videoCache.lrucache, url, frameOffset);
+    this.cachedFrames = collectCachedFrames(this.video.cacheStatus().frames, this.getFrameOffset());
     this.cachedFramesRuns = toRuns(this.cachedFrames);
     this.refresh();
   }

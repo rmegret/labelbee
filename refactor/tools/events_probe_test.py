@@ -30,13 +30,13 @@ INSTALL = """() => {
   };
   const wrap = (o, label, m) => { const f = o[m]; o[m] = function (...a) { return around(label + m + '()', f, this, a); }; };
   for (const m of ['update', 'rebuild', 'chrono', 'chronoHeight', 'overlayRebuild', 'overlayUpdate', 'form', 'zoom', 'frame', 'selection']) wrap(refresh, 'refresh.', m);
-  for (const m of ['seekFrame', 'onFrameChanged', 'hardRefresh', 'refresh']) wrap(videoControl, 'videoControl.', m);
+  wrap(videoControl, 'videoControl.', 'seekFrame');
   wrap(overlay, 'overlay.', 'hardRefresh');
   return listeners.sort();
 }"""
 
 IMAGES = """() => { const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
-  videoControl.videoCache.getImageForce = async () => { const i = new Image(); i.src = png; await i.decode(); return i; }; }"""
+  videoControl.videoCache.decoder.decode = async () => { const i = new Image(); i.src = png; await i.decode(); return i; }; }"""
 
 PLOT = """() => { const m = chrono.axes.chronoGroup.node().getScreenCTM(); const r = chrono.axes.xScale.range();
   const p = new DOMPoint((r[0] + r[1]) / 2, chrono.axes.yScale.range()[1] / 2).matrixTransform(m); return [p.x, p.y]; }"""

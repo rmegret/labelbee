@@ -195,6 +195,40 @@ and is its own commit series and review. The next slice is chosen after the prev
   - (23) phones and narrow layout [x] Done key, long press creates a box, sidebar covers handles
   - (24) quick fixes [x] blank or taken ID refused (DEBT-844), listing errors shown, C13 runs
   - (25) review fixes [x] default safe; failed edits stay consistent; tap position; smallest ID
+- [~] **Slice 9: video frame path and derived data** (maintainer, 2026-11-30; [ADR 0023](design/0023-slice-video-frame-path.md) proposed; [Q63](QUESTIONS.md#q63)-[Q72](QUESTIONS.md#q72) answered). Steps:
+  - [x] analysis: [14](analysis/14-video-frame-path.md), frame states and derived data mapped.
+  - [x] 9a measure: time marks, timing script, [baseline](analysis/14-video-frame-path.md#baseline).
+  - [x] 9b pin: tests added; Vid17 found; label pass dominates derived timing.
+  - [x] 9c fixes: Vid1, Vid4, Vid7, Vid10, Vid17 and first-frame decode fixed.
+  - [x] 9d derive: pure stages in `derive/`; `ChronoData.js` owns the result.
+  - [x] 9e single result: the redraw no longer recomputes tag intervals.
+  - [x] 9f derive speed: labels by ID; pass up to ~6x faster.
+  - [x] 9g frame states and play flows; preview video removed: Ctrl+Space is pipelined.
+  - [x] 9h present callback: cached pictures cannot mix with overlays.
+  - [x] 9i page fields: none in drivers; video session file.
+  - [x] 9j drivers behind `VideoControl`; native play reports the presented frames.
+  - [x] 9k speed: no `Image.decode()`; the cache decodes one frame ahead.
+  - [x] 9l two-buffer mode on the live video, with a switch (off).
+  - [x] 9m a run of arrow steps draws frames on the way.
+  - [x] 9n fields for frames prepared and waiting delay; second Two Buffers button.
+  - [x] 9o frame views in `core/FrameViews.js`, run by refresh; `VideoControl` only signals; one `drawCurrent`.
+  - [x] 9p `refresh.frame()` runs one step per view; panels out of `hardRefresh`; `currentFrameReady`.
+  - [x] 9q option "Snapshot": live frame copied to one video-size canvas at present; default off; timings and memory measured.
+  - [x] 9r wait for a late frame shown by `refresh.waiting()`; `VideoCanvas.snapshot()` and `snapshotIfOn()`.
+  - [x] 9s dead `nextSeekFocusWindow` and `gotoEvent_seekCB` deleted.
+  - [x] 9t time mark `presented` between `ready` and `drawn`.
+  - [x] 9u design of the request contract and `VideoPlay` (ADR 0023 Decision 5).
+  - [x] 9v `VideoCache.request` display option: replaces the queued display request, answered `null`.
+  - [x] 9v2 hover shows the frames on the way: display requests, answers newer than the last shown.
+  - [x] 9w live video answers `request` (one active, one queued, `force`); a seek pauses the play; `loadStep` out.
+  - [x] 9w2 `force` for the cache; an answer is shown if not `null` and of the same video; `stepRun` and `stride` out.
+  - [x] 9x `VideoPlay`: one paced request loop for every-frame, backward and cache play; segment, `repeat`.
+  - [x] 9y native forward play started by `VideoPlay`; presented frames reach `onPlayFrame`.
+  - [x] 9z the driver no longer uses the `VideoFrame` callback; frames come from `request()` or `playFrame`.
+  - [x] 9aa one `frameAt(mediaTime)` in `VideoCanvas` for the frames of the rVFC reports.
+  - [x] 9ab `VideoCanvas` owns frame/time conversion, time text and play: no `VideoFrame` object.
+  - [x] 9ac the page no longer loads `VideoFrame.js` (the file stays).
+  - [x] 9ad video settings by topic (source, live, cache, loading); the Video panel shows the play/seek speed.
 
 Backlog, unordered, not commitments (module names from `intent/modules.md`):
 
@@ -245,3 +279,4 @@ budget. They can be revisited when a slice needs them.
 - [ADR 0020](design/0020-dev-webapp-data-roots.md): dev webapp, allowed data folders (accepted 2026-11-27)
 - [ADR 0021](design/0021-notification-center.md): notification center (accepted 2026-11-28)
 - [ADR 0022](design/0022-id-conflict-policy-wrongid-dialog.md): taken-ID policy, wrongID dialog (implemented; some defaults await review)
+- [ADR 0023](design/0023-slice-video-frame-path.md): slice 9, video frame path, replaceable video driver, derived data (proposed)

@@ -13,7 +13,7 @@ const GROUPS = [
   ["component", "Chronogram axes and drag components", "The components do not know their listeners", "constructor callbacks, one per signal (Q52)"],
 ];
 const EVENTS = [
-  { id: "Evt1", group: "cross", obj: "videoControl", ev: "frame:changed", by: "video/VideoControl.js", fn: "onFrameChanged", when: "At the end of every frame change, after hardRefresh() has redrawn the overlay.", related: ["Evt12", "Evt13", "Evt15", "Evt19"], listeners: [
+  { id: "Evt1", group: "cross", obj: "videoControl", ev: "frame:changed", by: "core/FrameViews.js", fn: "notifyFrameChanged", when: "At the end of every frame change (refresh.frame), after overlay.hardRefresh() and the panels.", related: ["Evt12", "Evt13", "Evt15", "Evt19"], listeners: [
     L("updateTimeMark", F.render, "moves the time mark to the current frame", { up: true }),
     L("(inline) fires trackWindow:change", F.chrono, "passes the signal on", { up: true, fires: "Evt3" }),
     { ...span("draws the track window span (second time for this frame)"), up: true }] },
@@ -38,7 +38,7 @@ const EVENTS = [
     span("draws the span, before the old frame is back")] },
 ];
 // scanned sites that only dead code reaches (Evt17)
-const DEAD_WHERE = /^(nextSeekFocusWindow|VideoControl\.onVideoLoaded|VideoCache\.onVideoLoaded)$|(^| › )(nextSeekFocusWindow|gotoEvent_seekCB)( › |$)/;
+const DEAD_WHERE = /^(nextSeekFocusWindow|onVideoLoaded|VideoCache\.onVideoLoaded)$|(^| › )(nextSeekFocusWindow|gotoEvent_seekCB)( › |$)/;
 const DEAD_ROWS = [
   ["Listened, never fired (Evt16)", [["videoControl previewframe:changed", "3 listeners in chrono/"], ["videoControl videosize:changed", "1 listener, overlay/Overlay.js"]]],
   ["Used only by code nothing calls (Evt17)", [["nextSeekFocusWindow", "would subscribe frame:changed once"], ["VideoCache.onVideoLoaded", "fires videoCache video:loaded, no listener"], ["VideoControl.onVideoLoaded", "holds the only tags load of a video load, so none happens (Evt18)"]]],
@@ -169,7 +169,7 @@ They fit in one picture. The other ${n.other} sites (user input, libraries, time
 <h2 id="ev-detail">Event detail</h2>
 ${cards}
 <h2 id="ev-chains">Chains by user action</h2>
-<p>Recorded in the browser. Indentation: called or fired by the line above. A line back at the left margin was started later, from outside the app (video or timer). <code>hardRefresh()</code> and <code>onFrameChanged()</code> are on <code>videoControl</code>. Video mode only. <code>focusTrackWindow</code> was subscribed during the recording and has no line of its own: it is what fires <code>axes:changed</code> inside <code>trackWindow:change</code>.</p>
+<p>Recorded in the browser. Indentation: called or fired by the line above. A line back at the left margin was started later, from outside the app (video or timer). <code>notifyFrameChanged()</code> is in <code>core/FrameViews.js</code>, the last step of <code>refresh.frame</code>. Video mode only. <code>focusTrackWindow</code> was subscribed during the recording and has no line of its own: it is what fires <code>axes:changed</code> inside <code>trackWindow:change</code>.</p>
 ${chains}
 <h2 id="ev-findings">Findings</h2>
 <div class="wide"><table><tr><th>ID</th><th>Severity</th><th>Finding</th><th>Evidence</th></tr>${findings.map((f) => `<tr><td>${f.id}</td><td>${f.sev}</td><td>${md(f.text)}</td><td>${md(f.ev)}</td></tr>`).join("")}</table></div>

@@ -272,12 +272,12 @@ function initChrono() {
   $(videoControl).on("frame:changed", updateTimeMark);
   $(videoControl).on("previewframe:changed", updatePreviewTimeMark);
 
-  $(videoControl).on("frame:changed", function () {
+  // The track window follows the frame: its span is redrawn, and with "Follow" on the x domain is moved to it (focusTrackWindow)
+  function signalTrackWindowChange() {
     $(chrono).trigger("trackWindow:change");
-  });
-  $(videoControl).on("previewframe:changed", function () {
-    $(chrono).trigger("trackWindow:change");
-  });
+  }
+  $(videoControl).on("frame:changed", signalTrackWindowChange);
+  $(videoControl).on("previewframe:changed", signalTrackWindowChange);
 
   $(chrono.axes).on("axes:clicked", onAxesClick);
   $(chrono.axes).on("axes:dblclick", onAxesDblClick);
@@ -332,8 +332,8 @@ function initChrono() {
   // Video cache status strip under the frame axis (ADR 0012), toggled by Options/Chronogram. Off by default.
   {
     if (videoCacheStatus) videoCacheStatus.destroy();
-    setPageObject("videoCacheStatus", new VideoCacheStatus(chrono.axes, videoControl.videoCache, function () {
-      return { url: videoControl.video.src, frameOffset: getVideoInfo().frameoffset };
+    setPageObject("videoCacheStatus", new VideoCacheStatus(chrono.axes, videoControl, function () {
+      return getVideoInfo().frameoffset;
     }));
     videoCacheStatus.setEnabled($("#showVideoCacheStatus").prop("checked"));
   }
@@ -342,7 +342,7 @@ function initChrono() {
   {
     chrono.keyframes = new VideoKeyframes();
     function loadKeyframes() {
-      var url = videoControl.video.src;
+      var url = videoControl.getVideoUrl();
       if (!url) return;
       chrono.keyframes.load(url).then(syncKeyframesOption);
       syncKeyframesOption(); // keyframes of the previous video are gone

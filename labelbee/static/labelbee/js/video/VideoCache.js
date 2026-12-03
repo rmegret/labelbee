@@ -1,13 +1,13 @@
 /*
  * VideoCache: random access to the frames of a video, with an LRU of decoded frames and a priority queue of
  * decodes (refactor slice 8 step 5, ADR 0015). Moved verbatim from VideoControl.js (the block that ended with
- * `END VIDEOCACHE`); no behavior change. `VideoControl` builds it (`new VideoCache(this)`) through the global installed by
- * labelbeeBridge.js, at `init()` time.
+ * `END VIDEOCACHE`); no behavior change. A frame is decoded by `decoder` (SeekDecoder.js). `VideoControl` builds it
+ * (`new VideoCache(this)`) through the global installed by labelbeeBridge.js, at `init()` time.
  *
  * Libraries stay classic globals (ADR 0015 decision 1): `$` (jQuery) and `LRUCache` (extern/lru_cache-master), both
  * read at call time.
  */
-import { logging } from '../core/Notifier.js';
+import { SeekDecoder } from './SeekDecoder.js';
 
 /**
   * VideoCache provides random access to individual frames in a video
@@ -17,32 +17,22 @@ export function VideoCache(videoControl, videoCacheTagId) {
   let videoCache = this;
   videoCache.opts = {
     videoCacheSize: 1000,
+    // Frames to expect after a step or during play, further on and behind: whoever knows the direction asks for them
+    // as the prefetch of its request (VideoControl). 0: none
+    lookAheadBuffer: 1,
+    lookBackBuffer: 0,
     decodeTimeoutMs: 15000 // a decode that takes longer is abandoned (failed), the queue goes on
   }
   this.queryQueue = []
   this.onStatusChanged = null // optional callback, called whenever the cache content or queue changed
+  this.onCountsChanged = null // the same moments, for the counts shown by the owner
   this.currentQuery = null // query being decoded (state 'inprocess'), not in queryQueue
   this.failedDecodeFrames = new Set() // keys url:frame whose last decode failed (ADR 0013)
   this.abortFlag = false
   this.preloading = false
-  this.video = document.createElement('video');
-  $(this.video).addClass('videoCache')
-  //this.video.addEventListener('timeupdate', 
-  //      function() {videoCache.onFrameChanged()}, false);
   this.videoControl = videoControl
   this.lrucache = new LRUCache(Number(videoCache.opts.videoCacheSize))
-  this.canvas = document.createElement('canvas'); // Precreated canvas
-  this.ctx = this.canvas.getContext('2d');
-}
-
-// GUI method
-VideoCache.prototype.onVideoCacheParamsChanged = function (event) {
-  // Read from GUI
-  let cacheSize = $('#videoCacheSize').val()
-  this.setCacheSize(cacheSize)
-
-  // Update GUI
-  $('#videoCacheSize').val(String(this.opts.videoCacheSize))
+  this.decoder = new SeekDecoder()
 }
 
 // Model methods
@@ -55,20 +45,6 @@ VideoCache.prototype.setCacheSize = function (size) {
   console.log('VideoCache: new size ', psize)
   this.opts.videoCacheSize = psize
   this.lrucache.setLimit(psize)
-}
-VideoCache.prototype.loadVideo = function (url) {
-  this.isValidVideo = false;
-  this.name = url;
-  this.video.src = url;
-  // Update of display handled in callback onVideoLoaded
-}
-VideoCache.prototype.onVideoLoaded = function (event) {
-  if (logging.videoEvents)
-    console.log('VideoCache.onVideoLoaded', event)
-
-  console.log('VideoCache.onVideoLoaded: VIDEO loaded ', this.video.src)
-  this.isValidVideo = true;
-  $(this).trigger('video:loaded')
 }
 VideoCache.prototype.preloadFrames = async function (videoUrl, frames, fps) {
   let images = []
@@ -129,11 +105,58 @@ VideoCache.prototype.resetCache = function () {
   this.updateStatus()
 }
 
+VideoCache.prototype.counts = function () {
+  return { used: this.lrucache.size, capacity: this.opts.videoCacheSize, queued: this.queryQueue.length }
+}
+
+// #MARK ## As a driver (ADR 0023)
+// The member names of the driver interface, over the functions below, which take the video and its frame rate with each
+// call. `source` gives both at call time: {url(), frameRate()}. Frames are those of the video file
+VideoCache.prototype.open = function (source) {
+  this.source = source
+}
+Object.defineProperty(VideoCache.prototype, 'capacity', { get: function () { return this.opts.videoCacheSize } })
+// Resolves with the picture of exactly that frame, ahead of the prefetches; rejects CANCELED, QUEUE_FULL or an error.
+// `prefetch` (optional): other frames, in order of priority, decoded right after it.
+// `options.display`: the request is for the picture shown. Only one is waited for behind the decode in process: it
+// replaces the one still queued, which resolves with null (its frame stays queued, as a prefetch). The decode in process
+// is answered, unless the request is `force` (a jump) or for the same frame: then the earlier display request, even in process, is answered null
+// (its decode goes on: a new time on the hidden element could cancel it, not exposed yet)
+VideoCache.prototype.request = function (frame, prefetch, options) {
+  return this.getFrameImageAsync(this.source.url(), frame, this.source.frameRate(), prefetch, options)
+}
+VideoCache.prototype.peek = function (frame) {
+  return this.getFrameImageSync(this.source.url(), frame)
+}
+VideoCache.prototype.prefetch = function (frames) {
+  return this.preloadFrames(this.source.url(), frames, this.source.frameRate())
+}
+VideoCache.prototype.cancel = function () {
+  this.cancelQueue()
+}
+VideoCache.prototype.crop = function (frame, rect) {
+  return this.getFrameCropDataURL(this.source.url(), frame, this.source.frameRate(), rect)
+}
+
+// Public names of the item states; an item in any other state is not reported
+VideoCache.FRAME_STATES = Object.freeze({ inqueue: 'queued', inprocess: 'decoding', incache: 'ready' })
+// Raw cache status of the video open: the counts (of the whole cache) and its frames, [{frame, state}] sorted by frame.
+// Reads the LRU without touching its recency order
+VideoCache.prototype.status = function () {
+  const prefix = this.source.url() + ':'
+  const frames = []
+  this.lrucache.forEach(function (key, item) {
+    if (!key.startsWith(prefix)) return
+    const state = item && VideoCache.FRAME_STATES[item.state]
+    const frame = Number(key.slice(prefix.length))
+    if (state && Number.isFinite(frame)) frames.push({ frame, state })
+  })
+  frames.sort((a, b) => a.frame - b.frame)
+  return { ...this.counts(), frames }
+}
+
 VideoCache.prototype.updateStatus = function () {
-  let queueSize = this.queryQueue.length
-  let cacheUsed = this.lrucache.size
-  let cacheSize = this.opts.videoCacheSize
-  let status = $('#cache-status').html(`${cacheUsed}/${cacheSize},Q${queueSize}`)
+  if (this.onCountsChanged) this.onCountsChanged()
   if (this.onStatusChanged) this.onStatusChanged() // set only while the chronogram cache status is shown
 }
 
@@ -156,6 +179,10 @@ VideoCache.prototype.getFrameState = function (videoUrl, frame) {
   if (!item) return undefined
   return item.state
 }
+// The state of a frame under its public name (FRAME_STATES), 'absent' when the cache has nothing of it
+VideoCache.prototype.state = function (frame) {
+  return VideoCache.FRAME_STATES[this.getFrameState(this.source.url(), frame)] || 'absent'
+}
 VideoCache.prototype.setFrameState = function (videoUrl, frame, state, image, promise) {
   let key = videoUrl + ':' + frame
 
@@ -166,29 +193,48 @@ VideoCache.prototype.removeFrame = function (videoUrl, frame) {
   let key = videoUrl + ':' + frame
   this.lrucache.remove(key)
 }
+// A request may come with `prefetch`, other frames of the same video in order of priority: after a priority request they
+// wait right after it (at the front when it does not wait), after a regular one at the back. Their answers are not
+// waited for. preloadFrames is the same without a frame asked for
 // Regular request (preload): a new frame goes at the back, a known frame is left as it is
-VideoCache.prototype.enqueueFrame = async function (videoUrl, frame, fps) {
-  return this._enqueue(videoUrl, frame, fps, false)
+VideoCache.prototype.enqueueFrame = async function (videoUrl, frame, fps, prefetch = []) {
+  let promise = this._enqueue(videoUrl, frame, fps)
+  for (let other of prefetch) this._enqueue(videoUrl, other, fps, undefined, true)
+  return promise
 }
 // Priority request (hover, display of the current frame): a new frame goes at the front,
 // a frame waiting in the queue moves to the front; a frame in process or in cache is left as it is
-VideoCache.prototype.enqueueFramePriority = async function (videoUrl, frame, fps) {
-  return this._enqueue(videoUrl, frame, fps, true)
+VideoCache.prototype.enqueueFramePriority = async function (videoUrl, frame, fps, prefetch = []) {
+  let promise = this._enqueue(videoUrl, frame, fps, 0)
+  let place = this._queueIndex(videoUrl + ':' + frame) + 1
+  for (let other of prefetch) {
+    if (other === frame) continue
+    this._enqueue(videoUrl, other, fps, place, true)
+    if (this._queueIndex(videoUrl + ':' + other) === place) place += 1
+  }
+  return promise
 }
-VideoCache.prototype._enqueue = function (videoUrl, frame, fps, priority) {
+VideoCache.prototype._queueIndex = function (key) {
+  return this.queryQueue.findIndex((q) => q.key === key)
+}
+// `place` (priority): the index in the queue where the frame is to wait, or to move forward to; undefined: regular.
+// A prefetch gets no answer if it cannot be queued, and takes the place of no other frame
+VideoCache.prototype._enqueue = function (videoUrl, frame, fps, place, isPrefetch = false) {
   let key = videoUrl + ':' + frame
+  const priority = place !== undefined
 
   let item = this.lrucache.get(key)
   if (item) {
     if (priority && item.state == 'inqueue') {
-      let i = this.queryQueue.findIndex((q) => q.key === key)
-      if (i > 0) this.queryQueue.unshift(this.queryQueue.splice(i, 1)[0])
+      let i = this._queueIndex(key)
+      if (i > place) this.queryQueue.splice(place, 0, ...this.queryQueue.splice(i, 1))
     }
     console.log('videoCache.enqueue: already ' + item.state, key)
     return item.promise
   }
   // The queue never holds more frames than the cache: a priority request makes room, a regular one fails
   if (this.queryQueue.length >= this.opts.videoCacheSize) {
+    if (isPrefetch) return undefined
     if (!priority || this.queryQueue.length === 0) {
       console.log('videoCache.enqueue: queue full, rejected', key)
       return Promise.reject(VideoCache.QUEUE_FULL)
@@ -203,15 +249,32 @@ VideoCache.prototype._enqueue = function (videoUrl, frame, fps, priority) {
   this.setFrameState(videoUrl, frame, 'inqueue', undefined, D.promise())
 
   let query = { videoUrl: videoUrl, frame: frame, fps: fps, key: key, deferred: D, cancelled: false, abandon: null }
-  if (priority) this.queryQueue.unshift(query)
+  if (priority) this.queryQueue.splice(place, 0, query)
   else this.queryQueue.push(query)
   this.updateStatus()
   return D.promise()
 }
-VideoCache.prototype.getFrameImageAsync = async function (videoUrl, frame, fps) {
-  let promise = this.enqueueFramePriority(videoUrl, frame, fps)
+VideoCache.prototype.getFrameImageAsync = async function (videoUrl, frame, fps, prefetch, { display = false, force = false } = {}) {
+  let promise = this.enqueueFramePriority(videoUrl, frame, fps, prefetch)
+  if (display) promise = this._displayAnswer(videoUrl, frame, promise, force)
   this.processQueue()
   return promise
+}
+// The answer of a display request: null, at once, if a newer display request replaces it while it is still queued, or
+// whatever its state if the newer one is forced or is for the same frame (the same decode answers that one)
+VideoCache.prototype._displayAnswer = function (videoUrl, frame, promise, force) {
+  if (!this.displayRequests) this.displayRequests = new Set() // those not answered yet
+  const pending = this.displayRequests
+  const request = { videoUrl, frame }
+  for (const previous of pending)
+    if (force || previous.frame === frame || this.getFrameState(previous.videoUrl, previous.frame) === 'inqueue')
+      previous.replace()
+  const replaced = new Promise((resolve) => { request.replace = () => resolve(null) })
+  pending.add(request)
+  const answer = Promise.race([promise, replaced])
+  const done = () => pending.delete(request)
+  answer.then(done, done)
+  return answer
 }
 VideoCache.prototype.processQueue = async function (force) {
   this.updateStatus()
@@ -226,9 +289,6 @@ VideoCache.prototype.processQueue = async function (force) {
   }
   this.processingQueue = true
 
-  function sleep(ms) {
-    return new Promise(resolve => setTimeout(resolve, ms));
-  }
   try {
     console.log('VideoCache.processQueue: start processing...')
     while (this.queryQueue.length > 0) {
@@ -248,7 +308,7 @@ VideoCache.prototype.processQueue = async function (force) {
         query.abandon = reject
         timer = setTimeout(() => reject(new Error('decode timeout')), this.opts.decodeTimeoutMs)
       })
-      let decoding = this.getImageForce(query.videoUrl, query.frame, query.fps)
+      let decoding = this.decoder.decode(query.videoUrl, query.frame, query.fps)
       decoding.catch(() => {}) // if abandoned, a later failure is not an error
       try {
         let image = await Promise.race([decoding, abandoned])
@@ -275,126 +335,11 @@ VideoCache.prototype.processQueue = async function (force) {
       }
 
       this.updateStatus()
-      console.log('Sleeping...')
-      //await 
-      sleep(20)
     }
   } finally {
     this.processingQueue = false
   }
 
-}
-VideoCache.prototype.getImageForce = async function (videoUrl, frame, fps) {
-  let base64ImageData = await this.getFrameDataURLForce(videoUrl, frame, fps)
-
-  let image = new Image();
-  if (base64ImageData)
-    image.src = base64ImageData;
-  else
-    image.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAP7//wAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw=='
-  await image.decode();
-
-  return image
-}
-VideoCache.prototype.getFrameDataURLForce = async function (videoUrl, frame, fps) {
-  let frameCallback = function (now, metadata) {
-    // Draw as soon as possible
-    //context.drawImage(this.video, 0, 0, w, h);
-    //console.log('frameCallback', metadata)
-    console.log('frameCallback: queried = ', frame, ' received = ', metadata.mediaTime * fps)
-  }
-  await this.seekWithCallback(videoUrl, frame, fps, frameCallback)
-  //let vid = await this.seekToFrame(videoUrl, frame, fps)
-
-  let canvas = this.canvas
-  let context = this.ctx
-  let [w, h] = [this.video.videoWidth, this.video.videoHeight]
-  if ((w != canvas.width) || (h != canvas.height)) {
-    canvas.width = w;
-    canvas.height = h;
-  }
-
-  context.drawImage(this.video, 0, 0, w, h);
-
-  let base64ImageData = canvas.toDataURL('image/jpeg');
-
-  console.log('frameCallback: encoded in base64, len=', base64ImageData.length, base64ImageData.length < 30 ? base64ImageData : 'xxx')
-  return base64ImageData
-}
-VideoCache.prototype.seekToFrame = async function (videoUrl, frame, fps) {
-  return new Promise(async (resolve) => {
-
-    // fully download it first (no buffering):
-    //let videoBlob = await fetch(videoUrl).then(r => r.blob());
-    //let videoObjectUrl = URL.createObjectURL(videoBlob);
-    let video = this.video
-
-    let seekResolve;
-    video.addEventListener('seeked', async function () {
-      if (seekResolve) seekResolve();
-    });
-
-    if (video.currentSrc != videoUrl)
-      video.src = videoUrl;
-
-    // workaround chromium metadata bug (https://stackoverflow.com/q/38062864/993683)
-    while ((video.duration === Infinity || isNaN(video.duration)) && video.readyState < 2) {
-      console.log('videoCache.seekToFrame: duration workaround')
-      await new Promise(r => setTimeout(r, 1000));
-      video.currentTime = 10000000 * Math.random();
-    }
-    let duration = video.duration;
-
-    let frames = [];
-    let interval = 1 / fps;
-    let currentTime = frame / fps + 0.00001;
-
-    if (Math.abs(video.currentTime-currentTime)<0.00005) {
-      console.log('videoCache.seekToFrame: already at currentTime. RESOLVE',currentTime)
-      resolve(video);
-    } else {
-      video.currentTime = currentTime;
-      await new Promise(r => seekResolve = r);
-      resolve(video);
-    }
-  });
-}
-VideoCache.prototype.seekWithCallback = async function (videoUrl, frame, fps, frameCallback) {
-  let video = this.video
-
-  if (video.currentSrc != videoUrl)
-    video.src = videoUrl;
-
-  // Wait for the first frame of a newly loaded video (readyState >= 2) rather than a blind sleep and a random seek
-  if (video.readyState < 2) {
-    await new Promise((resolve, reject) => {
-      let cleanup = () => {
-        video.removeEventListener('loadeddata', onLoaded)
-        video.removeEventListener('error', onError)
-      }
-      let onLoaded = () => { cleanup(); resolve() }
-      let onError = () => { cleanup(); reject(new Error('VideoCache: video failed to load ' + videoUrl)) }
-      video.addEventListener('loadeddata', onLoaded)
-      video.addEventListener('error', onError)
-    })
-  }
-
-  let currentTime = frame / fps + 0.00001;
-
-  if (Math.abs(video.currentTime - currentTime) < 0.00005) {
-    console.log('videoCache.seekWithCallback: already at currentTime. RESOLVE', currentTime)
-    return video
-  }
-  // The one-shot callback is registered right before the seek: nothing else can use it up (e.g. the first frame
-  // presented after the load), which left the seek of the first query waiting for ever
-  await new Promise((resolve) => {
-    video.requestVideoFrameCallback((now, metadata) => {
-      frameCallback(now, metadata)
-      resolve()
-    })
-    video.currentTime = currentTime
-  })
-  return video
 }
 VideoCache.prototype.getFrameCropDataURL = async function (videoUrl, frame, fps, crop) {
   if (this.abortFlag) {

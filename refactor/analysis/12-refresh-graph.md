@@ -81,7 +81,6 @@ Hypothesis: "rebuild" (video, data, derived data) and "redraw" (navigation, disp
 
 | ID | Sev | Finding | Evidence |
 |---|---|---|---|
-| Rfr2 | H | A sink rewrites a dataset value: `updateChrono` calls `updateTagIntervals()`, which drops the labels, the virtual intervals and the hide-invalid filter that `updateChronoData` just applied. Every full refresh runs it (through `drawChrono`, `axes:changed`), as does every zoom. Confirms [DEBT-311](../intent/debt.md), pending [OQ-303](../QUESTIONS.md#oq-303): after a refresh `labeled` is undefined; right after the data pass it is true. Readers: next/previous free tag (`chrono/ChronoControlInteraction.js:329`) | [ran] trace, last section; [read] `chrono/ChronoRender.js:429` |
 | Rfr3 | M | Other writes by a drawing step: the row height derived while drawing, stored in config (`chrono/ChronoRender.js:59`); the zoom refresh may start auto-labelling (`zoom/ZoomView.js:407`). The frame handler also writes the selection model (`video/VideoControl.js:527`): in the graph that is `cur` | [read] |
 
 ### Edges the code adds or hides

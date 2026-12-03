@@ -12,13 +12,13 @@ KNOWN_404 = (
 
 
 # Init script of every page: counts the timers that VideoControl.js onVideoLoaded2 sets 500 ms after a video load
-# (`setTimeout(() => videoControl.hardRefresh(), 500)`, or `videoControl.seekFrame(frame)` after a delayed seek),
+# (`setTimeout(() => this.page.redrawNeeded(), 500)`, or `this.seekFrame(frame)` after a delayed seek),
 # so that settle() can wait for them to have run instead of for a fixed time.
 POST_LOAD_TIMERS_JS = """(() => {
   const st = window.setTimeout;
   window.__postLoadTimers = 0;
   window.setTimeout = function (fn, ms, ...args) {
-    if (ms === 500 && typeof fn === 'function' && /videoControl\\.(hardRefresh|seekFrame)\\(/.test(Function.prototype.toString.call(fn))) {
+    if (ms === 500 && typeof fn === 'function' && /this\\.(page\\.redrawNeeded|seekFrame)\\(/.test(Function.prototype.toString.call(fn))) {
       window.__postLoadTimers++;
       return st.call(this, function () { try { return fn.apply(this, arguments); } finally { window.__postLoadTimers--; } }, ms, ...args);
     }
@@ -263,7 +263,7 @@ class App:
     # ---- the overlay (a fabric.js canvas, overlay.canvas1) and the frame
     def settle(self, ms=None):
         """Wait until the refresh that the page schedules 500 ms after a video is loaded has run
-        (VideoControl.js onVideoLoaded2: setTimeout(hardRefresh, 500)). It rebuilds the fabric objects, so a click or a drag
+        (VideoControl.js onVideoLoaded2: setTimeout(redrawNeeded, 500)). It rebuilds the fabric objects, so a click or a drag
         started just before it can hit a box that no longer exists (it made the drag test fail about 1 run in 8).
         Waits for that timer itself (POST_LOAD_TIMERS_JS) and one more frame, not for a time since the load; `ms` is kept
         for the callers and ignored (it used to be the minimum time since the load, 800 ms by default)."""

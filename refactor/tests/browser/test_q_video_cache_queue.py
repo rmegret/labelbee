@@ -1,13 +1,13 @@
 """VideoCache dynamic queue (ADR 0013): priority requests go to the front, regular ones to the back, the frame in
 process is never reordered, cancelQueue throws the result of the frame in process away and rejects the promises
 with VideoCache.CANCELED, a failed decode rejects, cleans the entry and lists the frame in failedDecodeFrames.
-`getImageForce` is replaced by a stub whose decodes are finished by hand (`__dec[i].res()` / `.rej()`)."""
+`SeekDecoder.decode` is replaced by a stub whose decodes are finished by hand (`__dec[i].res()` / `.rej()`)."""
 
 SETUP = """() => {
   const vc = videoControl.videoCache;
   window.__url = videoControl.video.src;
   window.__dec = []; window.__st = {};
-  vc.getImageForce = (url, frame) => new Promise((res, rej) =>
+  vc.decoder.decode = (url, frame) => new Promise((res, rej) =>
     window.__dec.push({frame, res: () => res(new Image()), rej: () => rej(new Error('boom'))}));
   window.__req = (f, prio) => {
     const p = prio ? vc.enqueueFramePriority(__url, f, 25) : vc.enqueueFrame(__url, f, 25);
@@ -176,18 +176,18 @@ def test_q10_preload_resolves_when_its_frames_are_loaded_even_if_the_queue_was_a
 def test_q11_seek_ignores_answers_for_frames_that_are_not_the_requested_one_any_more(ui, sample_dir):
     _start(ui, sample_dir)
     ui.js("""() => { window.__shown = []; videoControl.currentMode = 'cache';
-      videoControl.onFrameChangedCache = function () { window.__shown.push(this.cacheFrame); };
-      videoControl.seekFrame(10); videoControl.seekFrame(11); videoControl.seekFrame(12); }""")
-    ui.wait_js("window.__dec.length === 1")                  # 10 in process, queue [12, 11]
-    assert ui.js(QUEUE) == [12 + ui.video_info()["frameoffset"], 11 + ui.video_info()["frameoffset"]]
+      videoControl.present = function (source, frame) { window.__shown.push(frame); };
+      videoControl.seekFrame(10); videoControl.seekFrame(20); videoControl.seekFrame(30); }""")
+    ui.wait_js("window.__dec.length === 1")                  # 10 in process, queue [30, 20]
+    assert ui.js(QUEUE) == [30 + ui.video_info()["frameoffset"], 20 + ui.video_info()["frameoffset"]]
     _finish(ui, 0)                                                          # stale answer for 10
     ui.wait_js("window.__dec.length === 2")
     assert ui.js("window.__shown") == []
-    _finish(ui, 1)                                                          # 12, the requested one
+    _finish(ui, 1)                                                          # 30, the requested one
     ui.wait_js("window.__dec.length === 3")
-    _finish(ui, 2)                                                          # stale answer for 11
+    _finish(ui, 2)                                                          # stale answer for 20
     ui.wait_js("!videoControl.videoCache.processingQueue")
-    assert ui.js("window.__shown") == [12]
+    assert ui.js("window.__shown") == [30]
 
 
 def test_q12_overlay_redraws_once_the_missing_frames_arrive_only_if_still_current(ui, sample_dir):
@@ -239,3 +239,146 @@ def test_q14_cache_size_field_sets_the_cache_limit(ui, sample_dir):
     assert ui.js("videoControl.videoCache.opts.videoCacheSize") == 10
     assert ui.js("videoControl.videoCache.lrucache.limit") == 10
     assert ui.js("document.querySelector('#videoCacheSize').value") == "10"
+
+
+def test_q15_the_cache_counts_of_the_page_follow_the_cache(ui, sample_dir):
+    """Slice 9 step 9i: the control writes `#cache-status` when the cache says its counts changed."""
+    _start(ui, sample_dir)
+    shown = "document.querySelector('#cache-status').textContent"
+    ui.js("() => { videoControl.videoCache.resetCache(); videoControl.videoCache.setCacheSize(7); videoControl.videoCache.updateStatus(); }")
+    assert ui.js(shown) == "0/7,Q0"
+    _regular(ui, 100, 101)
+    _go_first(ui)
+    _finish(ui, 0)
+    ui.wait_js("window.__dec.length >= 2")                          # 100 held, 101 in process
+    assert ui.js(shown) == "2/7,Q0"
+
+
+# Slice 9 step 9k, decoding ahead (ADR 0023): a request may bring frames to prefetch
+
+def _request(ui, method, frame, prefetch):
+    ui.js("([m, f, more]) => { videoControl.videoCache[m](window.__url, f, 25, more).catch(() => {}); }",
+          [method, frame, prefetch])
+
+
+def test_q16_prefetch_of_a_priority_request_waits_right_after_it(ui, sample_dir):
+    _start(ui, sample_dir)
+    _regular(ui, 100, 101, 102, 103)
+    _go_first(ui)
+    _request(ui, "enqueueFramePriority", 200, [201, 103, 100])      # new, waiting, in process
+    assert ui.js(QUEUE) == [200, 201, 103, 101, 102] and ui.js(STATE, 100) == "inprocess"
+    _request(ui, "enqueueFramePriority", 100, [102, 300])           # the frame asked for does not wait: at the head
+    assert ui.js(QUEUE) == [102, 300, 200, 201, 103, 101]
+    _request(ui, "enqueueFramePriority", 103, [103, 101])           # listed twice: once, as the frame asked for
+    assert ui.js(QUEUE) == [103, 101, 102, 300, 200, 201]
+
+
+def test_q17_prefetch_of_a_regular_request_goes_to_the_back_after_it(ui, sample_dir):
+    _start(ui, sample_dir)
+    _regular(ui, 100, 101)
+    _request(ui, "enqueueFrame", 200, [201, 100])
+    assert ui.js(QUEUE) == [100, 101, 200, 201]
+
+
+def test_q18_prefetch_takes_the_place_of_no_frame_in_a_full_queue(ui, sample_dir):
+    _start(ui, sample_dir)
+    ui.js("videoControl.videoCache.setCacheSize(3)")
+    _regular(ui, 100, 101, 102)
+    _request(ui, "enqueueFramePriority", 200, [201, 202])           # 200 makes room (102 leaves), its prefetch does not
+    assert ui.js(QUEUE) == [200, 100, 101]
+    assert ui.js(STATE, 201) is None and ui.js(STATE, 202) is None
+
+
+def test_q19_steps_ask_for_the_next_frames_the_same_way_a_jump_for_none(ui, sample_dir):
+    _start(ui, sample_dir)
+    off = ui.video_info()["frameoffset"]
+    ui.js("() => { videoControl.currentMode = 'cache'; videoControl.present = () => {}; }")
+
+    def asked(action):
+        ui.js("() => { videoControl.videoCache.cancelQueue(); videoControl.videoCache.resetCache(); __dec.length = 0; }")
+        ui.js("() => { %s }" % action)
+        ui.wait_js("window.__dec.length >= 1")
+        return [f - off for f in ui.js("[__dec[0].frame, ...videoControl.videoCache.queryQueue.map(q => q.frame)]")]
+
+    assert asked("videoControl.seekFrame(10)") == [10]
+    assert asked("videoControl.forward()") == [11, 12]
+    assert asked("videoControl.rewind()") == [10, 9]
+    assert asked("videoControl.forward(5)") == [15]                 # more than one frame is a jump: none ahead
+    assert asked("videoControl.forward(24)") == [39]                # (40 frames)
+    ui.js("() => { Object.assign(videoControl.videoCache.opts, {lookAheadBuffer: 3, lookBackBuffer: 2}); videoControl.seekFrame(20); }")
+    assert asked("videoControl.rewind()") == [19, 18, 17, 16, 20, 21]
+    ui.js("() => { Object.assign(videoControl.videoCache.opts, {lookAheadBuffer: 0, lookBackBuffer: 0}); }")
+    assert asked("videoControl.forward()") == [20]
+
+
+def test_q20_cache_play_has_the_next_frame_asked_for_while_one_is_awaited(ui, sample_dir):
+    _start(ui, sample_dir)
+    off = ui.video_info()["frameoffset"]
+    ui.js("() => { videoControl.currentMode = 'cache'; videoControl.seekFrame(10); }")
+    ui.wait_js("window.__dec.length === 1")
+    _finish(ui, 0)
+    ui.wait_js("videoControl.currentFrame === 10")
+    ui.js("() => { videoControl.playForwards(); }")
+    ui.wait_js("window.__dec.length === 2")
+    assert ui.js("__dec[1].frame") == 11 + off and ui.js(QUEUE) == [12 + off]
+    ui.js("() => { videoControl.pause(); }")
+
+
+DISPLAY = """() => {
+  const vc = videoControl.videoCache; window.__ans = {};
+  window.__disp = (f) => { vc.getFrameImageAsync(__url, f, 25, undefined, {display: true})
+    .then((img) => window.__ans[f] = img === null ? 'null' : 'image', () => window.__ans[f] = 'error'); };
+}"""
+
+
+def test_q21_a_display_request_replaces_the_one_queued_not_the_one_in_process(ui, sample_dir):
+    _start(ui, sample_dir)
+    ui.js(DISPLAY)
+    ui.js("__disp(100)")
+    ui.wait_js("window.__dec.length === 1")                          # 100 in process
+    ui.js("__disp(101)")
+    ui.js("__disp(102)")                                            # replaces 101: answered at once, still queued
+    ui.wait_js("window.__ans[101] === 'null'")
+    assert ui.js(QUEUE) == [102, 101] and "100" not in ui.js("Object.keys(__ans)")
+    _finish(ui, 0)
+    ui.wait_js("window.__ans[100] === 'image'")                      # the one in process is answered
+    ui.wait_js("window.__dec.length === 2")
+    assert ui.js(DECODED) == [100, 102]
+    _finish(ui, 1)
+    ui.wait_js("window.__ans[102] === 'image'")
+    assert ui.js("__ans[101]") == "null"                            # stays null; its frame is decoded next, as a prefetch
+
+
+def test_q22_a_background_request_is_never_replaced(ui, sample_dir):
+    _start(ui, sample_dir)
+    ui.js(DISPLAY)
+    ui.js("__disp(100)")
+    ui.wait_js("window.__dec.length === 1")
+    ui.js("__req(200, true)")                                       # image diff, crop: not a display request
+    ui.js("__disp(101)")
+    ui.js("__disp(102)")
+    assert ui.js(QUEUE) == [102, 101, 200]
+    _finish(ui, 0)
+    ui.wait_js("window.__dec.length === 2")
+    _finish(ui, 1)
+    ui.wait_js("window.__dec.length === 3")
+    _finish(ui, 2)
+    ui.wait_js("window.__dec.length === 4")
+    _finish(ui, 3)
+    ui.wait_js("window.__st[200] === 'ok'")
+
+
+def test_q23_the_same_frame_asked_again_replaces_the_older_request_and_the_latest_display_request_wins(ui, sample_dir):
+    _start(ui, sample_dir)
+    ui.js(DISPLAY)
+    ui.js("__disp(100)")
+    ui.wait_js("window.__dec.length === 1")
+    ui.js("__disp(101)")
+    ui.js("__disp(101)")                                            # same frame: replaces the first, the same decode answers it
+    ui.js("__disp(100)")                                            # in process: it takes the place of the 101 queued
+    _finish(ui, 0)
+    ui.wait_js("window.__ans[100] === 'image'")
+    ui.wait_js("window.__dec.length === 2")
+    _finish(ui, 1)
+    ui.wait_js("!videoControl.videoCache.processingQueue")
+    assert ui.js("__ans[101]") == "null"

@@ -246,10 +246,10 @@ Numbers 212, 218 and 222 of this block are unused (never assigned, not reused). 
 
 ## DEBT-203: Router and hash-listener bugs
 
-(1) `onhashchange` is assigned as `window.onhashchange` (event-handler property) by `onhashchange = async function...`; the preceding `addEventListener("hashchange", onhashchange)` at script start evaluates the property before that assignment, so it receives its default value `null` (not `undefined`) and registers nothing [read: statement order]. `onFrameChanged` later calls `removeEventListener(.., onhashchange)` (finds nothing) then `addEventListener(.., onhashchange)` with the function, so after the first hash cleanup the router is registered twice (property and listener) and runs twice per hashchange [ran: 1 run per change before, 2 after; `refactor/scratch/slice8-events/hash.txt`]. (2) `if (newhash == lasthash)` only logs "ABORT" and continues (no `return`) [read]; the test could not match anyway: `location.hash` includes `#` while `lasthash = String(parsedHash)` (set in `onFrameChanged`) does not [read]. (3) `parsedHash.get("frame","0")` was meant to be `set` (default frame 0 is never applied) [read]. (4) `need_push`, the `history` calls and the listener remove/add pair in the router are commented out dead code [read]. (5) The remove/add pair in `onFrameChanged` runs synchronously before the asynchronous `hashchange` event fires, so the re-added listener does receive the event; the intended "avoid feedback loop" is not achieved: the removal runs the router twice [ran, same output]. The same-id skip (`id == currentVideoID`) is what stops the loop in practice [inferred]. (6) [ran] Consequence of (4): the `video_data` part of the hash is never removed; only `frame=` is, by `onFrameChanged`, when the frame later changes (`refactor/tests/browser/test_c_server.py::test_c9_hash_change_on_an_open_page_loads_the_events_and_seeks`). The slice 3 comment in `labelBee.js` and BEH-731 said "hash cleanup" by mistake (corrected in `4fa76e20`).
+(1) `onhashchange` is assigned as `window.onhashchange` (event-handler property) by `onhashchange = async function...`; the preceding `addEventListener("hashchange", onhashchange)` at script start evaluates the property before that assignment, so it receives its default value `null` (not `undefined`) and registers nothing [read: statement order]. the frame hash removal later calls `removeEventListener(.., onhashchange)` (finds nothing) then `addEventListener(.., onhashchange)` with the function, so after the first hash cleanup the router is registered twice (property and listener) and runs twice per hashchange [ran: 1 run per change before, 2 after; `refactor/scratch/slice8-events/hash.txt`]. (2) `if (newhash == lasthash)` only logs "ABORT" and continues (no `return`) [read]; the test could not match anyway: `location.hash` includes `#` while `lasthash = String(parsedHash)` (set by the frame hash removal) does not [read]. (3) `parsedHash.get("frame","0")` was meant to be `set` (default frame 0 is never applied) [read]. (4) `need_push`, the `history` calls and the listener remove/add pair in the router are commented out dead code [read]. (5) The remove/add pair of the frame hash removal runs synchronously before the asynchronous `hashchange` event fires, so the re-added listener does receive the event; the intended "avoid feedback loop" is not achieved: the removal runs the router twice [ran, same output]. The same-id skip (`id == currentVideoID`) is what stops the loop in practice [inferred]. (6) [ran] Consequence of (4): the `video_data` part of the hash is never removed; only `frame=` is, by `onFrameChanged`, when the frame later changes (`refactor/tests/browser/test_c_server.py::test_c9_hash_change_on_an_open_page_loads_the_events_and_seeks`). The slice 3 comment in `labelBee.js` and BEH-731 said "hash cleanup" by mistake (corrected in `4fa76e20`).
 - **Code:**
   - `labelBee.js`: `onhashchange`, `lasthash`
-  - `VideoControl.js`: `VideoControl.onFrameChanged`
+  - `core/VideoPageWiring.js`: `removeFrameFromHash`
 - **Links:** BEH-208, BEH-217
 
 ## DEBT-204: Async video selection does not await what it starts
@@ -286,29 +286,34 @@ In `onKeyDown` the `e.target == #I` Escape branch comes after a first test that 
 
 ## DEBT-208: Obsolete video/preview code still shipped
 
-[round 1, not re-checked in round 2] Unreachable or never-called: `currentMode == "preview"` (never assigned; branches in `seekFrame`, `getCurrentVideoFrame`, `onPreviewFrameChanged`, `updateVideoControlForm`, `OverlayControl.js` redraw); `VideoControl.onVideoLoaded` (marked OBSOLETE, not bound), hence `loadVideoInfo(<url>.info.json)` and `loadPreviewVideo()` are never run after a load; `VideoControl.loadVideo` (deprecated, only the hidden list uses it); `VideoCache.onVideoLoaded`, `VideoCache.loadVideo`, `VideoCache.seekToFrame`; `VideoControl.getCurrentVideoFrame` preview branch; `VideoList.js` list/CSV/JSON machinery, `addDefaultVideo`, `videoListFromServer`, `defaultVideoList`. `#previewVideoStatus` always shows `?` after a load. The `preview` branches of `seekFrame`, `getCurrentVideoFrame` and `updateVideoControlForm`, and the commented-out `loadPreviewVideo` call in `onVideoLoaded2`, are visible in the code read in round 2 [read]. Replacement: delete once OQ-203/OQ-206 are answered.
+[round 1, not re-checked in round 2] Unreachable or never-called: `onVideoLoaded` (marked OBSOLETE, not bound), hence `loadVideoInfo(<url>.info.json)` is never run after a load; `VideoControl.loadVideo` (deprecated, only the hidden list uses it); `onVideoLoaded`, `loadVideo` and `seekToFrame` of the decoder (`SeekDecoder`, in `VideoCache` until step 9j); `VideoList.js` list/CSV/JSON machinery, `addDefaultVideo`, `videoListFromServer`, `defaultVideoList`. Replacement: delete once OQ-203/OQ-206 are answered. **Part done** in slice 9 step 9g: all the preview video code is removed (BEH-227); the rest stays. Step 9i moved `onVideoLoaded` and `loadVideoInfo` to `video/VideoSession.js`.
 - **Code:**
-  - `VideoControl.js`: `VideoControl.onVideoLoaded`, `VideoControl.loadVideo`, `VideoControl.loadPreviewVideo`, `VideoControl.loadVideoInfo`, `VideoControl.onPreviewFrameChanged`, `VideoCache.seekToFrame`
+  - `VideoControl.js`: `VideoControl.loadVideo`
+  - `video/SeekDecoder.js`: `SeekDecoder.prototype.onVideoLoaded`, `SeekDecoder.prototype.loadVideo`, `SeekDecoder.prototype.seekToFrame`
+  - `video/VideoSession.js`: `onVideoLoaded`, `loadVideoInfo`
   - `VideoList.js`: `VideoManager.setVideoList`, `VideoManager.videoListFromServer`
 - **Links:** BEH-214, BEH-227, OQ-203, OQ-206
 
 ## DEBT-209: Cache seeks have no staleness check
 
-`seekFrame` in `cache` mode stores `cacheRequestedFrame` but nobody compares it; the `.then` of `getFrameImageAsync` always applies its own image and frame (`onFrameChangedCache` does not compare either), so out-of-order completions show an older frame [read]. A rejection is logged by `.catch` and then `.then` runs with `img === undefined`, which shows "not in cache" for that frame [read for the control flow]. The frame-sync design (README 9.1) wants a token, latest wins.
+**Fixed.** Stale answers are dropped; since slice 9 step 9g by a ticket (video generation and request number), also when the same frame was asked for again (BEH-235).
 - **Code:**
-  - `VideoControl.js`: `VideoControl.seekFrame`, `VideoControl.onFrameChangedCache`
+  - `VideoControl.js`: `VideoControl.seekFrame`, `VideoControl.isLatest`
 - **Links:** BEH-235, INV-002
 
 ## DEBT-210: VideoCache queue defects
 
-(a) `sleep(20)` in `processQueue` is not awaited (the `await` is commented out), so there is no pause between frames [read]. (b) `cancelQueue` loops with an undeclared variable (`for (query of ...)`, implicit global) and never settles the removed deferreds (`query.deferred.reject()` is commented out), so awaiting seeks hang (BEH-231) [read]. (c) `processQueue` has `try/finally` without `catch`: a rejection from `getImageForce` (for example from `seekWithCallback` on an unusable duration) ends the loop, resets the guard, leaves the failing item at the head of the queue and leaves its deferred unsettled; the next `processQueue` call retries the same item [read for the control flow; the rejection path through `getImageForce` is inferred]. (d) `getFrameDataURLForce` re-encodes every decoded frame to JPEG (default quality, `toDataURL('image/jpeg')`) and `getImageForce` decodes it back into an `Image`, so cached frames are lossy and the cost is paid per frame [read]. (e) `preloadFrames` has console logging per frame (very verbose) [round 1]. (f) fixed: `seekWithCallback` registered its `requestVideoFrameCallback` before the load wait and the first frame presented after the load used it up, so the first query never answered and blocked the queue [ran]; the callback is now registered right before the seek and not at all when the video is already at the target. (g) `cancelQueue` sets `processingQueue = false` while the loop of `processQueue` may be awaiting `getImageForce`; a later `processQueue()` then starts a second loop sharing the hidden video and canvas, and the first loop's `this.queryQueue.shift()` after its await removes the head of the new queue instead of its own item [inferred from code order; not run]. (h) `seekWithCallback` can be called concurrently with a different frame while a previous seek awaits `seekResolve`, because the single `this.video` is shared [inferred].
+The decoding functions named below are in `SeekDecoder` since slice 9 step 9j (`getImageForce` is its `decode`).
+
+(a) fixed (slice 9): the `sleep(20)` of `processQueue`, never awaited, is removed. (b) `cancelQueue` loops with an undeclared variable (`for (query of ...)`, implicit global) and never settles the removed deferreds (`query.deferred.reject()` is commented out), so awaiting seeks hang (BEH-231) [read]. (c) `processQueue` has `try/finally` without `catch`: a rejection from `getImageForce` (for example from `seekWithCallback` on an unusable duration) ends the loop, resets the guard, leaves the failing item at the head of the queue and leaves its deferred unsettled; the next `processQueue` call retries the same item [read for the control flow; the rejection path through `getImageForce` is inferred]. (d) `getFrameDataURLForce` re-encodes every decoded frame to JPEG (default quality, `toDataURL('image/jpeg')`) and `getImageForce` decodes it back into an `Image`, so cached frames are lossy and the cost is paid per frame [read]. (e) `preloadFrames` has console logging per frame (very verbose) [round 1]. (f) fixed: `seekWithCallback` registered its `requestVideoFrameCallback` before the load wait and the first frame presented after the load used it up, so the first query never answered and blocked the queue [ran]; the callback is now registered right before the seek and not at all when the video is already at the target. (g) `cancelQueue` sets `processingQueue = false` while the loop of `processQueue` may be awaiting `getImageForce`; a later `processQueue()` then starts a second loop sharing the hidden video and canvas, and the first loop's `this.queryQueue.shift()` after its await removes the head of the new queue instead of its own item [inferred from code order; not run]. (h) `seekWithCallback` can be called concurrently with a different frame while a previous seek awaits `seekResolve`, because the single `this.video` is shared [inferred].
 - **Code:**
-  - `VideoControl.js`: `VideoCache.processQueue`, `VideoCache.cancelQueue`, `VideoCache.seekWithCallback`, `VideoCache.getFrameDataURLForce`, `VideoCache.preloadFrames`
+  - `VideoControl.js`: `VideoCache.processQueue`, `VideoCache.cancelQueue`, `VideoCache.preloadFrames`
+  - `video/SeekDecoder.js`: `SeekDecoder.prototype.seekWithCallback`, `SeekDecoder.prototype.getFrameDataURLForce`
 - **Links:** BEH-229, BEH-230, BEH-231, INV-002
 
 ## DEBT-211: Play button state display
 
-`updateNavigationView` assigns `$("#play").value = ...` on a jQuery object (no effect on the button text) and derives the `playing` class from `video2.playingState()` [read]. In cache modes `video2.playingState()` stays `paused` (the rAF loop uses `VideoControl.playingState`), so the buttons never show the playing state when the cache is used [inferred]. `VideoControl.playingState` (own copy, read by `playPauseVideo`) and `video2.playingState()` can disagree [read: both are read in different functions].
+`updateNavigationView` assigns `$("#play").value = ...` on a jQuery object (no effect on the button text) [read]. Its `playing` class follows `VideoControl.playingState` since slice 9 step 9g, so cache play shows it too; before, it came from the state of the `<video>` helper.
 - **Code:**
   - `VideoControl.js`: `VideoControl.updateNavigationView`, `VideoControl.playPauseVideo`
 - **Links:** BEH-223
@@ -354,21 +359,21 @@ Globals created by assignment without declaration [read unless noted]: `videoLis
 
 ## DEBT-219: Frame bounds test lets NaN/undefined through
 
-`seekFrame` and `forward` test `(frame<0)|(frame>=videoinfo.nframes)` with a bitwise `|`; `NaN` and `undefined` (empty or non-numeric `#currentFrame`, unset delayed seek) evaluate to false and are not rejected [read]. `rewind` in `video` mode has no bound test at all [read].
+`seekFrame` and `step` test `(frame<0)|(frame>=videoinfo.nframes)` with a bitwise `|`; `NaN` and `undefined` (empty or non-numeric `#currentFrame`, unset delayed seek) evaluate to false and are not rejected [read].
 - **Code:**
-  - `VideoControl.js`: `VideoControl.seekFrame`, `VideoControl.forward`, `VideoControl.rewind`
+  - `VideoControl.js`: `VideoControl.seekFrame`, `VideoControl.step`
 - **Links:** BEH-218, BEH-219, BEH-220
 
 ## DEBT-220: Cache-mode playback never stops at the end
 
-At the last/first frame `seekFrame` rejects the request but `playTick` has already incremented `playFrame`, so `currentFrame != playFrame` stays true and `playTick` re-arms `requestAnimationFrame` forever with `playingState` still `playingForwards`/`playingBackwards` [read]. [round 1, not re-read]: in `video` mode the native `ended` event stops the listener, but `playingState` is not reset to `paused` (Space then pauses; the first press looks like it does nothing).
+**Fixed** in slice 9 step 9c: playback pauses at the first or last frame, in both modes.
 - **Code:**
   - `VideoControl.js`: `VideoControl.playTick`, `VideoControl.playPauseVideo`
 - **Links:** BEH-223, BEH-225
 
 ## DEBT-221: Time conversions disagree on frameoffset; local ISO formatting
 
-`getCurrentRealDate` (shown as "Real Time") is `starttime + toMilliseconds() * videofps / realfps` on the media time, which includes `frameoffset` (`seekFrame` requests media frame `f + frameoffset`), while `frameToTime(f)` subtracts it: `(f - frameoffset) / realfps` [read]. Which one is correct when `frameoffset != 0` is not known (OQ-206). `getCurrentVideoTime` is `video2.toMilliseconds() / 1000` [read]; how `toMilliseconds` rounds (VideoFrame library) is not verified. The local ISO formatter (`toLocaleISOString` in `updateVideoControlForm`) drops the timezone and appends milliseconds without zero padding (`.5` for 5 ms) [read].
+`getCurrentRealDate` (shown as "Real Time") is `starttime + toMilliseconds() * videofps / realfps` on the media time, which includes `frameoffset` (`seekFrame` requests media frame `f + frameoffset`), while `frameToTime(f)` subtracts it: `(f - frameoffset) / realfps` [read]. Which one is correct when `frameoffset != 0` is not known (OQ-206). `getCurrentVideoTime` is `live.getMilliseconds() / 1000` [read]; how `toMilliseconds` rounds (VideoFrame library) is not verified. The local ISO formatter (`toLocaleISOString` in `updateVideoControlForm`) drops the timezone and appends milliseconds without zero padding (`.5` for 5 ms) [read].
 - **Code:**
   - `VideoControl.js`: `VideoControl.getCurrentRealDate`, `VideoControl.frameToTime`, `VideoControl.getCurrentVideoTime`, `VideoControl.updateVideoControlForm`
 - **Links:** BEH-210, BEH-211, BEH-228, OQ-206
@@ -412,11 +417,14 @@ The `VideoManager` constructor calls `this.updateVideoInfoForm()` (line 60 of `V
   - `VideoList.js`: `VideoManager`, `VideoManager.updateVideoInfoForm`
 - **Links:** BEH-210, DEBT-214
 
-## DEBT-228: videoLoad status row: request logged at completion, error before any request
+## DEBT-228: videoLoad status row: request logged at completion, error before any request (fixed)
+
+**Fixed** in slice 9 (after step 9i): `loadVideo2` records the request and `videoLoaded` only reports the success; test `test_zb_the_first_load_of_a_page_can_fail`, which failed before the fix. The text below is the former behaviour.
 
 `onVideoLoaded2` calls `statusWidget.statusRequest("videoLoad")` and immediately `statusUpdate("videoLoad", true)`, so the I/O Status row always reports about 0 s for the load [read]. `StatusWidget.statusUpdate` writes `this.statusInfo[type].done` and reads `.request`, which exist only after `statusRequest(type)`; `onVideoError` calls `statusUpdate("videoLoad", false)` and the only `statusRequest("videoLoad")` calls in the code are in `onVideoLoaded2` and the obsolete `onVideoLoaded` [read: grep], so on the first load error of a page `statusInfo["videoLoad"]` is undefined and the call throws before `isValidVideo` is cleared, the canvas size reset and the refresh applied [read]. Replacement: record the request when the load starts (`loadVideo2`), update on both outcomes.
 - **Code:**
-  - `VideoControl.js`: `VideoControl.onVideoLoaded2`, `VideoControl.onVideoError`
+  - `VideoControl.js`: `VideoControl.loadVideo2`, `VideoControl.onVideoError`
+  - `video/VideoSession.js`: `videoRequested`, `videoLoaded`
   - `labelBee.js`: `StatusWidget`
 - **Links:** BEH-206, BEH-234, BEH-258
 
@@ -523,7 +531,9 @@ _Resolved in slice 8 step 7b: the file was deleted, see DEBT-840._
   - `ChronoControlInteraction.js`: `isNotLabeled`, `findNextFreeTagEvent`
 - **Links:** BEH-328, BEH-330, BEH-336, BEH-348, OQ-303
 
-**Not fixed** (maintainer, 2026-11-27). Correction: both modes walk intervals built from the tags stored on the events (`chronoState.tagMode` is `'Tracks'`), not from the separate Tags. "Tag" is shown (a browser test steps through such tags, `test_a20`); "UnlabeledTag" stays hidden (DEBT-843).
+**Fixed** (slice 9 step 9e, [ADR 0023](../design/0023-slice-video-frame-path.md); maintainer, 2026-11-30, [Q66](../QUESTIONS.md#q66)): `updateChrono` no longer calls `updateTagIntervals`, so the labels, the virtual intervals, the hide-invalid filter and the `showTagsChrono` switch of the data pass stay. Test: `test_za_redraw_keeps_the_derived_data`. "UnlabeledTag" stays hidden (DEBT-843); it now skips every labelled interval, and since an interval built from the events' tags has an observation, it can find nothing.
+
+Earlier: **not fixed** (maintainer, 2026-11-27). Correction: both modes walk intervals built from the tags stored on the events (`chronoState.tagMode` is `'Tracks'`), not from the separate Tags. "Tag" is shown (a browser test steps through such tags, `test_a20`); "UnlabeledTag" stays hidden (DEBT-843).
 
 Correction (2026-11-28): `test_a20` did not show that "Tag" worked, because it only tagged non-consecutive frames. "Tag" no longer uses the intervals (DEBT-846).
 
@@ -695,7 +705,7 @@ In `TimelineWidget.prototype.onClick`, the zoom case multiplies `this.zoom`, a p
 
 ## DEBT-414: Experimental timeline preloads the wrong frames
 
-`drawTimelineCurrentObject` passes the offsets `[-16, -8, ..., 16]` to `videoCache.preloadFrames` as if they were frame numbers (absolute frames -16..16), while the crops are then requested at `obs.frame + offset`; the preload thus warms frames near the start of the video instead of those around the event, and requests negative frames. The "select an annotation" check also runs only after the pause and preload, once per offset (11 times). [read] now `labelbee/static/labelbee/js/dialogs/TimelineDialog.js` (`openTimelineDialog`, `drawCrop`; since step 15c one error ends the drawing, so the check reports once). Intended: preload `currentFrame + offset` clamped at 0, check the selection first.
+`drawTimelineCurrentObject` passes the offsets `[-16, -8, ..., 16]` to `videoControl.prefetchFrames` as if they were frame numbers (absolute frames -16..16), while the crops are then requested at `obs.frame + offset`; the preload thus warms frames near the start of the video instead of those around the event, and requests negative frames. The "select an annotation" check also runs only after the pause and preload, once per offset (11 times). [read] now `labelbee/static/labelbee/js/dialogs/TimelineDialog.js` (`openTimelineDialog`, `drawCrop`; since step 15c one error ends the drawing, so the check reports once). Intended: preload `currentFrame + offset` clamped at 0, check the selection first.
 
 - **Code:**
   - `TimelineDialog.js`: `openTimelineDialog`, `drawCrop`
@@ -1766,11 +1776,11 @@ What the lost code did (~80 lines):
 
 ## DEBT-841: The "Cache size" field called a global that the page does not have (fixed)
 
-**Fixed** (maintainer approved, 2026-11-27): the handler is `videoControl.videoCache.onVideoCacheParamsChanged(event)` (`labelbee/blueprints/labelbee/templates/labelbee_page.html`, `#videoCacheSize`); test `test_q14` in `refactor/tests/browser/test_q_video_cache_queue.py`, which failed before the fix (the limit stayed 1000). A refactor regression: slice 8 step 10a (commit `7eb11623`) made `window.videoCache` a debug global and left the template on the old name. [ran]
+**Fixed** (maintainer approved, 2026-11-27; the handler moved to `VideoControl` in slice 9 step 9i): it is `videoControl.onVideoCacheParamsChanged(event)` (`labelbee/blueprints/labelbee/templates/labelbee_page.html`, `#videoCacheSize`); test `test_q14` in `refactor/tests/browser/test_q_video_cache_queue.py`, which failed before the fix (the limit stayed 1000). A refactor regression: slice 8 step 10a (commit `7eb11623`) made `window.videoCache` a debug global and left the template on the old name. [ran]
 
 - **Code:**
   - `labelbee_page.html`: `#videoCacheSize`
-  - `video/VideoCache.js`: `VideoCache.prototype.onVideoCacheParamsChanged`
+  - `video/VideoControl.js`: `VideoControl.prototype.onVideoCacheParamsChanged`
 - **Links:** DEBT-214, ADR 0017
 
 ## DEBT-842: `IdPredictor.predictId` has no caller and holds an unreachable branch with undeclared names
@@ -1797,7 +1807,7 @@ The "Tag" seek mode is shown (maintainer, 2026-11-27, after a correction): it wa
 
 | Control | Why [read] |
 |---|---|
-| Seek mode "UnlabeledTag" | It lists every tag interval, like "Tag" (DEBT-311, [OQ-303](../QUESTIONS.md#oq-303), not fixed) |
+| Seek mode "UnlabeledTag" | It lists the unlabelled tag intervals (DEBT-311, fixed in slice 9 step 9e); with tags from the events there can be none |
 | "Delete FA Tags...", "Apply All Tag Fixes...", "Undo All Tag Fixes..." | They edit `AnnotationStore.getTags()` (`zoom/ZoomView.js`, `deleteFalsealarmTags`, `bakeTagFix` through `getCoveredTags`, `undoAllTagFixes`), not `obs.tag`. `bakeTagFix` also writes `obs.fix` and `obs.span` on events. All three redraw only the chronogram. Tests `test_f3`, `test_f12`, `test_g2` call the functions |
 
 Also [read]: in `bakeTagFix` the branch without argument declares an inner `let obs` (`zoom/ZoomView.js`), so the outer `obs` stays undefined and the next line would throw; the only caller found, `bakeAllTagFixes`, passes an argument.
@@ -1860,3 +1870,27 @@ Visible state: an orange outline around the video and chronogram area while the 
   - `labelbee/static/labelbee/css/custom.css`
 - **Tests:** `test_a21`
 - **Links:** ADR 0019
+
+## DEBT-848: `frameoffset` is applied in some frame lookups only
+
+_Maintainer, 2026-11-30: debt. Work from slice 9 on assumes `frameoffset` is 0; the existing offset handling is kept where that is easy._
+
+Display and hover look up the video frame `frame + frameoffset`; image difference and frame export use `frame`. With a non-zero offset (a page field) they take another frame. Not reproduced.
+
+- **Code:**
+  - `video/VideoControl.js`: `seekFrame`; `video/HoverControl.js`: `query` (offset added)
+  - `overlay/Overlay.js`: `exportFrame`, `redrawVideoFrameDiff`, `redrawVideoFromCache` (offset left out)
+  - `video/VideoList.js`: the handler that sets `frameoffset`
+- **Links:** [analysis 14](../analysis/14-video-frame-path.md) Vid15, ADR 0023
+
+## DEBT-849: Loading does not make an observation's `frame` match the frame it is filed under
+
+The app's writers set `obs.frame` to the frame key; loading a file keeps whatever the file says. The selection is compared by `obs.frame`, so
+with a file where they differ, the selection echo of a redrawn box is not recognised and asks for a selection refresh. Since slice 9 step 9h
+every frame step runs inside `refresh.frame()`, which drops that nested call with a console error; before, it redrew the selection once
+more. The selection ends the same. Found through a test fixture; no real file is known to have it.
+
+- **Code:**
+  - `annotation/Events.js`: copies `frame` from the file
+  - `overlay/Mouse.js`: `onObjectSelected` (the echo test)
+- **Links:** ADR 0023

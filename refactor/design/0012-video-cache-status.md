@@ -28,3 +28,7 @@ one dynamic `import()` in `initChrono()` like [ADR 0011](0011-chrono-drag-contro
 
 `VideoCache` gains one nullable callback. The LRU is read with `forEach` (no recency change). Frames are
 chronogram frames: cache frame minus `videoinfo.frameoffset`.
+
+Changed by [ADR 0023](0023-slice-video-frame-path.md) (step 9j): the reading of the LRU is `VideoCache.status(url)`, with the
+frame states `queued`, `decoding`, `ready`. `collectCachedFrames(frames, frameOffset)` maps them to statuses, and the strip
+reaches the cache only through `VideoControl.cacheStatus()`, `watchCacheStatus()` and `unwatchCacheStatus()`.

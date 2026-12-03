@@ -287,7 +287,7 @@ On `/videodata` the table `#video_data_table` lists annotation records by DataTa
 - **Code:**
   - [labelbee/blueprints/labelbee/labelbee.py](../../../labelbee/blueprints/labelbee/labelbee.py): `labelbee_user_page`
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `Jinja variables http_script_name`, `videoinfolink`
-  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `videoinfolink href rewrite`
+  - [labelbee/static/labelbee/js/video/VideoSession.js](../../../labelbee/static/labelbee/js/video/VideoSession.js): `videoLoaded`
   - [labelbee/static/labelbee/js/labelBee.js](../../../labelbee/static/labelbee/js/labelBee.js): `onhashchange`
 - **Links:** [BEH-103](#beh-103-reverse-proxy-header-handling "Reverse-proxy header handling"), [BEH-114](#beh-114-video-detail-page-videodata "Video detail page (`/videodata`)"), [BEH-115](#beh-115-annotation-file-table-on-the-video-page "Annotation file table on the video page"), [DEBT-114](view_debt.md#debt-114-annotator-route-ignores-its-parameters-and-has-dead-code "Annotator route ignores its parameters and has dead code"), [SEAM-102](view_seams.md#seam-102-server-pages-to-annotator-deep-links-and-page-parameters "Server pages to annotator (deep links and page parameters)")
 

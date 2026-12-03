@@ -64,11 +64,6 @@ export function VideoManager() {
     duration: 1 / 20, // Duration in seconds
     nframes: 1,
     frameoffset: 0,
-    preview: {
-      previewURL: undefined,
-      previewInfoURL: undefined,
-      previewTimescale: 1.0,
-    },
   });
   this.updateVideoInfoForm();
 
@@ -218,10 +213,6 @@ VideoManager.prototype.setVideoListFromCSV = function (
     if (item[0] == "video") {
       // This is the header, skip it...
       continue;
-    }
-    if (item[1]) {
-      $("#previewVideoName").val(item[1]);
-      $("#previewVideoTimeScale").val("1");
     }
     let tmp = { video: item[0], preview: item[1], tags: item[2] };
     obj.push(tmp);
@@ -524,7 +515,7 @@ VideoManager.prototype.selectVideoBy_video_id = async function (video_id, report
   } else {
     // Else, this is manually loaded video. video_id is the URI. Load manual
     let uri = url_for('/data')+video_id
-    this.loadVideoManual(uri)
+    await this.loadVideoManual(uri)
   }
 };
 
@@ -583,11 +574,6 @@ VideoManager.prototype.setVideoInfo = function(videoInfoJSON){
     duration: videoInfoJSON["duration"],
     nframes: videoInfoJSON["nframes"],
     frameoffset: 0,
-    preview: {
-      previewURL: "",
-      previewInfoURL: "",
-      previewTimescale: 1.0
-    },
     tagsfamily: "tag25h5",
     place: "",
     comments: ""

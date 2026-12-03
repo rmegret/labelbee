@@ -15,9 +15,8 @@ classDiagram
         +videoListFromServer/FromDB/File
     }
     class VideoControl {
-        +video2 : VideoFrame
+        +live : VideoCanvas
         +video : HTMLVideoElement
-        +previewVideo
         +currentFrame
         +currentMode : video, cache, preview or cache-preview
         +seekFrame(f, mode)
@@ -31,8 +30,13 @@ classDiagram
         +LRU of frame images
         +getFrameImageAsync()
         +enqueueFrame() processQueue()
-        +seekWithCallback()
+        +decoder : SeekDecoder
     }
+    class SeekDecoder {
+        +decode(url, frame, fps)
+        +hidden video and canvas
+    }
+    VideoCache --> SeekDecoder
     class OverlayControl {
         +canvas / ctx
         +canvas1 : fabric.Canvas
@@ -121,9 +125,9 @@ router's "videoSelected SUCCESS" log is premature; the ajax `error` callback
 Frame-exact seeking via the `VideoFrame` library on top of `<video>`; four
 display modes (`video`, `cache`, `preview`, `cache-preview`); `VideoCache`
 decodes frames to images (LRU) for scrubbing. `onFrameChanged` is the single
-funnel for frame change; it also contains **hash-router code**
-(`removeHashOnFrameChange`, `lasthash`, add/remove `hashchange` listener),
-a concern that belongs to `labelBee.js`. `onVideoLoaded2` clears
+funnel for frame change; what the page does there is in
+`core/VideoPageWiring.js`, which `VideoControl` is built with; the page
+work of a load is in `video/VideoSession.js`. `onVideoLoaded2` clears
 `delayedSeekFrame` and then seeks to `this.delayedSeekFrame` (now `undefined`)
 inside `setTimeout`: the delayed seek from `#frame=` cannot work as written
 **(unverified at runtime)**; a `500 ms` timer papers over a first-frame-blank bug.
@@ -225,7 +229,7 @@ sequenceDiagram
     participant ZO as zoomOverlay
     participant CH as chrono
     X->>VC: seekFrame(f)
-    VC->>VC: video2.seekTo -> callback onFrameChangedVideo2
+    VC->>VC: live.seek -> callback onFrameChangedVideo2
     VC->>VC: onFrameChanged()
     VC->>VC: hardRefresh() -> refresh()
     VC->>VC: updateVideoControlForm() (DOM)

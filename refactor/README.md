@@ -16,7 +16,7 @@ structure -> data model -> classes/interactions -> smells -> questions & proposa
 - `labelbee/app.py`, `blueprints/`, `models.py`, `database/`, `settings/`: backend
 - `labelbee/static/labelbee/js/`: frontend, native ES modules. Entry `labelbeeBridge.js` (wires the page and installs the
   `window` names), `labelBee.js`, `SelectionControl.js`; folders `core/`, `io/`, `session/`, `video/`, `annotation/`,
-  `codecs/`, `commands/`, `chrono/`, `overlay/`, `zoom/`, `form/`, `dialogs/`, `layout/`. A new module is also listed in
+  `codecs/`, `commands/`, `chrono/`, `derive/` (pure), `overlay/`, `zoom/`, `form/`, `dialogs/`, `layout/`. A new module is also listed in
   `debugModules.js`. `DuckDB.js`, `SQLiteDB.js` belong to other pages. Layers: [analysis/10](analysis/10-module-layers.md)
 - `tests/`: old pytest backend tests (broken, deferred, see PLAN); `tests/webapp/`: dev webapp without database or login
 - `docs/`: Sphinx docs

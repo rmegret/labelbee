@@ -3,25 +3,19 @@
 // ## VideoControl
 // Video Control: frame/time conversion, seek
 
-import { videoManager, fromServerDialog, videoControl, overlay } from '../core/PageObjects.js';
-import { statusWidget } from "../core/StatusWidget.js";
-import { instrument } from "../core/RefreshInstrumentBridge.js";
 import { VideoCache } from "./VideoCache.js";
+import { VideoCanvas } from "./VideoCanvas.js";
 import { HoverControl } from "./HoverControl.js";
+import { VideoPlay } from "./VideoPlay.js";
 import { getVideoInfo } from "./VideoInfo.js";
-import { url_for } from "../core/Utils.js";
-import { updateChronoXDomainFromVideo } from "../chrono/ChronoRender.js";
-import { tagsFromServer } from "../commands/LoadFromServer.js";
-import { logging } from "../core/Notifier.js";
-import { selection } from "../annotation/SelectionModelBridge.js";
+import { logging, frameMark } from "../core/Notifier.js";
 
-import { hashState } from "../core/HashState.js";
-
-//import {VideoFrame} from "extern/VideoFrame.js";
 //var LRUCache = require("extern/lru_cache-master/index").LRUCache
 
 
-export function VideoControl(videoTagId) {
+// `page`: what the page does for the control (core/VideoPageWiring.js). The control only signals through it (currentFrameReady,
+// waitingChanged, redrawNeeded, videoSizeChanged...) and is asked for information; it is never told to draw or refresh.
+export function VideoControl(videoTagId, page) {
   if (this === window) {
     console.log(
       'ERROR: VideoControl should be created with "new VideoControl()"'
@@ -31,21 +25,36 @@ export function VideoControl(videoTagId) {
 
   /* Emit events:
         video:loaded
-        frame:changed
+        frame:changed (triggered by core/FrameViews.js, once the views of the frame are drawn)
         previewframe:changed
         videosize:changed
     */
 
+  this.page = page;
   this.isValidVideo = false;
-  this.flagCopyVideoToCanvas = true;
   this.seekWallTime = 0;
   this.seekTiming = false;
+  // Speed of the frames shown, for the page (frameTiming()): the last seek, the recent frames of a play
+  this.timing = { kind: undefined, seekMs: 0, presented: [], presentedAt: 0 }
   this.playbackRate = 1;
   this.playingState = 'paused'
   this.videoname = "unknownVideo";
   this.currentMode = "video";
+  // The frame states (ADR 0023). Requested: set at once by every seek and step, see getRequestedFrame()
+  this.requestedFrame = 0;
+  // Current, exactly one: currentFrame with currentImage (its picture in the cache modes, or the snapshot of the live frame with the option). Set by present() only
   this.currentFrame = 0;
-  
+  // Ticket of a request: its answer is shown if it is of the same video
+  this.videoGeneration = 0;
+  this.requestCount = 0;
+  // Pending indicator: a requested frame that is not shown within this delay (ms) is signalled
+  this.pendingDelay = 200;
+  this.pendingTimer = undefined;
+  this.waiting = false; // a requested frame is late (after pendingDelay): the page shows it, see waitingChanged
+  // Play flows (ADR 0023). Native: the <video> plays by itself, its reports are drawn as the page can follow.
+  // Controlled: each frame is requested by the page, see VideoPlay
+  this.player = new VideoPlay(this);
+
   this.delayedSeekFrame = undefined;
 
   this.preloadSpanBefore = 50
@@ -53,40 +62,122 @@ export function VideoControl(videoTagId) {
 
   if (typeof videoTagId === "undefined") videoTagId = "video"; // Default HTML5 video tag to attach to
 
-  /*  Architecture:
-      this.video is handle to <video id='video'> HTML tag is responsible for loading and decoding the video
-      this.video2 is VideoFrame API to control this.video frame by frame
-      this.previewVideo is handle to <video> HTML tag to decode previewVideo
-      */
-  this.video2 = new VideoFrame({
-    id: videoTagId,
-    /* We use the fps declared in the video here, even if not real */
-    frameRate: getVideoInfo().videofps,
-    callback: this.onFrameChangedVideo2.bind(this), // VERY IMPORTANT: all frame changes (play,next,prev...) trigger this callback. No refresh should be done outside of this callback
+  /*  Drivers (ADR 0023): this.live (VideoCanvas) is the <video id='video'> of the page, which loads, decodes and plays;
+      this.videoCache (VideoCache) gives any frame as an image. The rest of the app talks to this control only */
+  // The video can end before its last announced frame (`nframes`) is reached
+  this.live = new VideoCanvas(videoTagId, getVideoInfo().videofps, {
+    playFrame: this.onPlayFrame.bind(this),
+    loaded: this.onVideoLoaded2.bind(this),
+    error: this.onVideoError.bind(this),
+    ended: () => this.pause(),
   });
-  this.video2.onListen = function () {
-    console.log("video2.onListen");
-  };
-  this.video2.onStopListen = function () {
-    console.log("video2.onStopListen");
-  };
-
-  this.video = this.video2.video; // Same as $('#video')[0]
-  this.video.onloadeddata = this.onVideoLoaded2.bind(this);
-  this.video.onerror = this.onVideoError.bind(this);
-
-  this.previewVideo = document.createElement("video");
-  let videoControl = this;
-  this.previewVideo.addEventListener('timeupdate',
-    function () { videoControl.onPreviewFrameChanged() }, false);
 
   this.videoCache = new VideoCache(this);
+  this.videoCache.open({ url: () => this.live.getUrl(), frameRate: () => getVideoInfo().videofps });
+  this.videoCache.onCountsChanged = () => this.showCacheStatus();
 
   this.hover = new HoverControl(this); // hover preview queries (cache-preview mode)
 }
 
 
 
+
+// The element of the live driver, for the console, the tests and the tools. The code of this file uses this.live
+Object.defineProperty(VideoControl.prototype, 'video', { get: function () { return this.live.element } });
+
+// #MARK ### Cache fields of the page
+
+// The cache knows its content; the control only shows it and forwards the size typed in
+VideoControl.prototype.showCacheStatus = function () {
+  const counts = this.videoCache.counts()
+  $('#cache-status').html(`${counts.used}/${counts.capacity},Q${counts.queued}`)
+};
+
+// #MARK ### What the other modules need of the video and its cache (ADR 0023)
+// Frames are those of the video shown. Nothing is tracked here: the cache knows its content
+
+VideoControl.prototype.getVideoUrl = function () {
+  return this.live.getUrl()
+};
+// Whether the frames come from the live video (otherwise from the cache)
+VideoControl.prototype.isLiveMode = function () {
+  return this.currentMode == "video"
+};
+// The image of the shown frame, if there is one: in the live mode usually none, the <video> is the picture
+VideoControl.prototype.getCurrentImage = function () {
+  return this.currentImage
+};
+// The picture of `frame` from the cache: resolves with it / what is held now, or nothing
+VideoControl.prototype.requestFrameImage = function (frame) {
+  return this.videoCache.request(frame)
+};
+VideoControl.prototype.peekFrameImage = function (frame) {
+  return this.videoCache.peek(frame)
+};
+// 'absent', 'queued', 'decoding' or 'ready'
+VideoControl.prototype.frameState = function (frame) {
+  return this.videoCache.state(frame)
+};
+VideoControl.prototype.prefetchFrames = function (frames) {
+  return this.videoCache.prefetch(frames)
+};
+VideoControl.prototype.getFrameCrop = function (frame, rect) {
+  return this.videoCache.crop(frame, rect)
+};
+VideoControl.prototype.cancelCacheQueue = function () {
+  this.videoCache.cancel()
+};
+VideoControl.prototype.resetCache = function () {
+  this.videoCache.resetCache()
+};
+// What the cache holds of the video shown (VideoCache.status())
+VideoControl.prototype.cacheStatus = function () {
+  return this.videoCache.status()
+};
+// One listener, called whenever the content or the queue of the cache changed
+VideoControl.prototype.watchCacheStatus = function (listener) {
+  this.videoCache.onStatusChanged = listener
+};
+VideoControl.prototype.unwatchCacheStatus = function (listener) {
+  if (this.videoCache.onStatusChanged === listener) this.videoCache.onStatusChanged = null
+};
+
+VideoControl.prototype.onVideoCacheParamsChanged = function (event) {
+  // Read from GUI
+  this.videoCache.setCacheSize($('#videoCacheSize').val())
+
+  // Update GUI
+  $('#videoCacheSize').val(String(this.videoCache.opts.videoCacheSize))
+};
+// "Image cache" of the video settings: the frames preloaded around the current one. A bad entry goes back to the value in use
+VideoControl.prototype.onPreloadParamsChanged = function () {
+  const read = (id, current) => {
+    const text = $(id).val().trim()
+    const n = Number(text)
+    const value = text !== '' && Number.isInteger(n) && n >= 0 && n <= 10000 ? n : current
+    $(id).val(String(value))
+    return value
+  }
+  this.preloadSpanBefore = read('#preloadSpanBefore', this.preloadSpanBefore)
+  this.preloadSpanAfter = read('#preloadSpanAfter', this.preloadSpanAfter)
+};
+// "Frame loading" of the video settings. An entry that is not a whole number in range goes back to the value in use
+VideoControl.prototype.onFrameLoadingParamsChanged = function () {
+  const read = (id, current, max) => {
+    const text = $(id).val().trim()
+    const n = Number(text)
+    const value = text !== '' && Number.isInteger(n) && n >= 0 && n <= max ? n : current
+    $(id).val(String(value))
+    return value
+  }
+  const ahead = read('#lookAheadBuffer', this.videoCache.opts.lookAheadBuffer, 20)
+  const behind = read('#lookBackBuffer', this.videoCache.opts.lookBackBuffer, 20)
+  for (const driver of [this.live, this.videoCache]) {
+    driver.opts.lookAheadBuffer = ahead
+    driver.opts.lookBackBuffer = behind
+  }
+  this.pendingDelay = read('#pendingDelay', this.pendingDelay, 10000)
+};
 
 // #MARK ### Play/pause
 
@@ -104,12 +195,11 @@ VideoControl.prototype.playRateInputChanged = function () {
     );
     return;
   }
-  this.video2.setPlaybackRate(this.playbackRate);
+  this.live.setPlaybackRate(this.playbackRate);
 };
 
 VideoControl.prototype.playPauseVideo = function (option) {
   if (logging.guiEvents) console.log("playPauseVideo()");
-  //let playingState = this.video2.playingState();
   if (this.playingState == "paused" || this.playingState == "playingBackwards") {
     this.playForwards(option);
   } else {
@@ -118,7 +208,6 @@ VideoControl.prototype.playPauseVideo = function (option) {
 };
 VideoControl.prototype.playPauseVideoBackward = function (option) {
   if (logging.guiEvents) console.log("playPauseVideoBackward()");
-  //let playingState = this.video2.playingState();
   if (this.playingState == "paused" || this.playingState == "playingForwards") {
     this.playBackwards(option);
   } else {
@@ -127,105 +216,90 @@ VideoControl.prototype.playPauseVideoBackward = function (option) {
 };
 VideoControl.prototype.playForwards = function (option) {
   if (logging.frameEvents) console.log("playForwards");
-
-  this.pause();
-  this.playingState = "playingForwards"
-  if (this.currentMode == "video") {
-    if (Number(option) == 2) this.video2.playForwards(1000.0 / 20 / 4);
-    else {
-      this.video2.playForwards();
-    }
-  } else {
-    // cache
-    this.playStart()
-  }
-
-  this.updateNavigationView();
-  // Any call to refresh is handled by the video2 callback to onFrameChanged
+  this.play(1, { everyFrame: Number(option) == 2 })
 };
 VideoControl.prototype.playBackwards = function (option) {
   if (logging.frameEvents) console.log("playBackwards");
-
-  this.pause();
-  this.playingState = "playingBackwards"
-  if (this.currentMode == "video") {
-    //this.video2.stopListen(); // Cut any other play occuring
-    if (Number(option) == 2) this.video2.playBackwards(1000.0 / 20 / 4);
-    else this.video2.playBackwards();
-  } else {
-    // cache
-    this.playStart()
-  }
+  this.play(-1, { everyFrame: Number(option) == 2 })
+};
+// Plays from the frame asked for last: see VideoPlay.prepare for the options `first`, `last`, `repeat` and `everyFrame`
+VideoControl.prototype.play = function (direction, options) {
+  this.pause()
+  this.playingState = direction > 0 ? "playingForwards" : "playingBackwards"
+  this.player.prepare(direction, options)
+  this.timing.presented = [] // the rate of this play only
+  if (this.isPlayEnd(this.getRequestedFrame())) { this.pause(); return; }
+  this.player.start()
   this.updateNavigationView();
-
-  // Any call to refresh is now handled by the video2 callback to onFrameChanged
 };
 VideoControl.prototype.pause = function () {
   // Was playing, pause
   if (logging.frameEvents) console.log("pause");
 
   this.playingState = "paused"
-  this.video2.video.pause();
-  this.video2.stopListen();
+  this.player.stop();
+  this.live.pause();
   this.updateNavigationView();
 };
 
-VideoControl.prototype.playStart = function () {
-  this.playLastFrame = -1
-  this.playFrame = this.currentFrame
-  window.requestAnimationFrame((timestamp)=>this.playTick(timestamp));
-}
-VideoControl.prototype.playTick = function (timestamp) {
-  if (this.playingState== 'paused') {
-    if (logging.frameEvents) console.log("tick->pause");
-    return
-  }
+// Whether the play has no frame after `frame`
+VideoControl.prototype.isPlayEnd = function (frame) {
+  return this.playingState != "paused" && this.player.isEnd(frame)
+};
 
-  let step = 1
-  if (this.playingState== 'playingBackwards') {
-    step = -1
-  }
+// The picture of the shown frame in video mode: the <video>, or the held copy / snapshot of the shown frame
+VideoControl.prototype.getCurrentPicture = function () {
+  return this.currentImage || this.live.getPicture()
+};
+// Paints the shown picture on `ctx`: the arguments of `drawImage` follow the picture (`dx, dy` or the source and destination
+// rectangles). False when there is none to paint (a cache mode whose frame is not there). Views never test live or cache.
+VideoControl.prototype.drawCurrent = function (ctx, ...rect) {
+  const picture = this.isLiveMode() ? this.getCurrentPicture() : this.currentImage
+  if (!picture) return false
+  // The picture is always copied: the canvas is the frame the overlay is drawn on, in sync with it
+  ctx.drawImage(picture, ...rect)
+  return true
+};
+// Option of the live video: each frame shown is copied at once onto a canvas of the video size, which the views then draw
+// from, instead of reading the <video> when they draw (it may be elsewhere by then)
+VideoControl.prototype.setSnapshot = function (on) {
+  this.live.setSnapshot(on)
+};
 
-  if (this.playLastFrame == -1) {
-    this.playLastFrame = this.playFrame
-    this.playLastTime = timestamp
-    this.playFrame += step
-    this.seekFrame(this.playFrame)
-    window.requestAnimationFrame((timestamp)=>this.playTick(timestamp));
-    return
-  }
-  //console.log("playTick:",timestamp,this.playLastTime, getVideoInfo().videofps)
-  if (timestamp - this.playLastTime < 1000/getVideoInfo().videofps/this.playbackRate) {
-    // Wait for frame period
-    window.requestAnimationFrame((timestamp)=>this.playTick(timestamp));
-    return
-  }
-  if (this.currentFrame != this.playFrame) {
-    // didnt display requested frame yet, need to slow down
-    window.requestAnimationFrame((timestamp)=>this.playTick(timestamp));
-    return
-  }
-
-  this.playLastFrame = this.playFrame
-  this.playLastTime = timestamp
-  this.playFrame += step
-  this.seekFrame(this.playFrame)
-
-  window.requestAnimationFrame((timestamp)=>this.playTick(timestamp));
+// Switch of the live video, to compare: one buffer (the <video> is the picture) or two (VideoCanvas.request)
+VideoControl.prototype.setTwoBuffers = function (on) {
+  this.live.setBuffers(on ? 2 : 1) // drops the requests pending: the frame asked for last is shown again
+  if (this.currentMode == "video" && this.isValidVideo && !this.flagLoadingVideo) this.requestFrame(this.getRequestedFrame())
 };
 
 // #MARK # Change current frame
+
+// Changes the frame source ("video" or "cache") and shows the current frame (the latest requested one) from it
+VideoControl.prototype.setMode = function (mode) {
+  this.pause()
+  let frame = this.getRequestedFrame()
+  if (this.currentMode == "cache-preview") {
+    this.hover.end()
+    this.currentMode = this.savedMode
+    frame = this.savedFrame
+  }
+  this.currentMode = mode
+  // No video to ask: nothing to show yet (a load requests its own frame)
+  if (!this.isValidVideo || this.flagLoadingVideo) this.page.redrawNeeded()
+  else this.seekFrame(frame)
+};
 VideoControl.prototype.startSeekTimer = function () {
-  this.seekWallTime = new Date().getTime();
+  this.seekWallTime = performance.now();
   this.seekTiming = true;
 };
 
+// The one entry of a seek: it stops the play, then requests the frame. `useFastSeek`: 'preview' / 'end-preview' of the hover
 VideoControl.prototype.seekFrame = function (frame, useFastSeek) {
   if (useFastSeek == "preview") {
     // Legacy ChronoControl call to seek preview frame
     if (this.currentMode != "cache-preview") {  
       this.savedMode = this.currentMode;
-      this.savedFrame = this.currentFrame;
+      this.savedFrame = this.getRequestedFrame();
       console.log("videoControl.seekFrame: start-preview, saved mode", this.savedMode, " saved frame", this.savedFrame);
       this.currentMode = "cache-preview";
     }
@@ -240,84 +314,130 @@ VideoControl.prototype.seekFrame = function (frame, useFastSeek) {
       console.log("videoControl.seekFrame: end-preview, ignore, not in cache-preview mode", this.currentMode);
       return
     }
-  } else {
-    this.savedFrame = this.currentFrame;
-  } 
+  }
   if ((frame<0)|(frame>=getVideoInfo().nframes)) {
     console.log("VideoControl.seekFrame: ABORTED, frame out of bounds",frame)
     return;
   }
+  if (!useFastSeek && this.playingState != "paused") this.pause() // a seek ends the play (the hover waits for it)
+  this.requestFrame(frame)
+};
+// Requests `frame` of the current mode. The frame next to the one asked for last is a step (the next ones are expected
+// too), any other is a jump. The play comes here: it is no seek. The promise is settled once the answer is dealt with
+VideoControl.prototype.requestFrame = function (frame) {
+  if ((frame<0)|(frame>=getVideoInfo().nframes)) {
+    console.log("VideoControl.requestFrame: ABORTED, frame out of bounds",frame)
+    return;
+  }
+  const delta = frame - this.getRequestedFrame()
+  const step = Math.abs(delta) === 1 ? delta : 0
+  this.requestedFrame = frame;
+  const ticket = this.newTicket();
+  this.awaitFrame(frame);
   this.startSeekTimer();
-  
+  frameMark('requested', frame, { mode: this.currentMode });
+
   if (this.currentMode == "cache") {
-    this.cacheRequestedFrame = frame;
     //this.currentMode = "cache";
     if (logging.frameEvents)
       console.log("videoControl.seekFrame: CACHE, f=", frame);
-    this.videoCache.getFrameImageAsync(this.video.src, frame + getVideoInfo().frameoffset, getVideoInfo().videofps)
-      .then((img) => {
-        if (this.cacheRequestedFrame !== frame) return // stale answer: a newer frame was requested since
-        this.cacheImage = img
-        this.cacheFrame = frame
-        this.onFrameChangedCache()
-      }, (err) => {
-        // cancelled: nobody waits for this frame any more
-        if (!VideoCache.isCanceled(err)) console.error('videoControl.seekFrame getFrameImageAsync ERROR',err)
-      });
+    return this.presentWhenReady("cache", this.videoCache, frame, step, ticket)
   } else if (this.currentMode == "cache-preview") {
-    this.cacheRequestedFrame = frame;
     if (logging.frameEvents)
       console.log("videoControl.seekFrame: CACHE PREVIEW, f=", frame);
     this.hover.query(frame); // shows the frame when available, if still hovered then
-  } else if (this.currentMode == "preview") {
-    this.previewFrame = frame;
-    //this.currentMode = "preview";
-
-    // preview keeps 1 keyframe out of 40 frames
-    // and is encoded at same speed as original (0.5fps=20fps/40)
-    //let t = Math.round((frame+getVideoInfo().frameoffset)/40)*40/20
-
-    // preview keeps 1 keyframe out of 40 frames
-    // and is encoded at 20 fps
-    //let t = Math.round((frame+getVideoInfo().frameoffset)/40)/20
-
-    let t =
-    (frame + getVideoInfo().frameoffset) /
-    getVideoInfo().videofps /
-    getVideoInfo().preview.previewTimescale;
-
-    if (logging.frameEvents)
-      console.log("videoControl.seekFrame: PREVIEW, f=", frame, " t=", t);
-    this.previewVideo.currentTime = t;
-    // will call onPreviewFrameChanged when seeked
+    return Promise.resolve()
   } else if (this.currentMode == "video") {
     //this.currentMode = "video";
     if (logging.frameEvents)
       console.log("videoControl.seekFrame: VIDEO2, f=", frame);
-    this.video2.seekTo({ frame: frame + getVideoInfo().frameoffset });
-    // will call onFrameChangedVideo2 when seeked
+    // The <video> is the picture of the shown frame until it is asked for another one: it then leaves that frame. A play
+    // keeps asking, and the views draw in between: the shown frame is then held
+    if (this.player.isRunning() && this.currentImage === undefined) this.currentImage = this.live.holdPicture()
+    return this.presentWhenReady("video", this.live, frame, step, ticket)
   }
 };
-VideoControl.prototype.rewind = function (frames) {
-  if (!frames) frames = 1;
-  if (this.currentMode == 'video') {
-    this.startSeekTimer();
-    this.video2.seekBackward(frames);
-  } else
-    this.seekFrame(this.currentFrame-frames)
+// Asks `driver` for the picture of `frame` (a jump takes over from the requests on their way), and for the frames expected
+// after it; shows it once there. Each answer of a run of steps is shown, so frames are drawn on the way
+VideoControl.prototype.presentWhenReady = function (source, driver, frame, step, ticket) {
+  const offset = getVideoInfo().frameoffset
+  return driver.request(frame + offset, this.expectedFrames(frame, step, driver.opts).map(f => f + offset), { display: true, force: !step })
+    .then((img) => {
+      if (img === null) return // replaced by a newer request: that one is waited for
+      if (ticket.generation !== this.videoGeneration) return // another video since
+      this.showAnswer(ticket, source, frame, img)
+    }, (err) => {
+      // cancelled: nobody waits for this frame any more
+      if (!VideoCache.isCanceled(err)) console.error('videoControl.seekFrame getFrameImageAsync ERROR',err)
+      // playback waits for the requested frame: it stops if that one will not come
+      if (!this.isLatest(ticket)) return
+      this.stopWaiting() // nothing more will come
+      if (this.playingState != "paused") this.pause()
+    });
 };
-VideoControl.prototype.forward = function (frames) {
-  if (!frames) frames = 1;
-  let newframe=this.currentFrame+frames
-  if ((newframe<0)|(newframe>=getVideoInfo().nframes)) {
-    console.log("VideoControl.forward: ABORTED, frame out of bounds",newframe)
+VideoControl.prototype.showAnswer = function (ticket, source, frame, picture) {
+  frameMark('ready', frame)
+  this.present(source, frame, picture)
+  if (!this.isLatest(ticket)) this.awaitFrame(this.requestedFrame) // a frame on the way: the one asked for is to come
+};
+// The frames likely to be asked for after `frame`, reached by `step` (0 for a jump: none), in order of priority. The options
+// of the driver say how many further on (lookAheadBuffer) and behind (lookBackBuffer)
+VideoControl.prototype.expectedFrames = function (frame, step, { lookAheadBuffer, lookBackBuffer }) {
+  if (!step) return []
+  const frames = []
+  for (let k = 1; k <= lookAheadBuffer; k++) frames.push(frame + k * step)
+  for (let k = 1; k <= lookBackBuffer; k++) frames.push(frame - k * step)
+  return frames.filter(f => f >= 0 && f < getVideoInfo().nframes)
+};
+VideoControl.prototype.newTicket = function () {
+  this.requestCount += 1
+  return { generation: this.videoGeneration, request: this.requestCount }
+};
+// Whether nothing was requested since, in the same video
+VideoControl.prototype.isLatest = function (ticket) {
+  return ticket.generation === this.videoGeneration && ticket.request === this.requestCount
+};
+// The delay counts from the first request that left another frame on screen: requests that follow do not restart it
+VideoControl.prototype.awaitFrame = function (frame) {
+  const onScreen = frame === this.currentFrame && (this.currentMode == "video" || this.currentImage !== undefined)
+  if (onScreen) { this.stopWaiting(); return }
+  if (this.pendingTimer === undefined)
+    this.pendingTimer = setTimeout(() => { this.waiting = true; this.page.waitingChanged() }, this.pendingDelay)
+};
+VideoControl.prototype.isWaiting = function () { return this.waiting };
+// Nothing is waited for any more, and the page is not told: for `present`, whose frame views show it
+VideoControl.prototype.clearWaiting = function () {
+  clearTimeout(this.pendingTimer)
+  this.pendingTimer = undefined
+  this.waiting = false
+};
+// Same, and the page is told if it was showing the wait: when no frame is presented (failed request, new video)
+VideoControl.prototype.stopWaiting = function () {
+  const was = this.waiting
+  this.clearWaiting()
+  if (was) this.page.waitingChanged()
+};
+// The frame asked for last, shown or not yet. The <video> of video mode holds it itself (also while it plays)
+VideoControl.prototype.getRequestedFrame = function () {
+  if (this.currentMode == "video" && this.isValidVideo && !this.flagLoadingVideo)
+    return Math.min(this.getCurrentVideoFrame(), getVideoInfo().nframes - 1)
+  return this.requestedFrame
+};
+// Steps count from the latest requested frame: three presses give +3, whatever the loading speed (ADR 0023)
+VideoControl.prototype.step = function (frames) {
+  const frame = Math.floor(this.getRequestedFrame() + frames)
+  if ((frame<0)|(frame>=getVideoInfo().nframes)) {
+    console.log("VideoControl.step: ABORTED, frame out of bounds",frame)
     return;
   }
-  if (this.currentMode == 'video') {
-    this.startSeekTimer();
-    this.video2.seekForward(frames);
-  } else
-    this.seekFrame(this.currentFrame+frames)
+  if (this.playingState != "paused") this.pause();
+  this.requestFrame(frame)
+};
+VideoControl.prototype.rewind = function (frames) {
+  this.step(-(frames || 1))
+};
+VideoControl.prototype.forward = function (frames) {
+  this.step(frames || 1)
 };
 VideoControl.prototype.rewind2 = function () {
   this.rewind(getVideoInfo().videofps); // 1s
@@ -350,31 +470,30 @@ VideoControl.prototype.preloadCache = function (centerFrame) {
   console.log("preloadCache, centerFrame", centerFrame,", interval", f1,f2)
 
   let frames = interval( centerFrame, f2 )
-  this.videoCache.preloadFrames(videoControl.video.src, frames, getVideoInfo().videofps)
+  this.videoCache.prefetch(frames)
   frames = interval( f1, centerFrame-1 )
-  this.videoCache.preloadFrames(videoControl.video.src, frames, getVideoInfo().videofps)
+  this.videoCache.prefetch(frames)
 };
 
 // # Get current frame/time // FIXME: move logic to specific frameChanged callbacks
 VideoControl.prototype.getCurrentVideoFrame = function () {
-  if (this.currentMode == "preview")
-    return this.previewFrame - getVideoInfo().frameoffset;
-  // currentMode == 'video'
-  else return this.video2.get() - getVideoInfo().frameoffset;
+  return this.live.getFrame() - getVideoInfo().frameoffset;
 };
 VideoControl.prototype.getCurrentFrame = function () {
-  // Modified only by onFrameChanged or onPreviewFrameChanged
+  // Modified only by present
   // To try to sync currentFrame with the actual frame shown
   return this.currentFrame;
 };
+// In seconds, or as text (h:m:s.ms) when `format` is true
 VideoControl.prototype.getCurrentVideoTime = function (format) {
-  return this.video2.toMilliseconds() / 1000.0;
+  const seconds = this.live.getMilliseconds() / 1000.0;
+  return format ? this.live.formatTime(seconds) : seconds;
 };
 VideoControl.prototype.getCurrentRealDate = function (format) {
   var D = new Date(getVideoInfo().starttime);
   D = new Date(
     D.getTime() +
-    (this.video2.toMilliseconds() * getVideoInfo().videofps) / getVideoInfo().realfps
+    (this.live.getMilliseconds() * getVideoInfo().videofps) / getVideoInfo().realfps
   );
   return D;
 };
@@ -388,7 +507,7 @@ VideoControl.prototype.frameToTime = function (frame) {
 // #MARK ## View
 
 VideoControl.prototype.updateNavigationView = function () {
-  let playingState = this.video2.playingState();
+  const playingState = this.playingState;
   if (playingState == "paused") {
     $("#play").value = "Play";
     $("#play").removeClass("playing");
@@ -407,7 +526,7 @@ VideoControl.prototype.updateNavigationView = function () {
     $("#playbackward").value = "Pause";
     $("#playbackward").addClass("playing");
   } else {
-    console.log("ERROR: unknown video2.playingState():", playingState);
+    console.log("ERROR: unknown playingState:", playingState);
   }
 };
 
@@ -417,396 +536,125 @@ VideoControl.prototype.onFrameTextChanged = function () {
   this.seekFrame(frame);
 };
 
-// This callback is the only one that should handle frame changes. It is called automatically by video2
-VideoControl.prototype.onFrameChangedVideo2 = function (event) {
-  //console.log("videoControl.onFrameChangedVideo2");
+// A frame presented by the <video> during its native play, with its number (the live driver reports it). At its very end,
+// currentTime is the duration: the picture is still the last frame
+VideoControl.prototype.onPlayFrame = function (presented) {
+  if (this.flagLoadingVideo) return; // the new source resets currentTime: nobody asked for that frame
   if (this.currentMode != "video") {
-    console.log("onFrameChangedVideo2: DISMISSED event, currentMode=", this.currentMode);
+    console.log("VideoControl.onPlayFrame: DISMISSED event, currentMode=", this.currentMode);
     return;
   }
-  this.previewReady = true;
-  //this.currentMode = "video";
-  this.currentFrame = this.getCurrentVideoFrame();
+  const frame = Math.min(presented - getVideoInfo().frameoffset, getVideoInfo().nframes - 1);
 
-  if (this.seekTiming) {
-    this.seekTiming = false;
-    let elapsed = (new Date().getTime() - this.seekWallTime) / 1000.0;
-    if (logging.frameEvents)
-      console.log(
-        "Seek frame " + this.currentFrame + ": elapsed=" + elapsed + " s"
-      );
-  }
-
-  if (logging.frameEvents) console.log("videoControl.onFrameChangedVideo2", this.currentFrame);
+  if (logging.frameEvents) console.log("videoControl.onPlayFrame", frame);
+  frameMark('ready', frame);
 
   if (!this.isValidVideo) {
-    console.log("videoControl.onFrameChangedVideo2 ABORT, no valid video");
+    console.log("videoControl.onPlayFrame ABORT, no valid video");
     return
   }
 
-  this.onFrameChanged()
+  this.present("video", frame, this.live.snapshotIfOn()) // taken here, in the turn the element reports the frame
 }
 
-VideoControl.prototype.onPreviewFrameChanged = function (event) {
-  console.log("videoControl.onPreviewFrameChanged");
-  if (this.currentMode != "preview") {
-    console.log("onPreviewFrameChanged: DISMISSED event, currentMode=", this.currentMode);
+// The one step that shows a frame: it becomes the shown one, then picture and overlay are drawn and the other views
+// told, all in the same turn. `source` is the mode the frame comes from; `picture` is its image in the cache modes,
+// and in video mode the held copy of a frame the <video> has left (otherwise none: the <video> is the picture)
+VideoControl.prototype.present = function (source, frame, picture) {
+  if (this.currentMode != source) {
+    console.log("VideoControl.present: DISMISSED frame", frame, "of", source, ", currentMode=", this.currentMode);
     return;
   }
-  if (!this.previewReady) {
-    console.log("onPreviewFrameChanged: not ready, skip");
-    return;
-  }
-
-  //this.currentMode = "preview";
-  this.currentFrame = this.getCurrentVideoFrame(); // FIXME: handling not consistent between preview and video
-
-  if (logging.frameEvents) console.log("previewFrameChanged", this.currentFrame);
-
-  this.onFrameChanged()
+  this.currentFrame = frame;
+  this.currentImage = picture === this.live.element ? undefined : picture; // the <video> is read when drawn, no copy
+  frameMark('presented', frame) // the picture is the current one: after the snapshot, if any
+  this.noteTiming()
+  this.clearWaiting() // the frame views below show it
+  if (this.currentMode != "cache-preview" && this.isPlayEnd(this.currentFrame)) this.pause(); // the model first, then the views
+  this.page.currentFrameReady() // picture and frame are set: the views follow (refresh.frame)
 };
 
-VideoControl.prototype.onFrameChangedCache = function (event) {
-  console.log("videoControl.onFrameChangedCache");
-  if (this.currentMode != "cache") {
-    console.log("onFrameChangedCache: DISMISSED event, currentMode=", this.currentMode);
-    return;
+// Notes how long the frame just presented took: from its request for a seek, from the frame before for a play
+VideoControl.prototype.noteTiming = function () {
+  const now = performance.now()
+  const timing = this.timing
+  timing.presentedAt = now
+  if (this.playingState != "paused") {
+    timing.kind = 'play'
+    timing.presented.push(now)
+    if (timing.presented.length > 25) timing.presented.shift()
+  } else if (this.seekTiming) {
+    timing.kind = 'seek'
+    timing.seekMs = now - this.seekWallTime
+    if (logging.frameEvents)
+      console.log("Seek elapsed=" + timing.seekMs / 1000.0 + " s");
   }
-
-  //this.currentMode = "cache";
-  this.currentFrame = this.cacheFrame;
-  this.currentImage = this.cacheImage;
-
-  if (logging.frameEvents) console.log("cache frameChanged", this.currentFrame);
-
-  this.onFrameChanged()
+  this.seekTiming = false
 };
-
-VideoControl.prototype.onFrameChangedCachePreview = function (event) {
-  console.log("videoControl.onFrameChangedCachePreview");
-  if (this.currentMode != "cache-preview") {
-    console.log("onFrameChangedCachePreview: DISMISSED event, currentMode=", this.currentMode);
-    return;
-  }
-
-  //this.currentMode = "cache";
-  this.currentFrame = this.cacheFrame;
-  this.currentImage = this.cacheImage;
-
-  if (logging.frameEvents) console.log("cache preview frameChanged", this.currentFrame);
-
-  this.onFrameChanged()
-};
-
-// Final callback when frame changed
-// Mode specific frame changed callbacks should call it
-// after making sure currentMode and currentFrame are updated
-VideoControl.prototype.onFrameChanged = function (event) {
-  if (logging.frameEvents) console.log("frameChanged", this.currentFrame);
-
-  if (this.removeHashOnFrameChange) {
-    if ((this.delayedSeekFrame == undefined) & (this.currentFrame != this.removeHashOnFrameChangeFrame)) {
-      const parsedHash = new URLSearchParams(
-        location.hash.substring(1) // foo=bar&baz=qux&val=val+has+spaces
-      );
-      if (parsedHash.has('frame')) {
-        this.removeHashOnFrameChange = false
-        // Avoid infinite feedback loop by not listening to hash changes
-        removeEventListener("hashchange", onhashchange);
-        console.log('videoControl.onFrameChanged: remove hash #frame=xxx due to frame change')
-        parsedHash.delete("frame")
-        hashState.lasthash = String(parsedHash) // Save to check manually when hash really changed
-        location.hash = parsedHash
-        addEventListener("hashchange", onhashchange);
-      }
-    }
-  }
-
-  // The frame is the controller's to change, not a view's: the selection keeps its id and takes the observation of that id here
-  selection.changeFrame(this.currentFrame);
-  this.hardRefresh();
-
-  // Trigger public event
-  // listened by:
-  // - ChronoControl to change trackWindow View and timeMark View
-  // - OverlayControl to redraw overlay
-  // (Update: videoControl.hardRefresh calls overlay.hardRefresh directly. Synchronicyt issue?)
-  $(this).trigger('frame:changed')
-}
-
-// "Video Time" and "Real Time": they also change with the start time and the real FPS (hub step refresh.timeBase)
-VideoControl.prototype.updateTimeFields = function () {
-  function toLocaleISOString(date) {
-    // Polyfill to get local ISO instead of UTC http://stackoverflow.com/questions/14941615/how-to-convert-isostring-to-local-isostring-in-javascript
-    function pad(n) {
-      return ("0" + n).substr(-2);
-    }
-
-    var day = [
-      date.getFullYear(),
-      pad(date.getMonth() + 1),
-      pad(date.getDate()),
-    ].join("-"),
-      time = [date.getHours(), date.getMinutes(), date.getSeconds()]
-        .map(pad)
-        .join(":");
-    if (date.getMilliseconds()) time += "." + date.getMilliseconds();
-    var o = date.getTimezoneOffset();
-    var h = Math.floor(Math.abs(o) / 60);
-    var m = Math.abs(o) % 60;
-    o = o === 0 ? "Z" : (o < 0 ? "+" : "-") + pad(h) + ":" + pad(m);
-    return day + "T" + time; //+o;
-  }
-
-  $("#vidTime").html(
-    "Video Time: " + this.video2.toHMSm(this.getCurrentVideoTime())
-  );
-  $("#realTime").html(
-    "Real Time: " + toLocaleISOString(this.getCurrentRealDate())
-  );
-};
-
-VideoControl.prototype.updateVideoControlForm = function () {
-  if (this.currentMode == 'preview') {
-    $('#currentFrame').val('' + this.currentFrame)
-    $('.currentFrameDiv').text('Frame: ' + this.currentFrame + ' [P]')
-  } else {
-    $('#currentFrame').val('' + this.currentFrame)
-    //$('.currentFrameDiv').text('Frame: ' + this.currentFrame)
-    $('.currentFrameDiv').html(`<a href="#video_id=${videoManager.currentVideoID}&frame=${this.currentFrame}" target="_blank">Frame: ${this.currentFrame}</a>`) // Add link to current frame in Labelbee
-  }
-  this.updateTimeFields();
-};
-
-VideoControl.prototype.hardRefresh = function () {
-  // Hard refresh when video or frame changed
-
-  if (logging.frameEvents) console.log("hardRefresh", this.currentFrame);
-
-  this.refresh();
-};
-VideoControl.prototype.refresh = function () {
-  // Refresh when frame changed
-
-  if (logging.frameEvents)
-    console.log("videoControl.refresh", this.currentFrame);
-
-  this.updateVideoControlForm();
-
-  overlay.hardRefresh();
-
-  // Zoom Overlay supposed to be updated by triggers from overlay refresh
-  // zoomOverlay.refreshZoom()
+// The speed of the frame just presented, or undefined (no frame since the video was loaded):
+// {kind: 'play', fps: rate of the last frames shown, since: ms since the frame was presented}, or
+// {kind: 'seek', ms: from the request to the frame presented, since: ...}
+VideoControl.prototype.frameTiming = function () {
+  const { kind, seekMs, presented, presentedAt } = this.timing
+  const since = performance.now() - presentedAt
+  if (kind == 'seek') return { kind, ms: seekMs, since }
+  if (kind == 'play' && presented.length > 1)
+    return { kind, fps: 1000 * (presented.length - 1) / (presented[presented.length - 1] - presented[0]), since }
+  return undefined
 };
 
 // #MARK ## Loading
 
+// Another video is being loaded: nothing of the frame path of the previous one is kept
+VideoControl.prototype.resetFramePath = function () {
+  this.flagLoadingVideo = true
+  this.pause()
+  clearTimeout(this.afterLoadTimer)
+  this.delayedSeekFrame = undefined
+  if (this.currentMode == "cache-preview") this.currentMode = this.savedMode
+  this.hover.end()
+  this.videoCache.cancelQueue()
+  this.videoGeneration += 1 // no answer asked for the previous video is shown
+  this.stopWaiting()
+  this.currentImage = undefined
+  this.currentFrame = 0
+  this.requestedFrame = 0
+  this.savedFrame = 0
+  this.seekTiming = false
+  this.timing = { kind: undefined, seekMs: 0, presented: [], presentedAt: 0 }
+};
+
 // WARNING: DEPRECATED. Use loadVideo2 instead
-VideoControl.prototype.loadVideo = function (url, previewURL) {
+VideoControl.prototype.loadVideo = function (url) {
   if (logging.videoEvents) console.log("loadVideo: url=", url);
 
+  this.resetFramePath();
   this.name = url;
-  this.video.src = url;
+  this.live.setSource(url);
   getVideoInfo().videoURL = url;
   // Update of display handled in callback onVideoLoaded
 
   let tmp = url.split("/");
   getVideoInfo().videoName = tmp[tmp.length - 1].split(".")[0];
 
-  //     if (previewURL) {
-  //         this.previewURL = previewURL;
-  //     } else {
-  //         previewURL = url+'.scale4.mp4'
-  //         this.previewURL = previewURL;
-  //     }
-  //     $("#previewVideoName").val(this.previewURL)
-
-  this.setPreviewVideoStatus("undefined");
-
-  statusWidget.statusRequest("videoLoad", []);
-};
-VideoControl.prototype.onVideoLoaded = function (event) {
-  console.log('OBSOLETE FUNCTION CALL WARNING: VideoControl.onVideoLoaded', event)
-
-  if (logging.videoEvents) console.log("onVideoLoaded", event);
-
-  console.log("onVideoLoaded: VIDEO loaded ", this.video.src);
-  fromServerDialog.closeDialog();
-  statusWidget.statusUpdate("videoLoad", true, []);
-
-  this.isValidVideo = true;
-
-  this.onVideoSizeChanged();
-
-  getVideoInfo().duration = this.video.duration;
-  getVideoInfo().name = this.video.src;
-
-  let name = getVideoInfo().name;
-  $("#videoName").html(name);
-
-  $("a.videolink").attr("href", getVideoInfo().videoPath);
-
-  let videourl = getVideoInfo().videoURL;
-
-  this.loadVideoInfo(videourl + ".info.json");
-  this.loadPreviewVideo();
-
-  $(this).trigger("video:loaded");
-
-  this.hardRefresh();
-
-  statusWidget.statusRequest("tagsLoad", []);
-  tagsFromServer(getVideoInfo().tags.videoTagURL);
+  this.page.videoRequested();
 };
 VideoControl.prototype.onVideoError = function (event) {
-  let rawsrc = this.video.getAttribute('src')
-  if (rawsrc == "") { // Not yet initialized
+  if (this.live.isUnset()) { // Not yet initialized
     console.log("onVideoError: rawsrc==''");
     //statusWidget.statusUpdate("videoLoad", false, []);
     this.isValidVideo = false;
 
   } else {
-    console.log("onVideoError: could not load ", this.video.src);
-    fromServerDialog.showError("onVideoError: could not load \n" + this.video.src);
-    statusWidget.statusUpdate("videoLoad", false, []);
+    console.log("onVideoError: could not load ", this.live.getUrl());
+    this.page.videoLoadFailed(this.live.getUrl());
     this.isValidVideo = false;
+    this.flagLoadingVideo = false;
     
     this.onVideoSizeChanged();
-    this.hardRefresh();
+    this.page.redrawNeeded();
   }
 
-};
-
-VideoControl.prototype.setPreviewVideoStatus = function (status) {
-  $("#previewVideoStatus").removeClass(
-    "undefined loading loaded infoloaded error"
-  );
-  switch (status) {
-    case "undefined":
-      $("#previewVideoStatus").html("?");
-      $("#previewVideoStatus").addClass("undefined");
-      $("#previewVideoStatus").prop("title", "undefined");
-      break;
-    case "loading":
-      $("#previewVideoStatus").html("&mapstodown;");
-      $("#previewVideoStatus").addClass("loading");
-      $("#previewVideoStatus").prop("title", "Loading preview video");
-      break;
-    case "loaded":
-      $("#previewVideoStatus").html("&#10004;");
-      $("#previewVideoStatus").addClass("loaded");
-      $("#previewVideoStatus").prop(
-        "title",
-        "Preview video loaded successfully"
-      );
-      break;
-    case "error":
-      $("#previewVideoStatus").html("&#10006;");
-      $("#previewVideoStatus").addClass("error");
-      $("#previewVideoStatus").prop("title", "Error loading preview video");
-      break;
-    case "infoloaded":
-      $("#previewVideoStatus").html("&#10004;&#10004;");
-      $("#previewVideoStatus").addClass("infoloaded");
-      $("#previewVideoStatus").prop("title", "Preview video loaded with info");
-      break;
-  }
-};
-VideoControl.prototype.loadPreviewVideo = function (previewURL) {
-  let videoControl = this;
-
-  if (!previewURL) {
-    previewURL = getVideoInfo().videoURL + ".scale4.mp4";
-  }
-  getVideoInfo().preview.previewURL = previewURL;
-  $("#previewVideoName").val(previewURL);
-
-  statusWidget.statusRequest("videopreviewLoad", []);
-
-  this.previewReady = false;
-
-  function _onPreviewVideoLoaded(event) {
-    if (logging.videoEvents) console.log("onPreviewVideoLoaded", event);
-
-    console.log(
-      "onPreviewVideoLoaded: PREVIEW available. Use CTRL+mousemove in the chronogram. url=",
-      event.target.src
-    );
-
-    videoControl.setPreviewVideoStatus("loaded");
-    statusWidget.statusUpdate("videopreviewLoad", true, []);
-
-    let infourl = getVideoInfo().preview.previewURL + ".info.json";
-    videoControl.loadPreviewVideoInfo(infourl);
-  }
-  function _onPreviewVideoError(e) {
-    //if (logging.videoEvents)
-    console.log("onPreviewVideoError: could not load preview video.", {
-      previewURL: previewURL,
-    });
-    videoControl.setPreviewVideoStatus("error");
-    statusWidget.statusUpdate("videopreviewLoad", false, []);
-  }
-  videoControl.setPreviewVideoStatus("loading");
-  videoControl.previewVideo.onerror = _onPreviewVideoError;
-  videoControl.previewVideo.onloadeddata = _onPreviewVideoLoaded;
-
-  videoControl.previewVideo.src = previewURL;
-  if (logging.videoEvents)
-    console.log("loadPreviewVideo: previewURL=", previewURL);
-};
-VideoControl.prototype.changePreviewVideoName = function (event) {
-  //console.log(event)
-  let previewVideoURL = $("#previewVideoName").val();
-  this.loadPreviewVideo(previewVideoURL);
-};
-// update from form
-VideoControl.prototype.changePreviewVideoInfo = function (event) {
-  //console.log(event)
-  getVideoInfo().preview.previewTimescale = Number(
-    $("#previewVideoTimeScale").val()
-  );
-};
-// load from file
-VideoControl.prototype.loadPreviewVideoInfo = function (infoURL) {
-  let videoControl = this;
-
-  if (!infoURL) {
-    infoURL = getVideoInfo().preview.previewURL + ".info.json";
-  }
-  getVideoInfo().preview.previewInfoURL = infoURL;
-
-  let _onVideoInfoLoaded = function (data) {
-    if (logging.videoEvents) console.log("PREVIEW loadVideoInfo loaded");
-    console.log("PREVIEW videojsoninfo = ", data);
-    const videojsoninfo = data;
-
-    if ($.isNumeric(videojsoninfo.timescale)) {
-      getVideoInfo().preview.previewTimescale = Number(videojsoninfo.timescale);
-      $("#previewVideoTimeScale").val(getVideoInfo().preview.previewTimescale);
-    }
-  };
-  let _onVideoInfoError = function (jqXHR, textStatus, errorThrown) {
-    console.log(
-      "PREVIEW loadVideoInfo: could not load ",
-      infoURL,
-      "\nerror='",
-      textStatus,
-      "', details='",
-      errorThrown,
-      "'\n  videoInfo unchanged"
-    );
-    statusWidget.statusUpdate("previewVideoInfoLoad", false, []);
-  };
-  let _onVideoInfoChanged = function () {
-    //videoControl.onPreviewVideoInfoChanged()
-  };
-
-  statusWidget.statusRequest("previewVideoInfoLoad", []);
-  var jqxhr = $.getJSON(infoURL, _onVideoInfoLoaded)
-    .fail(_onVideoInfoError)
-    .complete(_onVideoInfoChanged);
-  // Update of videoInfo handled in callback onVideoInfoChanged
 };
 
 VideoControl.prototype.onVideoSizeChanged = function () {
@@ -814,8 +662,7 @@ VideoControl.prototype.onVideoSizeChanged = function () {
 
   var w, h;
   if (this.isValidVideo) {
-    w = this.video.videoWidth;
-    h = this.video.videoHeight;
+    ({ width: w, height: h } = this.live.getSize());
   } else {
     w = 600;
     h = 400;
@@ -826,87 +673,28 @@ VideoControl.prototype.onVideoSizeChanged = function () {
   }
 
   //$( this ).trigger('videosize:changed', w,h)
-  overlay.canvasSetVideoSize(w, h);
+  this.page.videoSizeChanged(w, h);
 };
 VideoControl.prototype.videoSize = function () {
   if (this.isValidVideo) {
     return {
       left: 0,
       top: 0,
-      right: this.video.videoWidth,
-      bottom: this.video.videoHeight,
+      right: this.live.getSize().width,
+      bottom: this.live.getSize().height,
     };
   } else {
     return { left: 0, top: 0, right: 600, bottom: 400 };
   }
 };
 
-VideoControl.prototype.loadVideoInfo = function (infourl) {
-  let videoControl = this;
-
-  let _onVideoInfoLoaded = function (data) {
-    if (logging.videoEvents) console.log("loadVideoInfo loaded");
-    console.log("videojsoninfo = ", data);
-    const videojsoninfo = data;
-
-    if ($.isNumeric(videojsoninfo.videofps)) {
-      getVideoInfo().videofps = Number(videojsoninfo.videofps);
-      videoControl.video2.frameRate = getVideoInfo().videofps;
-    }
-    if ($.isNumeric(videojsoninfo.realfps)) {
-      getVideoInfo().realfps = Number(videojsoninfo.realfps);
-    }
-    if (
-      videojsoninfo.starttime instanceof Date &&
-      !isNaN(videojsoninfo.starttime.valueOf())
-    ) {
-      getVideoInfo().starttime = videojsoninfo.starttime;
-    }
-    if (typeof videojsoninfo.tagsfamily !== "undefined") {
-      getVideoInfo().tagsfamily = videojsoninfo.tagsfamily;
-    }
-    if (typeof videojsoninfo.place !== "undefined") {
-      getVideoInfo().place = videojsoninfo.place;
-    }
-    if (typeof videojsoninfo.comments !== "undefined") {
-      getVideoInfo().comments = videojsoninfo.comments;
-    }
-    statusWidget.statusUpdate("videoinfoLoad", true, []);
-    //'starttime': '2016-07-15T09:59:59.360',
-    //'duration': 1/20, // Duration in seconds
-    //'nframes': 1
-  };
-  let _onVideoInfoError = function (jqXHR, textStatus, errorThrown) {
-    console.log(
-      "loadVideoInfo: could not load ",
-      infourl,
-      "\nerror='",
-      textStatus,
-      "', details='",
-      errorThrown,
-      "'\n  videoInfo unchanged"
-    );
-    statusWidget.statusUpdate("videoinfoLoad", false, []);
-  };
-  let _onVideoInfoChanged = function () {
-    videoControl.onVideoInfoChanged();
-  };
-
-  statusWidget.statusRequest("videoinfoLoad", []);
-  var jqxhr = $.getJSON(infourl, _onVideoInfoLoaded)
-    .fail(_onVideoInfoError)
-    .complete(_onVideoInfoChanged);
-  // Update of videoInfo handled in callback onVideoInfoChanged
-};
 VideoControl.prototype.onVideoInfoChanged = function () {
   if (logging.videoEvents) console.log("onVideoInfoChanged");
 
   getVideoInfo().nframes = Math.floor(getVideoInfo().duration * getVideoInfo().videofps);
-  this.video2.frameRate = getVideoInfo().videofps;
+  this.live.setFrameRate(getVideoInfo().videofps);
 
-  videoManager.updateVideoInfoForm();
-
-  updateChronoXDomainFromVideo(); // Should trigger chrono refresh
+  this.page.videoInfoChanged();
   //refreshChronogram()
 };
 
@@ -914,43 +702,24 @@ VideoControl.prototype.maxframe = function () {
   return Math.floor(getVideoInfo().duration * getVideoInfo().videofps);
 };
 
-const timeout = (promise, time, name) =>
-	Promise.race([promise, new Promise((_r, rej) => setTimeout(()=>{rej(new DOMException("TIMEOUT "+name, "TimeoutError"))}, time))]);
-
-
 VideoControl.prototype.loadVideo2 = function (videoURL, callback) {
   if (logging.videoEvents) console.log("loadVideo2: url=", videoURL);
-  this.flagLoadingVideo = true
-  
-  let P = new Promise((resolve, reject)=>{
-      this.video.addEventListener('loadeddata', ()=>{console.log("loadVideo2: RESOLVED loadeddata videoURL=",videoURL); resolve()}, {once: true});
-      this.video.addEventListener('error', (error)=>{console.log("loadVideo2: REJECTED loadeddata videoURL=",videoURL); reject(new Error("could not load " + videoURL))}, {once: true});
-      this.video.src = videoURL;
-  })
+  this.resetFramePath()
+  this.page.videoRequested()
 
-  return timeout(P, 10000,"loadVideo2 promise url="+videoURL)
+  return this.live.open(videoURL)
 }
 
 VideoControl.prototype.onVideoLoaded2 = async function () {
-  console.log("onVideoLoaded2: VIDEO loaded ", this.video.src);
-  fromServerDialog.closeDialog()
+  console.log("onVideoLoaded2: VIDEO loaded ", this.live.getUrl());
+  this.page.videoLoaded()
 
-  this.setPreviewVideoStatus("undefined");
-  statusWidget.statusRequest("videoLoad", []);
-  statusWidget.statusUpdate("videoLoad", true, []);
-  
-  videoControl.video2.frameRate = getVideoInfo().videofps
+  this.live.setFrameRate(getVideoInfo().videofps)
   this.isValidVideo = true;
   this.onVideoSizeChanged();
-  
-  let name = getVideoInfo().name;
-  $("#videoName").html(name);
-  $("a.videolink").attr("href", getVideoInfo().videoPath);
-  $("a.videoinfolink").attr("href", url_for("/videodata?videoid="+videoManager.currentVideoID) );
-  // this.loadPreviewVideo();
-  
+
   this.flagLoadingVideo = false
-  console.log("onVideoLoaded2: trying to refresh, time=", this.video.currentTime);
+  console.log("onVideoLoaded2: trying to refresh, time=", this.live.getMilliseconds() / 1000.0);
 
   //this.hardRefresh();
   //this.hardRefresh();
@@ -966,10 +735,11 @@ VideoControl.prototype.onVideoLoaded2 = async function () {
     console.log("onVideoLoaded2 delayedSeekFrame",this.delayedSeekFrame)
     const frame = this.delayedSeekFrame // read before clearing: the timer used to read the cleared value
     this.delayedSeekFrame = undefined
-    setTimeout(() => { videoControl.seekFrame(frame); }, 500);
+    this.afterLoadTimer = setTimeout(() => { this.seekFrame(frame); }, 500);
   } else {
     console.log("onVideoLoaded2 delayedSeekFrame undefined")
-    setTimeout(() => { videoControl.hardRefresh(); }, 500);
+    this.seekFrame(0);
+    this.afterLoadTimer = setTimeout(() => { this.page.redrawNeeded(); }, 500);
   }
 
   $(this).trigger("video:loaded");
@@ -990,6 +760,3 @@ VideoControl.prototype.delayedSeek = function (frame) {
   }
 }
 
-// Entry points of the refresh (ADR 0009 step 0): logged by `refreshLog`
-VideoControl.prototype.refresh = instrument("overlay", "VideoControl.refresh", VideoControl.prototype.refresh);
-VideoControl.prototype.onFrameChanged = instrument("frame", "VideoControl.onFrameChanged", VideoControl.prototype.onFrameChanged);

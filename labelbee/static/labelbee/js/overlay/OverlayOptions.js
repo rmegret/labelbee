@@ -5,6 +5,7 @@
 // became fields). Built by the overlay constructor, `OverlayOptions` is installed on window by labelbeeBridge.js.
 // `videoControl` and `overlay` come from core/PageObjects.js.
 import { videoControl } from '../core/PageObjects.js';
+import { refresh } from '../annotation/RefreshBridge.js';
 
 function selectboxSetOptions(selectbox, options, names) {
   selectbox.find("option").remove();
@@ -45,6 +46,8 @@ export class OverlayOptions {
     this.predictIdClickRadius = 120
     this.showImageDiff = false
     this.useImageCache = false
+    this.useTwoBuffers = false
+    this.useFrameSnapshot = false
     this.showPredictedStatus = false
     this.timelineZoom = 4.0
     this.timelineMaxDelta = 3
@@ -88,27 +91,16 @@ export class OverlayOptions {
     this.updateButtons()
 
     if (option=="useImageCache") {
-      if (this[option]) { // Enable cache
-        if (videoControl.currentMode != "cache") {
-          console.log('opts.toggle: changing videoControl.currentMode to cache')
-          videoControl.currentMode = "cache"
-          videoControl.hardRefresh()
-          return
-        } else {
-          overlay.hardRefresh()
-          return
-        }
-      } else { // Disable cache
-        if (videoControl.currentMode == "cache") {
-          console.log('opts.toggle: changing videoControl.currentMode to video')
-          videoControl.currentMode = "video"
-          videoControl.hardRefresh()
-          return
-        } else {
-          overlay.hardRefresh()
-          return
-        }
-      }
+      videoControl.setMode(this[option] ? "cache" : "video")
+      return
+    }
+    if (option=="useTwoBuffers") {
+      videoControl.setTwoBuffers(this[option])
+      return
+    }
+    if (option=="useFrameSnapshot") {
+      videoControl.setSnapshot(this[option])
+      return
     }
     if (option=="fixedAspect") {
       if (this[option]) { // Enable fixed aspect ratio
@@ -128,7 +120,7 @@ export class OverlayOptions {
     //console.log('overlay.opts.updateButtons')
     for (const option of ['showRect','showID','showLabels','showNotes','showSpan','resizeAroundCenter',
                     'clickModeSelectMultiframe','clickModeNewAnnotation','clickModeAutoCentering',
-                    'showImageDiff','useImageCache','showPredictedStatus', 'fixedAspect']) {
+                    'showImageDiff','useImageCache','useTwoBuffers','useFrameSnapshot','showPredictedStatus',  'fixedAspect']) {
         //console.log(option)
         if ( this[option] ) {
             $(".overlayOpts-"+option).addClass("active")
@@ -180,12 +172,12 @@ export class OverlayOptions {
   onShowTagsChanged() {
     this.showTags = $("#showTags")[0].checked;
     this.showTagsOrientation = $("#showTagsOrientation")[0].checked;
-    videoControl.refresh();
+    refresh.overlayRebuild();
   }
   onShowTagsTracksChanged() {
     this.showTagsTracks = $("#showTagsTracks")[0].checked;
     this.showSelectedTagsTracks = $("#showSelectedTagsTracks")[0].checked;
-    videoControl.refresh();
+    refresh.overlayRebuild();
   }
 
   selectboxTagMarkerInit() {

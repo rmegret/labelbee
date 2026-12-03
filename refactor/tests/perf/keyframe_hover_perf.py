@@ -2,7 +2,7 @@
 """Hover preview cost on keyframes vs non-keyframes (ADR 0014). Standalone script, not collected by pytest.
 
 Serves the gurabo sample (tests/webapp/data/sample_gurabo) with a throw-away copy of the dev webapp, opens it in
-Playwright's Chromium and times `videoControl.videoCache.getImageForce(url, frame, fps)` (seek + decode + JPEG
+Playwright's Chromium and times `videoControl.videoCache.decoder.decode(url, frame, fps)` (seek + decode + JPEG
 encode of the frame, the LRU is bypassed) for keyframes and for non-keyframes, with three access orders:
 random, sequential (frame after frame, increasing) and reverse sequential (decreasing).
 Writes a Markdown report (default refactor/scratch/keyframe-hover-perf.md, git-ignored) and prints it.
@@ -42,7 +42,7 @@ DECODE_JS = """async ([frame, timeoutMs]) => {
   const t0 = performance.now();
   let timer;
   const timeout = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('timeout')), timeoutMs); });
-  try { await Promise.race([vc.getImageForce(url, frame, getVideoInfo().videofps), timeout]); }
+  try { await Promise.race([vc.decoder.decode(url, frame, getVideoInfo().videofps), timeout]); }
   catch (e) { return {ms: null, error: String((e && e.message) || e)}; }
   finally { clearTimeout(timer); }
   return {ms: performance.now() - t0};
@@ -177,7 +177,7 @@ def measure(page, seqs, reps):
 def report(meta, args, browser, results, can_h264):
     f = lambda x: f"{x:.1f}"
     out = [f"# Hover preview cost: keyframes vs non-keyframes ({datetime.date.today()})", "",
-           "Time of `VideoCache.getImageForce` (seek + decode + JPEG encode of one frame, cache bypassed) in the page of the dev webapp.", "",
+           "Time of `SeekDecoder.decode` (seek + decode + JPEG encode of one frame, cache bypassed) in the page of the dev webapp.", "",
            "| | |", "|---|---|",
            f"| clip | `sample_gurabo.cfr.mp4`, {meta['nframes']} frames, {meta['width']}x{meta['height']}, {meta['fps']:g} fps |",
            f"| decoded video | {meta['how']} |",

@@ -1,5 +1,5 @@
 /*
- * VideoInfo: the metadata of the loaded video (`videoinfo`: name, path, fps, nframes, frameoffset, preview, ...), owned by
+ * VideoInfo: the metadata of the loaded video (`videoinfo`: name, path, fps, nframes, frameoffset, ...), owned by
  * this module (refactor slice 8 step 5, ADR 0015). It was the classic global `var videoinfo` of VideoList.js; there is no
  * global any more. Modules import `getVideoInfo`; labelbeeBridge.js installs `getVideoInfo` and `setVideoInfoObject` on
  * `window` for the classic scripts, which call them (`getVideoInfo().nframes`).

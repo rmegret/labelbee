@@ -57,7 +57,7 @@ group of the drafter (ID block `DEBT-G01..`).
 | DEBT-225 | [Template markup defects in the video block](#debt-225-template-markup-defects-in-the-video-block) |
 | DEBT-226 | [Dead collapse-event code and debug output in init](#debt-226-dead-collapse-event-code-and-debug-output-in-init) |
 | DEBT-227 | [`.video_id` shows `#video_id=undefined` before any video](#debt-227-video_id-shows-video_idundefined-before-any-video) |
-| DEBT-228 | [videoLoad status row: request logged at completion, error before any request](#debt-228-videoload-status-row-request-logged-at-completion-error-before-any-request) |
+| DEBT-228 | [videoLoad status row: request logged at completion, error before any request (fixed)](#debt-228-videoload-status-row-request-logged-at-completion-error-before-any-request-fixed) |
 | DEBT-229 | [Features init uses a block id that does not match the checkbox handler](#debt-229-features-init-uses-a-block-id-that-does-not-match-the-checkbox-handler) |
 | DEBT-230 | [Hard-coded gurabo4 video+tracks loader](#debt-230-hard-coded-gurabo4-videotracks-loader) |
 | DEBT-301 | [Default renderer omits tag intervals, crosses, parts and individual events](#debt-301-default-renderer-omits-tag-intervals-crosses-parts-and-individual-events) |
@@ -219,6 +219,8 @@ group of the drafter (ID block `DEBT-G01..`).
 | DEBT-845 | [The Flask application has no allowed-folder rule for the data it serves](#debt-845-the-flask-application-has-no-allowed-folder-rule-for-the-data-it-serves) |
 | DEBT-846 | ["Tag" Next/Previous skipped tagged observations](#debt-846-tag-nextprevious-skipped-tagged-observations) |
 | DEBT-847 | [Keyboard shortcuts did not work from the chronogram pane of the two-column layout](#debt-847-keyboard-shortcuts-did-not-work-from-the-chronogram-pane-of-the-two-column-layout) |
+| DEBT-848 | [`frameoffset` is applied in some frame lookups only](#debt-848-frameoffset-is-applied-in-some-frame-lookups-only) |
+| DEBT-849 | [Loading does not make an observation's `frame` match the frame it is filed under](#debt-849-loading-does-not-make-an-observations-frame-match-the-frame-it-is-filed-under) |
 
 ## DEBT-101: Annotation lineage `created_from_id` is never stored
 
@@ -457,10 +459,10 @@ Numbers 212, 218 and 222 of this block are unused (never assigned, not reused). 
 
 ## DEBT-203: Router and hash-listener bugs
 
-(1) `onhashchange` is assigned as `window.onhashchange` (event-handler property) by `onhashchange = async function...`; the preceding `addEventListener("hashchange", onhashchange)` at script start evaluates the property before that assignment, so it receives its default value `null` (not `undefined`) and registers nothing [read: statement order]. `onFrameChanged` later calls `removeEventListener(.., onhashchange)` (finds nothing) then `addEventListener(.., onhashchange)` with the function, so after the first hash cleanup the router is registered twice (property and listener) and runs twice per hashchange [ran: 1 run per change before, 2 after; `refactor/scratch/slice8-events/hash.txt`]. (2) `if (newhash == lasthash)` only logs "ABORT" and continues (no `return`) [read]; the test could not match anyway: `location.hash` includes `#` while `lasthash = String(parsedHash)` (set in `onFrameChanged`) does not [read]. (3) `parsedHash.get("frame","0")` was meant to be `set` (default frame 0 is never applied) [read]. (4) `need_push`, the `history` calls and the listener remove/add pair in the router are commented out dead code [read]. (5) The remove/add pair in `onFrameChanged` runs synchronously before the asynchronous `hashchange` event fires, so the re-added listener does receive the event; the intended "avoid feedback loop" is not achieved: the removal runs the router twice [ran, same output]. The same-id skip (`id == currentVideoID`) is what stops the loop in practice [inferred]. (6) [ran] Consequence of (4): the `video_data` part of the hash is never removed; only `frame=` is, by `onFrameChanged`, when the frame later changes (`refactor/tests/browser/test_c_server.py::test_c9_hash_change_on_an_open_page_loads_the_events_and_seeks`). The slice 3 comment in `labelBee.js` and [BEH-731](view_cap-700-annotation-model-io.md#beh-731-loading-events-from-a-url-fragment-video_dataid "Loading events from a URL fragment (#video_data=<id>)") said "hash cleanup" by mistake (corrected in `4fa76e20`).
+(1) `onhashchange` is assigned as `window.onhashchange` (event-handler property) by `onhashchange = async function...`; the preceding `addEventListener("hashchange", onhashchange)` at script start evaluates the property before that assignment, so it receives its default value `null` (not `undefined`) and registers nothing [read: statement order]. the frame hash removal later calls `removeEventListener(.., onhashchange)` (finds nothing) then `addEventListener(.., onhashchange)` with the function, so after the first hash cleanup the router is registered twice (property and listener) and runs twice per hashchange [ran: 1 run per change before, 2 after; `refactor/scratch/slice8-events/hash.txt`]. (2) `if (newhash == lasthash)` only logs "ABORT" and continues (no `return`) [read]; the test could not match anyway: `location.hash` includes `#` while `lasthash = String(parsedHash)` (set by the frame hash removal) does not [read]. (3) `parsedHash.get("frame","0")` was meant to be `set` (default frame 0 is never applied) [read]. (4) `need_push`, the `history` calls and the listener remove/add pair in the router are commented out dead code [read]. (5) The remove/add pair of the frame hash removal runs synchronously before the asynchronous `hashchange` event fires, so the re-added listener does receive the event; the intended "avoid feedback loop" is not achieved: the removal runs the router twice [ran, same output]. The same-id skip (`id == currentVideoID`) is what stops the loop in practice [inferred]. (6) [ran] Consequence of (4): the `video_data` part of the hash is never removed; only `frame=` is, by `onFrameChanged`, when the frame later changes (`refactor/tests/browser/test_c_server.py::test_c9_hash_change_on_an_open_page_loads_the_events_and_seeks`). The slice 3 comment in `labelBee.js` and [BEH-731](view_cap-700-annotation-model-io.md#beh-731-loading-events-from-a-url-fragment-video_dataid "Loading events from a URL fragment (#video_data=<id>)") said "hash cleanup" by mistake (corrected in `4fa76e20`).
 - **Code:**
   - [labelbee/static/labelbee/js/labelBee.js](../../../labelbee/static/labelbee/js/labelBee.js): `onhashchange`, `lasthash`
-  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.onFrameChanged`
+  - [labelbee/static/labelbee/js/core/VideoPageWiring.js](../../../labelbee/static/labelbee/js/core/VideoPageWiring.js): `removeFrameFromHash`
 - **Links:** [BEH-208](view_cap-200-load-play-video.md#beh-208-url-hash-router-video_id-video_data-frame "URL hash router (video_id, video_data, frame)"), [BEH-217](view_cap-200-load-play-video.md#beh-217-frame-hash-removal-on-navigation "Frame hash removal on navigation")
 
 ## DEBT-204: Async video selection does not await what it starts
@@ -497,29 +499,34 @@ In `onKeyDown` the `e.target == #I` Escape branch comes after a first test that 
 
 ## DEBT-208: Obsolete video/preview code still shipped
 
-[round 1, not re-checked in round 2] Unreachable or never-called: `currentMode == "preview"` (never assigned; branches in `seekFrame`, `getCurrentVideoFrame`, `onPreviewFrameChanged`, `updateVideoControlForm`, `OverlayControl.js` redraw); `VideoControl.onVideoLoaded` (marked OBSOLETE, not bound), hence `loadVideoInfo(<url>.info.json)` and `loadPreviewVideo()` are never run after a load; `VideoControl.loadVideo` (deprecated, only the hidden list uses it); `VideoCache.onVideoLoaded`, `VideoCache.loadVideo`, `VideoCache.seekToFrame`; `VideoControl.getCurrentVideoFrame` preview branch; `VideoList.js` list/CSV/JSON machinery, `addDefaultVideo`, `videoListFromServer`, `defaultVideoList`. `#previewVideoStatus` always shows `?` after a load. The `preview` branches of `seekFrame`, `getCurrentVideoFrame` and `updateVideoControlForm`, and the commented-out `loadPreviewVideo` call in `onVideoLoaded2`, are visible in the code read in round 2 [read]. Replacement: delete once [OQ-203](../../QUESTIONS.md#oq-203 "Legacy 'Video List' subpanel")/[OQ-206](../../QUESTIONS.md#oq-206 "Preview video and frame offset features") are answered.
+[round 1, not re-checked in round 2] Unreachable or never-called: `onVideoLoaded` (marked OBSOLETE, not bound), hence `loadVideoInfo(<url>.info.json)` is never run after a load; `VideoControl.loadVideo` (deprecated, only the hidden list uses it); `onVideoLoaded`, `loadVideo` and `seekToFrame` of the decoder (`SeekDecoder`, in `VideoCache` until step 9j); `VideoList.js` list/CSV/JSON machinery, `addDefaultVideo`, `videoListFromServer`, `defaultVideoList`. Replacement: delete once [OQ-203](../../QUESTIONS.md#oq-203 "Legacy 'Video List' subpanel")/[OQ-206](../../QUESTIONS.md#oq-206 "Preview video and frame offset features") are answered. **Part done** in slice 9 step 9g: all the preview video code is removed ([BEH-227](view_cap-200-load-play-video.md#beh-227-preview-video-scale4mp4-legacy-mode "Preview video (scale4.mp4) legacy mode")); the rest stays. Step 9i moved `onVideoLoaded` and `loadVideoInfo` to `video/VideoSession.js`.
 - **Code:**
-  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.onVideoLoaded`, `VideoControl.loadVideo`, `VideoControl.loadPreviewVideo`, `VideoControl.loadVideoInfo`, `VideoControl.onPreviewFrameChanged`, `VideoCache.seekToFrame`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.loadVideo`
+  - [labelbee/static/labelbee/js/video/SeekDecoder.js](../../../labelbee/static/labelbee/js/video/SeekDecoder.js): `SeekDecoder.prototype.onVideoLoaded`, `SeekDecoder.prototype.loadVideo`, `SeekDecoder.prototype.seekToFrame`
+  - [labelbee/static/labelbee/js/video/VideoSession.js](../../../labelbee/static/labelbee/js/video/VideoSession.js): `onVideoLoaded`, `loadVideoInfo`
   - [labelbee/static/labelbee/js/video/VideoList.js](../../../labelbee/static/labelbee/js/video/VideoList.js): `VideoManager.setVideoList`, `VideoManager.videoListFromServer`
 - **Links:** [BEH-214](view_cap-200-load-play-video.md#beh-214-legacy-video-list-hidden-subpanel "Legacy video list (hidden subpanel)"), [BEH-227](view_cap-200-load-play-video.md#beh-227-preview-video-scale4mp4-legacy-mode "Preview video (scale4.mp4) legacy mode"), [OQ-203](../../QUESTIONS.md#oq-203 "Legacy 'Video List' subpanel"), [OQ-206](../../QUESTIONS.md#oq-206 "Preview video and frame offset features")
 
 ## DEBT-209: Cache seeks have no staleness check
 
-`seekFrame` in `cache` mode stores `cacheRequestedFrame` but nobody compares it; the `.then` of `getFrameImageAsync` always applies its own image and frame (`onFrameChangedCache` does not compare either), so out-of-order completions show an older frame [read]. A rejection is logged by `.catch` and then `.then` runs with `img === undefined`, which shows "not in cache" for that frame [read for the control flow]. The frame-sync design (README 9.1) wants a token, latest wins.
+**Fixed.** Stale answers are dropped; since slice 9 step 9g by a ticket (video generation and request number), also when the same frame was asked for again ([BEH-235](view_cap-200-load-play-video.md#beh-235-seek-and-display-in-cache-mode "Seek and display in cache mode")).
 - **Code:**
-  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.seekFrame`, `VideoControl.onFrameChangedCache`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.seekFrame`, `VideoControl.isLatest`
 - **Links:** [BEH-235](view_cap-200-load-play-video.md#beh-235-seek-and-display-in-cache-mode "Seek and display in cache mode"), [INV-002](view_invariants.md#inv-002-interactive-responsiveness "Interactive responsiveness")
 
 ## DEBT-210: VideoCache queue defects
 
-(a) `sleep(20)` in `processQueue` is not awaited (the `await` is commented out), so there is no pause between frames [read]. (b) `cancelQueue` loops with an undeclared variable (`for (query of ...)`, implicit global) and never settles the removed deferreds (`query.deferred.reject()` is commented out), so awaiting seeks hang ([BEH-231](view_cap-200-load-play-video.md#beh-231-cancel-leaves-waiting-seeks-unresolved "Cancel leaves waiting seeks unresolved")) [read]. (c) `processQueue` has `try/finally` without `catch`: a rejection from `getImageForce` (for example from `seekWithCallback` on an unusable duration) ends the loop, resets the guard, leaves the failing item at the head of the queue and leaves its deferred unsettled; the next `processQueue` call retries the same item [read for the control flow; the rejection path through `getImageForce` is inferred]. (d) `getFrameDataURLForce` re-encodes every decoded frame to JPEG (default quality, `toDataURL('image/jpeg')`) and `getImageForce` decodes it back into an `Image`, so cached frames are lossy and the cost is paid per frame [read]. (e) `preloadFrames` has console logging per frame (very verbose) [round 1]. (f) fixed: `seekWithCallback` registered its `requestVideoFrameCallback` before the load wait and the first frame presented after the load used it up, so the first query never answered and blocked the queue [ran]; the callback is now registered right before the seek and not at all when the video is already at the target. (g) `cancelQueue` sets `processingQueue = false` while the loop of `processQueue` may be awaiting `getImageForce`; a later `processQueue()` then starts a second loop sharing the hidden video and canvas, and the first loop's `this.queryQueue.shift()` after its await removes the head of the new queue instead of its own item [inferred from code order; not run]. (h) `seekWithCallback` can be called concurrently with a different frame while a previous seek awaits `seekResolve`, because the single `this.video` is shared [inferred].
+The decoding functions named below are in `SeekDecoder` since slice 9 step 9j (`getImageForce` is its `decode`).
+
+(a) fixed (slice 9): the `sleep(20)` of `processQueue`, never awaited, is removed. (b) `cancelQueue` loops with an undeclared variable (`for (query of ...)`, implicit global) and never settles the removed deferreds (`query.deferred.reject()` is commented out), so awaiting seeks hang ([BEH-231](view_cap-200-load-play-video.md#beh-231-cancel-leaves-waiting-seeks-unresolved "Cancel leaves waiting seeks unresolved")) [read]. (c) `processQueue` has `try/finally` without `catch`: a rejection from `getImageForce` (for example from `seekWithCallback` on an unusable duration) ends the loop, resets the guard, leaves the failing item at the head of the queue and leaves its deferred unsettled; the next `processQueue` call retries the same item [read for the control flow; the rejection path through `getImageForce` is inferred]. (d) `getFrameDataURLForce` re-encodes every decoded frame to JPEG (default quality, `toDataURL('image/jpeg')`) and `getImageForce` decodes it back into an `Image`, so cached frames are lossy and the cost is paid per frame [read]. (e) `preloadFrames` has console logging per frame (very verbose) [round 1]. (f) fixed: `seekWithCallback` registered its `requestVideoFrameCallback` before the load wait and the first frame presented after the load used it up, so the first query never answered and blocked the queue [ran]; the callback is now registered right before the seek and not at all when the video is already at the target. (g) `cancelQueue` sets `processingQueue = false` while the loop of `processQueue` may be awaiting `getImageForce`; a later `processQueue()` then starts a second loop sharing the hidden video and canvas, and the first loop's `this.queryQueue.shift()` after its await removes the head of the new queue instead of its own item [inferred from code order; not run]. (h) `seekWithCallback` can be called concurrently with a different frame while a previous seek awaits `seekResolve`, because the single `this.video` is shared [inferred].
 - **Code:**
-  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoCache.processQueue`, `VideoCache.cancelQueue`, `VideoCache.seekWithCallback`, `VideoCache.getFrameDataURLForce`, `VideoCache.preloadFrames`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoCache.processQueue`, `VideoCache.cancelQueue`, `VideoCache.preloadFrames`
+  - [labelbee/static/labelbee/js/video/SeekDecoder.js](../../../labelbee/static/labelbee/js/video/SeekDecoder.js): `SeekDecoder.prototype.seekWithCallback`, `SeekDecoder.prototype.getFrameDataURLForce`
 - **Links:** [BEH-229](view_cap-200-load-play-video.md#beh-229-videocache-storage-queue-and-decoding "VideoCache: storage, queue and decoding"), [BEH-230](view_cap-200-load-play-video.md#beh-230-cache-controls-preload-cancel-reset-status-size "Cache controls (Preload, Cancel, Reset, status, size)"), [BEH-231](view_cap-200-load-play-video.md#beh-231-cancel-leaves-waiting-seeks-unresolved "Cancel leaves waiting seeks unresolved"), [INV-002](view_invariants.md#inv-002-interactive-responsiveness "Interactive responsiveness")
 
 ## DEBT-211: Play button state display
 
-`updateNavigationView` assigns `$("#play").value = ...` on a jQuery object (no effect on the button text) and derives the `playing` class from `video2.playingState()` [read]. In cache modes `video2.playingState()` stays `paused` (the rAF loop uses `VideoControl.playingState`), so the buttons never show the playing state when the cache is used [inferred]. `VideoControl.playingState` (own copy, read by `playPauseVideo`) and `video2.playingState()` can disagree [read: both are read in different functions].
+`updateNavigationView` assigns `$("#play").value = ...` on a jQuery object (no effect on the button text) [read]. Its `playing` class follows `VideoControl.playingState` since slice 9 step 9g, so cache play shows it too; before, it came from the state of the `<video>` helper.
 - **Code:**
   - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.updateNavigationView`, `VideoControl.playPauseVideo`
 - **Links:** [BEH-223](view_cap-200-load-play-video.md#beh-223-playback-in-video-mode-play-play-backwards-speed-x4 "Playback in video mode (Play, Play Backwards, speed, x4)")
@@ -565,21 +572,21 @@ Globals created by assignment without declaration [read unless noted]: `videoLis
 
 ## DEBT-219: Frame bounds test lets NaN/undefined through
 
-`seekFrame` and `forward` test `(frame<0)|(frame>=videoinfo.nframes)` with a bitwise `|`; `NaN` and `undefined` (empty or non-numeric `#currentFrame`, unset delayed seek) evaluate to false and are not rejected [read]. `rewind` in `video` mode has no bound test at all [read].
+`seekFrame` and `step` test `(frame<0)|(frame>=videoinfo.nframes)` with a bitwise `|`; `NaN` and `undefined` (empty or non-numeric `#currentFrame`, unset delayed seek) evaluate to false and are not rejected [read].
 - **Code:**
-  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.seekFrame`, `VideoControl.forward`, `VideoControl.rewind`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.seekFrame`, `VideoControl.step`
 - **Links:** [BEH-218](view_cap-200-load-play-video.md#beh-218-seek-to-a-frame-number-core-seek "Seek to a frame number (core seek)"), [BEH-219](view_cap-200-load-play-video.md#beh-219-frame-textbox "Frame textbox"), [BEH-220](view_cap-200-load-play-video.md#beh-220-step-buttons-and-relative-moves "Step buttons and relative moves")
 
 ## DEBT-220: Cache-mode playback never stops at the end
 
-At the last/first frame `seekFrame` rejects the request but `playTick` has already incremented `playFrame`, so `currentFrame != playFrame` stays true and `playTick` re-arms `requestAnimationFrame` forever with `playingState` still `playingForwards`/`playingBackwards` [read]. [round 1, not re-read]: in `video` mode the native `ended` event stops the listener, but `playingState` is not reset to `paused` (Space then pauses; the first press looks like it does nothing).
+**Fixed** in slice 9 step 9c: playback pauses at the first or last frame, in both modes.
 - **Code:**
   - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.playTick`, `VideoControl.playPauseVideo`
 - **Links:** [BEH-223](view_cap-200-load-play-video.md#beh-223-playback-in-video-mode-play-play-backwards-speed-x4 "Playback in video mode (Play, Play Backwards, speed, x4)"), [BEH-225](view_cap-200-load-play-video.md#beh-225-playback-in-cache-mode "Playback in cache mode")
 
 ## DEBT-221: Time conversions disagree on frameoffset; local ISO formatting
 
-`getCurrentRealDate` (shown as "Real Time") is `starttime + toMilliseconds() * videofps / realfps` on the media time, which includes `frameoffset` (`seekFrame` requests media frame `f + frameoffset`), while `frameToTime(f)` subtracts it: `(f - frameoffset) / realfps` [read]. Which one is correct when `frameoffset != 0` is not known ([OQ-206](../../QUESTIONS.md#oq-206 "Preview video and frame offset features")). `getCurrentVideoTime` is `video2.toMilliseconds() / 1000` [read]; how `toMilliseconds` rounds (VideoFrame library) is not verified. The local ISO formatter (`toLocaleISOString` in `updateVideoControlForm`) drops the timezone and appends milliseconds without zero padding (`.5` for 5 ms) [read].
+`getCurrentRealDate` (shown as "Real Time") is `starttime + toMilliseconds() * videofps / realfps` on the media time, which includes `frameoffset` (`seekFrame` requests media frame `f + frameoffset`), while `frameToTime(f)` subtracts it: `(f - frameoffset) / realfps` [read]. Which one is correct when `frameoffset != 0` is not known ([OQ-206](../../QUESTIONS.md#oq-206 "Preview video and frame offset features")). `getCurrentVideoTime` is `live.getMilliseconds() / 1000` [read]; how `toMilliseconds` rounds (VideoFrame library) is not verified. The local ISO formatter (`toLocaleISOString` in `updateVideoControlForm`) drops the timezone and appends milliseconds without zero padding (`.5` for 5 ms) [read].
 - **Code:**
   - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.getCurrentRealDate`, `VideoControl.frameToTime`, `VideoControl.getCurrentVideoTime`, `VideoControl.updateVideoControlForm`
 - **Links:** [BEH-210](view_cap-200-load-play-video.md#beh-210-video-info-panel-content "Video Info panel content"), [BEH-211](view_cap-200-load-play-video.md#beh-211-time-and-image-calibration-inputs "Time and image calibration inputs"), [BEH-228](view_cap-200-load-play-video.md#beh-228-frame-time-and-real-time-conversions "Frame, time and real-time conversions"), [OQ-206](../../QUESTIONS.md#oq-206 "Preview video and frame offset features")
@@ -623,11 +630,14 @@ The `VideoManager` constructor calls `this.updateVideoInfoForm()` (line 60 of `V
   - [labelbee/static/labelbee/js/video/VideoList.js](../../../labelbee/static/labelbee/js/video/VideoList.js): `VideoManager`, `VideoManager.updateVideoInfoForm`
 - **Links:** [BEH-210](view_cap-200-load-play-video.md#beh-210-video-info-panel-content "Video Info panel content"), [DEBT-214](#debt-214-global-variables-and-implicit-globals "Global variables and implicit globals")
 
-## DEBT-228: videoLoad status row: request logged at completion, error before any request
+## DEBT-228: videoLoad status row: request logged at completion, error before any request (fixed)
+
+**Fixed** in slice 9 (after step 9i): `loadVideo2` records the request and `videoLoaded` only reports the success; test `test_zb_the_first_load_of_a_page_can_fail`, which failed before the fix. The text below is the former behaviour.
 
 `onVideoLoaded2` calls `statusWidget.statusRequest("videoLoad")` and immediately `statusUpdate("videoLoad", true)`, so the I/O Status row always reports about 0 s for the load [read]. `StatusWidget.statusUpdate` writes `this.statusInfo[type].done` and reads `.request`, which exist only after `statusRequest(type)`; `onVideoError` calls `statusUpdate("videoLoad", false)` and the only `statusRequest("videoLoad")` calls in the code are in `onVideoLoaded2` and the obsolete `onVideoLoaded` [read: grep], so on the first load error of a page `statusInfo["videoLoad"]` is undefined and the call throws before `isValidVideo` is cleared, the canvas size reset and the refresh applied [read]. Replacement: record the request when the load starts (`loadVideo2`), update on both outcomes.
 - **Code:**
-  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.onVideoLoaded2`, `VideoControl.onVideoError`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.loadVideo2`, `VideoControl.onVideoError`
+  - [labelbee/static/labelbee/js/video/VideoSession.js](../../../labelbee/static/labelbee/js/video/VideoSession.js): `videoRequested`, `videoLoaded`
   - [labelbee/static/labelbee/js/labelBee.js](../../../labelbee/static/labelbee/js/labelBee.js): `StatusWidget`
 - **Links:** [BEH-206](view_cap-200-load-play-video.md#beh-206-video-load-error "Video load error"), [BEH-234](view_cap-200-load-play-video.md#beh-234-effects-of-a-completed-video-load "Effects of a completed video load"), [BEH-258](view_cap-200-load-play-video.md#beh-258-messages-area-and-io-status-rows "Messages area and I/O status rows")
 
@@ -734,7 +744,9 @@ _Resolved in slice 8 step 7b: the file was deleted, see [DEBT-840](#debt-840-sho
   - [labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js](../../../labelbee/static/labelbee/js/chrono/ChronoControlInteraction.js): `isNotLabeled`, `findNextFreeTagEvent`
 - **Links:** [BEH-328](view_cap-300-temporal-display-navigation.md#beh-328-tag-intervals-refreshed-at-every-redraw "Tag intervals refreshed at every redraw"), [BEH-330](view_cap-300-temporal-display-navigation.md#beh-330-show-tags-option "'Show Tags' option"), [BEH-336](view_cap-300-temporal-display-navigation.md#beh-336-next--previous-event "Next / Previous event"), [BEH-348](view_cap-300-temporal-display-navigation.md#beh-348-candidate-lists-of-event-navigation "Candidate lists of event navigation"), [OQ-303](../../QUESTIONS.md#oq-303 "Tag-interval labels after a redraw")
 
-**Not fixed** (maintainer, 2026-11-27). Correction: both modes walk intervals built from the tags stored on the events (`chronoState.tagMode` is `'Tracks'`), not from the separate Tags. "Tag" is shown (a browser test steps through such tags, `test_a20`); "UnlabeledTag" stays hidden ([DEBT-843](#debt-843-tags-kept-apart-from-the-events-are-legacy "Tags kept apart from the events are legacy")).
+**Fixed** (slice 9 step 9e, [ADR 0023](../../design/0023-slice-video-frame-path.md); maintainer, 2026-11-30, [Q66](../../QUESTIONS.md#q66)): `updateChrono` no longer calls `updateTagIntervals`, so the labels, the virtual intervals, the hide-invalid filter and the `showTagsChrono` switch of the data pass stay. Test: `test_za_redraw_keeps_the_derived_data`. "UnlabeledTag" stays hidden ([DEBT-843](#debt-843-tags-kept-apart-from-the-events-are-legacy "Tags kept apart from the events are legacy")); it now skips every labelled interval, and since an interval built from the events' tags has an observation, it can find nothing.
+
+Earlier: **not fixed** (maintainer, 2026-11-27). Correction: both modes walk intervals built from the tags stored on the events (`chronoState.tagMode` is `'Tracks'`), not from the separate Tags. "Tag" is shown (a browser test steps through such tags, `test_a20`); "UnlabeledTag" stays hidden ([DEBT-843](#debt-843-tags-kept-apart-from-the-events-are-legacy "Tags kept apart from the events are legacy")).
 
 Correction (2026-11-28): `test_a20` did not show that "Tag" worked, because it only tagged non-consecutive frames. "Tag" no longer uses the intervals ([DEBT-846](#debt-846-tag-nextprevious-skipped-tagged-observations "'Tag' Next/Previous skipped tagged observations")).
 
@@ -829,6 +841,8 @@ Checked in slice 8, step 16k: (a) the method is `defaultIfIDExists` of `IdPredic
 
 ## DEBT-405: submit_bee failures are silent or misreported
 
+_(b) resolved 2026-11-29 (maintainer request): a refused commit from the ID field keeps the previous ID and reports no success ([ADR 0022](../../design/0022-id-conflict-policy-wrongid-dialog.md))._
+
 (a) `submit_bee` for a `db` box whose observation is missing from `Tracks` logs "Writing anyway" but prints "Internal issue", returns true before writing; the edit is silently lost. (b) `onKeyDown_IDEdit` calls `submit_bee(activeObject)` for a `new` box and ignores the result: when the ID already exists (red "Conflict of ID" message, nothing stored) it still sets `defaultSelectedBee` to the new ID and prints the green "ID changed + submitted", leaving the box with the attempted ID but unsaved. (c) `submit_bee` ignores the argument passed by `labelBee.js` (two call sites). [read] `labelbee/static/labelbee/js/SelectionControl.js` (`submit_bee`), `labelbee/static/labelbee/js/labelBee.js` (`onKeyDown_IDEdit`, `onKeyDown_NewIDEdit`). Intended: decide to write or fail loudly ([INV-001](view_invariants.md#inv-001-no-annotation-loss "No annotation loss")); a refused commit must not report success ([OQ-408](../../QUESTIONS.md#oq-408 "ID edit on a new box that conflicts with an existing ID")).
 
 - **Code:**
@@ -904,7 +918,7 @@ In `TimelineWidget.prototype.onClick`, the zoom case multiplies `this.zoom`, a p
 
 ## DEBT-414: Experimental timeline preloads the wrong frames
 
-`drawTimelineCurrentObject` passes the offsets `[-16, -8, ..., 16]` to `videoCache.preloadFrames` as if they were frame numbers (absolute frames -16..16), while the crops are then requested at `obs.frame + offset`; the preload thus warms frames near the start of the video instead of those around the event, and requests negative frames. The "select an annotation" check also runs only after the pause and preload, once per offset (11 times). [read] now `labelbee/static/labelbee/js/dialogs/TimelineDialog.js` (`openTimelineDialog`, `drawCrop`; since step 15c one error ends the drawing, so the check reports once). Intended: preload `currentFrame + offset` clamped at 0, check the selection first.
+`drawTimelineCurrentObject` passes the offsets `[-16, -8, ..., 16]` to `videoControl.prefetchFrames` as if they were frame numbers (absolute frames -16..16), while the crops are then requested at `obs.frame + offset`; the preload thus warms frames near the start of the video instead of those around the event, and requests negative frames. The "select an annotation" check also runs only after the pause and preload, once per offset (11 times). [read] now `labelbee/static/labelbee/js/dialogs/TimelineDialog.js` (`openTimelineDialog`, `drawCrop`; since step 15c one error ends the drawing, so the check reports once). Intended: preload `currentFrame + offset` clamped at 0, check the selection first.
 
 - **Code:**
   - [labelbee/static/labelbee/js/dialogs/TimelineDialog.js](../../../labelbee/static/labelbee/js/dialogs/TimelineDialog.js): `openTimelineDialog`, `drawCrop`
@@ -1975,11 +1989,11 @@ What the lost code did (~80 lines):
 
 ## DEBT-841: The "Cache size" field called a global that the page does not have (fixed)
 
-**Fixed** (maintainer approved, 2026-11-27): the handler is `videoControl.videoCache.onVideoCacheParamsChanged(event)` (`labelbee/blueprints/labelbee/templates/labelbee_page.html`, `#videoCacheSize`); test `test_q14` in `refactor/tests/browser/test_q_video_cache_queue.py`, which failed before the fix (the limit stayed 1000). A refactor regression: slice 8 step 10a (commit `7eb11623`) made `window.videoCache` a debug global and left the template on the old name. [ran]
+**Fixed** (maintainer approved, 2026-11-27; the handler moved to `VideoControl` in slice 9 step 9i): it is `videoControl.onVideoCacheParamsChanged(event)` (`labelbee/blueprints/labelbee/templates/labelbee_page.html`, `#videoCacheSize`); test `test_q14` in `refactor/tests/browser/test_q_video_cache_queue.py`, which failed before the fix (the limit stayed 1000). A refactor regression: slice 8 step 10a (commit `7eb11623`) made `window.videoCache` a debug global and left the template on the old name. [ran]
 
 - **Code:**
   - [labelbee/blueprints/labelbee/templates/labelbee_page.html](../../../labelbee/blueprints/labelbee/templates/labelbee_page.html): `#videoCacheSize`
-  - [labelbee/static/labelbee/js/video/VideoCache.js](../../../labelbee/static/labelbee/js/video/VideoCache.js): `VideoCache.prototype.onVideoCacheParamsChanged`
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `VideoControl.prototype.onVideoCacheParamsChanged`
 - **Links:** [DEBT-214](#debt-214-global-variables-and-implicit-globals "Global variables and implicit globals"), ADR 0017
 
 ## DEBT-842: `IdPredictor.predictId` has no caller and holds an unreachable branch with undeclared names
@@ -2006,7 +2020,7 @@ The "Tag" seek mode is shown (maintainer, 2026-11-27, after a correction): it wa
 
 | Control | Why [read] |
 |---|---|
-| Seek mode "UnlabeledTag" | It lists every tag interval, like "Tag" ([DEBT-311](#debt-311-redraw-overwrites-labeledvirtual-tag-intervals "Redraw overwrites labeled/virtual tag intervals"), [OQ-303](../../QUESTIONS.md#oq-303), not fixed) |
+| Seek mode "UnlabeledTag" | It lists the unlabelled tag intervals ([DEBT-311](#debt-311-redraw-overwrites-labeledvirtual-tag-intervals "Redraw overwrites labeled/virtual tag intervals"), fixed in slice 9 step 9e); with tags from the events there can be none |
 | "Delete FA Tags...", "Apply All Tag Fixes...", "Undo All Tag Fixes..." | They edit `AnnotationStore.getTags()` (`zoom/ZoomView.js`, `deleteFalsealarmTags`, `bakeTagFix` through `getCoveredTags`, `undoAllTagFixes`), not `obs.tag`. `bakeTagFix` also writes `obs.fix` and `obs.span` on events. All three redraw only the chronogram. Tests `test_f3`, `test_f12`, `test_g2` call the functions |
 
 Also [read]: in `bakeTagFix` the branch without argument declares an inner `let obs` (`zoom/ZoomView.js`), so the outer `obs` stays undefined and the next line would throw; the only caller found, `bakeAllTagFixes`, passes an argument.
@@ -2069,3 +2083,28 @@ Visible state: an orange outline around the video and chronogram area while the 
   - [labelbee/static/labelbee/css/custom.css](../../../labelbee/static/labelbee/css/custom.css)
 - **Tests:** `test_a21`
 - **Links:** ADR 0019
+
+## DEBT-848: `frameoffset` is applied in some frame lookups only
+
+_Maintainer, 2026-11-30: debt. Work from slice 9 on assumes `frameoffset` is 0; the existing offset handling is kept where that is easy._
+
+Display and hover look up the video frame `frame + frameoffset`; image difference and frame export use `frame`. With a non-zero offset (a page field) they take another frame. Not reproduced.
+
+- **Code:**
+  - [labelbee/static/labelbee/js/video/VideoControl.js](../../../labelbee/static/labelbee/js/video/VideoControl.js): `seekFrame`
+  - [labelbee/static/labelbee/js/video/HoverControl.js](../../../labelbee/static/labelbee/js/video/HoverControl.js): `query`
+  - [labelbee/static/labelbee/js/overlay/Overlay.js](../../../labelbee/static/labelbee/js/overlay/Overlay.js): `exportFrame`, `redrawVideoFrameDiff`, `redrawVideoFromCache`
+  - [labelbee/static/labelbee/js/video/VideoList.js](../../../labelbee/static/labelbee/js/video/VideoList.js): `frameoffset`
+- **Links:** [analysis 14](../../analysis/14-video-frame-path.md) Vid15, ADR 0023
+
+## DEBT-849: Loading does not make an observation's `frame` match the frame it is filed under
+
+The app's writers set `obs.frame` to the frame key; loading a file keeps whatever the file says. The selection is compared by `obs.frame`, so
+with a file where they differ, the selection echo of a redrawn box is not recognised and asks for a selection refresh. Since slice 9 step 9h
+every frame step runs inside `refresh.frame()`, which drops that nested call with a console error; before, it redrew the selection once
+more. The selection ends the same. Found through a test fixture; no real file is known to have it.
+
+- **Code:**
+  - [labelbee/static/labelbee/js/annotation/Events.js](../../../labelbee/static/labelbee/js/annotation/Events.js): `frame`
+  - [labelbee/static/labelbee/js/overlay/Mouse.js](../../../labelbee/static/labelbee/js/overlay/Mouse.js): `onObjectSelected`
+- **Links:** ADR 0023

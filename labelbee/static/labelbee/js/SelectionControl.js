@@ -20,7 +20,7 @@ export function selectBeeByIDandFrame(id, frame) {
   } else {
     deselectBee();
     selection.select(frame, id);
-    videoControl.refresh();
+    refresh.overlayRebuild();
   }
 }
 

@@ -462,7 +462,7 @@ hard-coded.
 ## BEH-624: "Draw timeline (Experimental)" button
 
 `overlay.drawTimelineCurrentObject()` pauses the video, preloads frames at deltas
--16,-8,-4,-2,-1,0,1,2,4,8,16 (`videoCache.preloadFrames`), hard-refreshes the overlay, writes
+-16,-8,-4,-2,-1,0,1,2,4,8,16 (`videoControl.prefetchFrames`), hard-refreshes the overlay, writes
 "Timeline:" in `#alerttext` and calls `getFrameCropCurrentObject` once per delta. Each call checks the
 active rectangle: with none it prints "Timeline: please select an annotation", so without a selection
 the pause, preload and hard refresh still happen and the message is printed 11 times, replacing

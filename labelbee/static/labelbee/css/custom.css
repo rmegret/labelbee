@@ -585,6 +585,11 @@ svg {
   stroke-dasharray: 4px,3px;
   stroke-width: 2;
 }
+/* the requested frame is slow to appear; the field still holds the shown one */
+#currentFrame.pending {
+  outline: 2px dashed #F80;
+  outline-offset: -1px;
+}
 .timeMark.out {
   fill: none;
   stroke: #F00;

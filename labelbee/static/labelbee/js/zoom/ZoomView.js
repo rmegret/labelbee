@@ -1391,12 +1391,6 @@ ZoomOverlay.prototype.updateTagView = function (tag) {
 
   /* 1.2. Draw video into zoomed canvas */
 
-  let video = $("#video")[0];
-  if (videoControl.currentMode == "cache" || videoControl.currentMode == "cache-preview") {
-    if (videoControl.currentImage)
-      video = videoControl.currentImage
-  }
-
   ctx2.save();
 
   ctx2.setTransform(1, 0, 0, 1, 0, 0);
@@ -1406,7 +1400,7 @@ ZoomOverlay.prototype.updateTagView = function (tag) {
   //ctx2.scale(zoomScale,zoomScale)
   ctx2.translate(-cx, -cy);
 
-  ctx2.drawImage(video, 0, 0); // Possibly out of sync when playing
+  videoControl.drawCurrent(ctx2, 0, 0); // Possibly out of sync when playing
 
   ctx2.restore();
 
@@ -2071,12 +2065,6 @@ ZoomOverlay.prototype.refreshZoom = function () {
   var zoom_canvas = $("#zoom")[0];
   var zoom_ctx = zoom_canvas.getContext("2d");
 
-  let video = $("#video")[0];
-  if (videoControl.currentMode == "cache" || videoControl.currentMode == "cache-preview") {
-    if (videoControl.currentImage)
-      video = videoControl.currentImage
-  }
-
   let zoomScale = this.scale;
 
   zoom_ctx.save();
@@ -2089,7 +2077,7 @@ ZoomOverlay.prototype.refreshZoom = function () {
   zoom_ctx.rotate(-angle);
   zoom_ctx.translate(-cx, -cy);
 
-  zoom_ctx.drawImage(video, 0, 0); // Possibly out of sync when playing
+  videoControl.drawCurrent(zoom_ctx, 0, 0); // Possibly out of sync when playing
 
   zoom_ctx.restore();
 
@@ -2214,7 +2202,7 @@ ZoomOverlay.prototype.exportZoomImage = function () {
   let x = Math.round(obs?.x + obs?.width / 2) ?? ""
   let y = Math.round(obs?.y + obs?.height / 2) ?? ""
   let scale = this.scale
-  let videourl = videoControl.video.src
+  let videourl = videoControl.getVideoUrl()
 
   let content = `<table>
     <tr style="vertical-align:top">

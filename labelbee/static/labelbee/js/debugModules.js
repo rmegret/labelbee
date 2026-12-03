@@ -29,6 +29,9 @@ import * as ListenerBag from './chrono/ListenerBag.js';
 import * as VideoCacheStatus from './chrono/VideoCacheStatus.js';
 import * as VideoKeyframes from './chrono/VideoKeyframes.js';
 import * as PageObjects from './core/PageObjects.js';
+import * as EventRows from './derive/EventRows.js';
+import * as FlatTracks from './derive/FlatTracks.js';
+import * as TagIntervals from './derive/TagIntervals.js';
 import * as AnnotationCodec from './codecs/AnnotationCodec.js';
 import * as CsvSchemas from './codecs/CsvSchemas.js';
 import * as Decode from './codecs/Decode.js';
@@ -87,9 +90,15 @@ import * as Login from './session/Login.js';
 import * as FirstFrameImage from './video/FirstFrameImage.js';
 import * as HoverControl from './video/HoverControl.js';
 import * as VideoCache from './video/VideoCache.js';
+import * as VideoCanvas from './video/VideoCanvas.js';
+import * as VideoPlay from './video/VideoPlay.js';
+import * as SeekDecoder from './video/SeekDecoder.js';
 import * as VideoControl from './video/VideoControl.js';
 import * as VideoInfo from './video/VideoInfo.js';
 import * as VideoList from './video/VideoList.js';
+import * as VideoSession from './video/VideoSession.js';
+import * as VideoPageWiring from './core/VideoPageWiring.js';
+import * as FrameViews from './core/FrameViews.js';
 import * as VideoListBrowser from './dialogs/VideoListBrowser.js';
 import * as ZoomView from './zoom/ZoomView.js';
 
@@ -102,5 +111,6 @@ export const DEBUG_MODULES = Object.freeze({
   FilePickerFromServerDialog, VideoListBrowser, FromServerDialog, IdChangeDialog, LabelListFromServerDialog, NotificationCenter, ChoiceMenu, SwapIdDialog, TimelineDialog, WrongIdDialog, EventsNotes, EventTree, Form, VisitControl,
   Csrf, LocalFile, ServerIO, labelBee, ChronoLayout, FitControls, NavMenu, PanelRows, ShowHide, SplitLayout, TouchResize,
   VideoSettings, BeeRect, Drawing, LongPress, Mouse, SelectedAnnotation, Overlay, OverlayOptions, TimelinePicker, Transform, SelectionControl, Login,
-  HoverControl, VideoCache, VideoControl, VideoInfo, VideoList, ZoomView, FileHead, FirstFrameImage,
+  HoverControl, VideoCache, VideoCanvas, VideoPlay, SeekDecoder, VideoControl, VideoInfo, VideoList, ZoomView, FileHead, FirstFrameImage,
+  EventRows, FlatTracks, TagIntervals, FrameViews, VideoPageWiring, VideoSession,
 });
