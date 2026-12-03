@@ -226,7 +226,7 @@ and is its own commit series and review. The next slice is chosen after the prev
   - [x] 9y native forward play started by `VideoPlay`; presented frames reach `onPlayFrame`.
   - [x] 9z the driver no longer uses the `VideoFrame` callback; frames come from `request()` or `playFrame`.
   - [x] 9aa one `frameAt(mediaTime)` in `VideoCanvas` for the frames of the rVFC reports.
-  - [ ] 9ab `VideoCanvas` owns frame/time conversion, time text and play: no `VideoFrame` object.
+  - [x] 9ab `VideoCanvas` owns frame/time conversion, time text and play: no `VideoFrame` object.
   - [ ] 9ac the page no longer loads `VideoFrame.js`.
 
 Backlog, unordered, not commitments (module names from `intent/modules.md`):

@@ -563,7 +563,7 @@ def test_zb_play_stops_at_the_end_of_the_video(ui, mode, play, option, start, la
     _quiet(ui, 800)
     assert ui.js(NOW) == {"frame": last, "shown": last, "mode": mode}
     assert all(0 <= f <= 39 for f in _changed_frames(ui)), _changed_frames(ui)
-    assert ui.js("videoControl.live.api.playingState()") == "paused"
+    assert ui.js("videoControl.video.paused") is True
     assert not ui.js("$('#play').hasClass('playing') || $('#playbackward').hasClass('playing')")
 
 
@@ -616,7 +616,7 @@ def test_zb_video_native_play_moves_forward_and_pause_settles_on_the_picture(ui)
     frames = _changed_frames(ui)
     assert frames == sorted(frames), frames
     now = ui.js(NOW)                                      # frames may be skipped; once paused, label and picture agree
-    assert now["shown"] == now["frame"] == ui.js("videoControl.live.api.get()"), now
+    assert now["shown"] == now["frame"] == ui.js("videoControl.live.elementFrame()"), now
     _seek(ui, 20)
     assert ui.js(NOW) == {"frame": 20, "shown": 20, "mode": "video"}
 
@@ -748,7 +748,7 @@ def test_zb_redraws_during_a_pipelined_load_keep_the_shown_picture(ui):
     ui.js("() => { videoControl.playForwards(2); }")
     _release(ui, 6)
     ui.wait_js("__gates.has(7)")                          # the element holds 7, frame 6 is on screen
-    assert ui.js("videoControl.live.api.get()") == 7
+    assert ui.js("videoControl.live.elementFrame()") == 7
     assert ui.js(NOW) == {"frame": 6, "shown": 6, "mode": "video"}
     assert ui.js("() => { overlay.hardRefresh(); return __shown(); }") == 6
     assert ui.js("videoControl.getCurrentPicture() !== videoControl.video")
@@ -803,11 +803,11 @@ def test_zb_native_play_labels_a_frame_from_its_presentation(ui):
     _open(ui)
     _seek(ui, 5)
     _clear(ui)
-    ui.js("""() => { window.__get = videoControl.live.api.get; videoControl.live.api.get = () => 0;
+    ui.js("""() => { window.__get = videoControl.live.elementFrame; videoControl.live.elementFrame = () => 0;
       videoControl.playForwards(); }""")
     ui.wait_js("videoControl.currentFrame >= 12", timeout=20000)
     frames = _changed_frames(ui)
-    ui.js("() => { videoControl.live.api.get = window.__get; videoControl.pause(); }")
+    ui.js("() => { videoControl.live.elementFrame = window.__get; videoControl.pause(); }")
     _quiet(ui, 800)
     assert frames == sorted(frames) and frames[0] >= 5, frames
 
@@ -894,7 +894,7 @@ def test_zb_play_by_requests_is_paced_to_the_frame_rate(ui):
     _quiet(ui, 1500)
     ui.js("() => { videoControl.pause(); }")
     _quiet(ui, 300)
-    rate = ui.js("videoControl.live.api.frameRate")
+    rate = ui.js("videoControl.live.frameRate")
     frames = _changed_frames(ui)
     assert frames == sorted(frames, reverse=True) and 3 <= len(frames) <= 1.5 * rate * 0.25 + 3, (rate, frames)
 
@@ -989,7 +989,7 @@ def test_zb_the_cache_is_reached_through_the_video_control(ui, sample_dir):
 
 TWO_BUTTON = ".overlayOpts-useTwoBuffers"
 BUFFERS = "videoControl.live.buffers.map((b) => b.frame).filter((f) => f !== undefined).sort((a, b) => a - b)"
-LIVE = "() => ({element: videoControl.live.api.get(), seeking: videoControl.video.seeking})"
+LIVE = "() => ({element: videoControl.live.elementFrame(), seeking: videoControl.video.seeking})"
 TIMES = "() => [$('#vidTime').text(), $('#realTime').text()]"
 
 
@@ -1381,10 +1381,9 @@ def test_zb_9o_videocontrol_only_signals_and_draws_the_shown_picture_on_request(
 
 # ---- 9q: the option "Snapshot": the frame shown is copied at once, and the views draw from that copy
 
-# the element goes to `frame` without the page being told (it listens to nothing meanwhile), then the overlay is redrawn
+# the element goes to `frame` without the page being told (it listens to nothing), then the overlay is redrawn
 ELEMENT_AWAY = r"""async (frame) => {
-  const api = videoControl.live.api, v = videoControl.video;
-  const callback = api.obj.callback; api.obj.callback = () => {};
+  const v = videoControl.video;
   await new Promise((r) => {                            // both asked before the seek: the frame can be presented before 'seeked' is heard
     let n = 0; const one = () => { if (++n === 2) r(); };
     v.addEventListener('seeked', one, { once: true }); v.requestVideoFrameCallback(one);
@@ -1393,7 +1392,6 @@ ELEMENT_AWAY = r"""async (frame) => {
   const element = __element();
   overlay.hardRefresh();
   const out = { element, shown: __shown(), current: videoControl.currentFrame };
-  api.obj.callback = callback;
   return out;
 }"""
 

@@ -1,15 +1,13 @@
 /*
- * VideoCanvas: the driver of the live video (ADR 0023). It alone handles the <video> element of the page, through
- * extern/VideoFrame.js, which seeks it and reports its frames. The element is the picture: it holds one frame, the one
+ * VideoCanvas: the driver of the live video (ADR 0023). It alone handles the <video> element of the page: it seeks it,
+ * converts frames and times, and gets the frames presented by requestVideoFrameCallback. The element is the picture: it holds one frame, the one
  * it was last sent to, so a picture is valid until the next seek; snapshot() copies it. With the option `snapshot`, the
  * page takes that copy for every frame it shows (snapshotIfOn): the picture is then its own, whatever the element does next.
  * request() answers one frame at a time (see there). With two buffers (opts.buffers = 2) it copies the pictures into two
  * canvases and loads the next one ahead: the element may then be past the frame asked for, which only this driver knows
  * (`target`).
  * Frames here are those of the video file. `VideoControl` pilots it; moved from VideoControl.js (refactor slice 9
- * step 9j). Log messages keep their former names.
- *
- * `VideoFrame` stays a classic global, read at call time.
+ * step 9j). Log messages keep their former names. The conversions are those of the former extern/VideoFrame.js.
  */
 
 const OPEN_TIMEOUT_MS = 10000
@@ -33,27 +31,18 @@ export function VideoCanvas(videoTagId, frameRate, events) {
   this.heldPicture = undefined; // canvas copy of a frame the element is about to leave
   this.events = events
   this.following = undefined // while set, native forward play reports the presented frames
-  this.api = new VideoFrame({
-    id: videoTagId,
-    /* We use the fps declared in the video here, even if not real */
-    frameRate: frameRate,
-    // VERY IMPORTANT: no refresh should be done outside of the answers of request() and events.playFrame: the
-    // timeupdate and timer reports of VideoFrame (no callback given) are not used
-  });
-  this.api.onListen = function () {
-    console.log("video2.onListen");
-  };
-  this.api.onStopListen = function () {
-    console.log("video2.onStopListen");
-  };
-
-  this.element = this.api.video; // Same as $('#video')[0]
+  // VERY IMPORTANT: no refresh should be done outside of the answers of request() and events.playFrame: the element is
+  // not listened to (timeupdate)
+  /* We use the fps declared in the video here, even if not real */
+  this.frameRate = frameRate || 24
+  this.playbackRate = 1
+  this.element = document.getElementById(videoTagId); // Same as $('#video')[0]
   this.element.onloadeddata = events.loaded;
   this.element.onerror = events.error;
   this.element.addEventListener('ended', () => {
     // the report of the last picture may still be on its way
     if (this.following) {
-      this.following.frame = Math.round(this.element.duration * this.api.frameRate) - 1
+      this.following.frame = Math.round(this.element.duration * this.frameRate) - 1
       events.playFrame(this.following.frame)
     }
     events.ended()
@@ -96,15 +85,23 @@ VideoCanvas.prototype.getSize = function () {
   return { width: this.element.videoWidth, height: this.element.videoHeight }
 };
 VideoCanvas.prototype.setFrameRate = function (frameRate) {
-  if (frameRate !== this.api.frameRate) this.cancel() // the frames of the buffers are numbered with the former rate
-  this.api.frameRate = frameRate
+  if (frameRate !== this.frameRate) this.cancel() // the frames of the buffers are numbered with the former rate
+  this.frameRate = frameRate
 };
 
 // #MARK ## Frames and time
 
 // The frame presented at `mediaTime` (rVFC metadata): the time of a frame is exact, so rounding needs no epsilon
 VideoCanvas.prototype.frameAt = function (mediaTime) {
-  return Math.round(mediaTime * this.api.frameRate)
+  return Math.round(mediaTime * this.frameRate)
+};
+// The frame the element is at: its currentTime (seeking: the one asked for), a frame lasts from its time to the next
+VideoCanvas.prototype.elementFrame = function () {
+  return Math.floor(this.element.currentTime.toFixed(5) * this.frameRate)
+};
+// The time of `frame`, in whole milliseconds
+VideoCanvas.prototype._frameMilliseconds = function (frame) {
+  return Math.floor(frame * 1000 / this.frameRate)
 };
 // The frame the element is at, or is seeking to; with two buffers, the one asked for. During native forward play, the
 // last one presented: currentTime may not have reached it yet (see pause)
@@ -112,15 +109,21 @@ VideoCanvas.prototype.getFrame = function () {
   if (this.target !== undefined) return this.target
   const presented = this.following && this.following.frame
   if (presented !== undefined && document.visibilityState === 'visible') return presented
-  return this.api.get()
+  return this.elementFrame()
 };
 VideoCanvas.prototype.getMilliseconds = function () {
-  if (this.target === undefined) return this.api.toMilliseconds()
+  if (this.target === undefined) { // the time of the element, by whole seconds and frames
+    const time = this.element.currentTime
+    return Math.floor(Math.floor(time) * 1000 + (1000 / this.frameRate) * Math.floor((time % 1) * this.frameRate))
+  }
   // as read from the element once there
-  return this.api.toMilliseconds(this.api.toSMPTE(this.target))
+  return this._frameMilliseconds(this.target)
 };
+// HH:MM:SS.mmm
 VideoCanvas.prototype.formatTime = function (seconds) {
-  return this.api.toHMSm(seconds)
+  const pad = (n, k = 2) => String(n).padStart(k, "0")
+  const hours = Math.floor(seconds / 3600), minutes = Math.floor(seconds / 60) % 60, whole = Math.floor(seconds) % 60
+  return pad(hours) + ':' + pad(minutes) + ':' + pad(whole) + '.' + pad(((seconds * 1000) % 1000).toFixed(0), 3)
 };
 // Whether the picture of getFrame() is still on its way
 VideoCanvas.prototype.isSeeking = function () {
@@ -161,14 +164,16 @@ VideoCanvas.prototype._seekTo = function (frame) {
     this.following.frame = undefined
     this.following.from = frame
   }
-  this.api.seekTo({ frame: frame });
+  // 1 ms after the start of the frame, so that the time is inside it whatever the rounding of the video
+  const time = this._frameMilliseconds(frame) / 1000 + 0.001
+  if (!isNaN(time)) this.element.currentTime = time
 };
 // Seeks, and resolves with the element once it presents `frame`, known by the time of the picture. A later load takes over:
 // this one then never settles
 VideoCanvas.prototype._load = function (frame) {
   const video = this.element
   const load = this.load = {}
-  if (!video.seeking && this.api.get() === frame) // no seek: no new picture will be presented
+  if (!video.seeking && this.elementFrame() === frame) // no seek: no new picture will be presented
     return Promise.resolve(this.firstPicture).then(() => video)
   return new Promise((resolve) => {
     const watch = () => video.requestVideoFrameCallback((now, metadata) => {
@@ -241,8 +246,6 @@ VideoCanvas.prototype._answer = function (request, picture) {
   const next = this.queued
   this.queued = undefined
   if (!next && !this.buffered) this.target = undefined
-  this.api.lastdisplayed = request.frame // the report of that seek, if it comes after the answer, is no new frame
-  this.api.forceFrameChanged = undefined
   request.resolve(picture)
   if (next) this._start(next)
 };
@@ -281,7 +284,7 @@ VideoCanvas.prototype._enterBuffers = function () {
   if (this.element.seeking || this.firstPicture) return
   this.front = this.buffers[0] // the picture of the element is the first one held
   this._copy(this.element, this.front.canvas)
-  this.front.frame = this.api.get()
+  this.front.frame = this.elementFrame()
 };
 // Leaves the buffers, and drops the requests pending
 VideoCanvas.prototype._leaveBuffers = function () {
@@ -320,12 +323,13 @@ VideoCanvas.prototype._fillBuffers = function () {
 VideoCanvas.prototype.play = function () {
   this.cancel() // play starts from the frame asked for, not from one loaded ahead
   this.followPresentedFrames();
-  this.api.playForwards();
+  this.element.playbackRate = this.playbackRate
+  this.element.play()
 };
 // Reports each frame presented, by its own time. A report is drawn in its turn, so frames presented meanwhile are
 // dropped: the next report is that of the latest one
 VideoCanvas.prototype.followPresentedFrames = function () {
-  const following = this.following = { from: this.api.get() }
+  const following = this.following = { from: this.elementFrame() }
   const next = () => this.element.requestVideoFrameCallback((now, metadata) => {
     if (this.following !== following) return
     next()
@@ -343,11 +347,9 @@ VideoCanvas.prototype.pause = function () {
   const following = this.following
   this.following = undefined
   this.element.pause();
-  this.api.stopListen();
   if (!following) return
-  this.api.lastdisplayed = undefined // so that the report after the pause is not taken as a repetition
   if (following.frame !== undefined && document.visibilityState === 'visible') this.seek(following.frame)
 };
 VideoCanvas.prototype.setPlaybackRate = function (rate) {
-  this.api.setPlaybackRate(rate);
+  this.playbackRate = rate
 };
