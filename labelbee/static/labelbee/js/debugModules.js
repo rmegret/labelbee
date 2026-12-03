@@ -91,6 +91,7 @@ import * as FirstFrameImage from './video/FirstFrameImage.js';
 import * as HoverControl from './video/HoverControl.js';
 import * as VideoCache from './video/VideoCache.js';
 import * as VideoCanvas from './video/VideoCanvas.js';
+import * as VideoPlay from './video/VideoPlay.js';
 import * as SeekDecoder from './video/SeekDecoder.js';
 import * as VideoControl from './video/VideoControl.js';
 import * as VideoInfo from './video/VideoInfo.js';
@@ -110,6 +111,6 @@ export const DEBUG_MODULES = Object.freeze({
   FilePickerFromServerDialog, VideoListBrowser, FromServerDialog, IdChangeDialog, LabelListFromServerDialog, NotificationCenter, ChoiceMenu, SwapIdDialog, TimelineDialog, WrongIdDialog, EventsNotes, EventTree, Form, VisitControl,
   Csrf, LocalFile, ServerIO, labelBee, ChronoLayout, FitControls, NavMenu, PanelRows, ShowHide, SplitLayout, TouchResize,
   VideoSettings, BeeRect, Drawing, LongPress, Mouse, SelectedAnnotation, Overlay, OverlayOptions, TimelinePicker, Transform, SelectionControl, Login,
-  HoverControl, VideoCache, VideoCanvas, SeekDecoder, VideoControl, VideoInfo, VideoList, ZoomView, FileHead, FirstFrameImage,
+  HoverControl, VideoCache, VideoCanvas, VideoPlay, SeekDecoder, VideoControl, VideoInfo, VideoList, ZoomView, FileHead, FirstFrameImage,
   EventRows, FlatTracks, TagIntervals, FrameViews, VideoPageWiring, VideoSession,
 });
