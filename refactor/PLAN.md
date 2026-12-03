@@ -219,7 +219,7 @@ and is its own commit series and review. The next slice is chosen after the prev
   - [x] 9t time mark `presented` between `ready` and `drawn`.
   - [x] 9u design of the request contract and `VideoPlay` (ADR 0023 Decision 5).
   - [x] 9v `VideoCache.request` display option: replaces the queued display request, answered `null`.
-  - [ ] 9v2 hover shows the frames on the way (display request, answers newer than the last shown).
+  - [x] 9v2 hover shows the frames on the way: display requests, answers newer than the last shown.
   - [ ] 9w `VideoCanvas.request` for one buffer; `VideoControl.seek(frame)` the one entry; `loadStep` and `stride` out.
   - [ ] 9x `VideoPlay` loop for both drivers (pipelined, backward, cache), paced, `repeat`.
   - [ ] 9y native forward play behind `VideoPlay`; `onPlayFrame`.

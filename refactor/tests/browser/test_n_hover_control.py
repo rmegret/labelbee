@@ -46,14 +46,24 @@ def test_n1_uncached_frame_is_shown_when_it_arrives_if_still_hovered(ui, sample_
     assert s["frame"] == 5 and s["changed"] == [5] and s["stats"] == {"applied": 1, "stale": 0}
 
 
-def test_n2_answer_for_a_frame_we_moved_away_from_is_dropped(ui, sample_dir):
+def test_n2_frames_decoded_on_the_way_are_shown_in_order(ui, sample_dir):
     _start(ui, sample_dir)
-    ui.js("videoControl.seekFrame(5, 'preview')")
-    ui.js("videoControl.seekFrame(9, 'preview')")
+    ui.js("videoControl.seekFrame(5, 'preview')")                                       # in process
+    ui.js("videoControl.seekFrame(9, 'preview')")                                       # queued behind it
     _release(ui)
     s = ui.js(STATE)
-    assert s["frame"] == 9 and s["changed"] == [9]                                      # 5 was decoded but never shown
-    assert s["stats"] == {"applied": 1, "stale": 1}
+    assert s["frame"] == 9 and s["changed"] == [5, 9]                                   # 5 is shown on the way, then 9
+    assert s["stats"] == {"applied": 2, "stale": 0}
+
+
+def test_n2b_a_queued_frame_replaced_by_a_newer_one_is_never_shown(ui, sample_dir):
+    _start(ui, sample_dir)
+    for f in (5, 9, 12):
+        ui.js(f"videoControl.seekFrame({f}, 'preview')")                                # 9 is replaced by 12 while queued
+    _release(ui)
+    s = ui.js(STATE)
+    assert s["frame"] == 12 and s["changed"] == [5, 12]
+    assert s["stats"] == {"applied": 2, "stale": 0}
 
 
 def test_n3_a_frame_hovered_again_before_its_answer_still_gets_its_refresh(ui, sample_dir):
@@ -63,7 +73,7 @@ def test_n3_a_frame_hovered_again_before_its_answer_still_gets_its_refresh(ui, s
     _release(ui)
     s = ui.js(STATE)
     assert s["frame"] == 5 and s["changed"] == [5]
-    assert s["stats"]["applied"] == 1 and s["stats"]["stale"] == 1                      # the answer of 9 is the stale one
+    assert s["stats"] == {"applied": 1, "stale": 0}                                     # 9 was replaced while queued, 5 shown once
 
 
 def test_n4_no_refresh_after_the_hover_ended(ui, sample_dir):

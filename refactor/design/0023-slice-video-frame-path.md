@@ -242,7 +242,7 @@ Today the same wish, "this frame, now", takes five paths (native flow, random se
   frames skipped are those the delay forces. Only a *display* request (`{display: true}`: the picture shown, by `VideoControl` or the
   hover) replaces or is replaced; image diff and crops share the queue and are never replaced. `force` abandons the active request and
   takes its place; it is used by a jump, a request whose frame is not the previous one +/-1. The element can do it (a new seek
-  overrides); the cache cannot, one hidden element decodes and a decode cannot be killed, so for it `force` is the default. If the active request does not answer within a delay, the queued
+  overrides); the cache could (setting a new time on its hidden element cancels the decode) but its API does not expose it yet, so for now `force` is the default there; not a priority. If the active request does not answer within a delay, the queued
   one becomes active (answers of the first: `null`, or a failure if nothing is queued). `cancel()` drops all.
 - **Answer by timestamp**: the live driver answers when `requestVideoFrameCallback` presents `round(mediaTime * fps)` equal to the frame
   requested; no `seeked`, no `timeupdate`, no count of events. After a source change it waits for `firstPicture`.

@@ -120,7 +120,7 @@ Object.defineProperty(VideoCache.prototype, 'capacity', { get: function () { ret
 // `prefetch` (optional): other frames, in order of priority, decoded right after it.
 // `options.display`: the request is for the picture shown. Only one is waited for behind the decode in process: it
 // replaces the one still queued, which resolves with null (its frame stays queued, as a prefetch). The decode in process
-// is always answered. A decode cannot be killed (one hidden element), so a forced request would be no different
+// is always answered. A forced request, abandoning the decode in process, is possible (a new time on the hidden element cancels it) but not exposed yet
 VideoCache.prototype.request = function (frame, prefetch, options) {
   return this.getFrameImageAsync(this.source.url(), frame, this.source.frameRate(), prefetch, options)
 }
