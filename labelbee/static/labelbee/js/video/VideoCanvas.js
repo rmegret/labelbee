@@ -17,8 +17,7 @@ const OPEN_TIMEOUT_MS = 10000
 const timeout = (promise, time, name) =>
   Promise.race([promise, new Promise((_r, rej) => setTimeout(()=>{rej(new DOMException("TIMEOUT "+name, "TimeoutError"))}, time))]);
 
-// `events`: playFrame(frame) (each frame presented during native play), frameReport() (the element is at getFrame(), until
-// 9z), loaded, error, ended
+// `events`: playFrame(frame) (each frame presented during native play), loaded, error, ended
 export function VideoCanvas(videoTagId, frameRate, events) {
   this.capacity = 1 // requested or ready frames: the element holds one
   // buffers: pictures held for request(), 1 (the element alone: no request()) or 2. lookAheadBuffer, lookBackBuffer:
@@ -38,13 +37,8 @@ export function VideoCanvas(videoTagId, frameRate, events) {
     id: videoTagId,
     /* We use the fps declared in the video here, even if not real */
     frameRate: frameRate,
-    // VERY IMPORTANT: all frame changes (play,next,prev...) are reported through events.frameReport. No refresh should
-    // be done outside of it. VideoFrame reports from timeupdate and its timers, that is from currentTime; during native
-    // forward play the presented frames are reported instead, except in a hidden tab, where no frame is presented
-    callback: () => {
-      if (this.target !== undefined) return // the element loads pictures for request(), which delivers them
-      if (!this.following || document.visibilityState !== 'visible') events.frameReport()
-    },
+    // VERY IMPORTANT: no refresh should be done outside of the answers of request() and events.playFrame: the
+    // timeupdate and timer reports of VideoFrame (no callback given) are not used
   });
   this.api.onListen = function () {
     console.log("video2.onListen");
@@ -132,7 +126,7 @@ VideoCanvas.prototype.isSeeking = function () {
 VideoCanvas.prototype.getPicture = function () {
   return this.buffered && this.front ? this.front.canvas : this.element
 };
-// Native flow: the frame is reported through events.frameReport. Requests pending are dropped
+// Sends the element to `frame`, without a report: the picture is not wanted (see request()). Requests pending are dropped
 VideoCanvas.prototype.seek = function (frame) {
   this._leaveBuffers()
   this._seekTo(frame)

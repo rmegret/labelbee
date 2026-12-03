@@ -224,7 +224,7 @@ and is its own commit series and review. The next slice is chosen after the prev
   - [x] 9w2 `force` for the cache; an answer is shown if not `null` and of the same video; `stepRun` and `stride` out.
   - [x] 9x `VideoPlay`: one paced request loop for every-frame, backward and cache play; segment, `repeat`.
   - [x] 9y native forward play started by `VideoPlay`; presented frames reach `onPlayFrame`.
-  - [ ] 9z `timeupdate` and the report without a frame out of the driver.
+  - [x] 9z the driver no longer uses the `VideoFrame` callback; frames come from `request()` or `playFrame`.
 
 Backlog, unordered, not commitments (module names from `intent/modules.md`):
 

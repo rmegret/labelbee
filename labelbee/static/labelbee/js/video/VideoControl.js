@@ -65,7 +65,6 @@ export function VideoControl(videoTagId, page) {
       this.videoCache (VideoCache) gives any frame as an image. The rest of the app talks to this control only */
   // The video can end before its last announced frame (`nframes`) is reached
   this.live = new VideoCanvas(videoTagId, getVideoInfo().videofps, {
-    frameReport: this.onFrameChangedVideo2.bind(this),
     playFrame: this.onPlayFrame.bind(this),
     loaded: this.onVideoLoaded2.bind(this),
     error: this.onVideoError.bind(this),
@@ -255,7 +254,8 @@ VideoControl.prototype.setSnapshot = function (on) {
 
 // Switch of the live video, to compare: one buffer (the <video> is the picture) or two (VideoCanvas.request)
 VideoControl.prototype.setTwoBuffers = function (on) {
-  this.live.setBuffers(on ? 2 : 1)
+  this.live.setBuffers(on ? 2 : 1) // drops the requests pending: the frame asked for last is shown again
+  if (this.currentMode == "video" && this.isValidVideo && !this.flagLoadingVideo) this.requestFrame(this.getRequestedFrame())
 };
 
 // #MARK # Change current frame
@@ -522,38 +522,21 @@ VideoControl.prototype.onFrameTextChanged = function () {
   this.seekFrame(frame);
 };
 
-// A frame presented by the <video> during its native play, with its number (the live driver reports it)
+// A frame presented by the <video> during its native play, with its number (the live driver reports it). At its very end,
+// currentTime is the duration: the picture is still the last frame
 VideoControl.prototype.onPlayFrame = function (presented) {
-  this.showReported(presented - getVideoInfo().frameoffset)
-};
-// The live driver reports a change of frame without its number: the <video> is at the latest requested one (until 9z)
-VideoControl.prototype.onFrameChangedVideo2 = function () {
-  if (this.player.isRunning()) return; // the play requests the frames: they are shown when answered
-  this.showReported(this.getCurrentVideoFrame())
-};
-// At its very end, currentTime is the duration: the picture is still the last frame
-VideoControl.prototype.showReported = function (reported) {
   if (this.flagLoadingVideo) return; // the new source resets currentTime: nobody asked for that frame
   if (this.currentMode != "video") {
-    console.log("VideoControl.showReported: DISMISSED event, currentMode=", this.currentMode);
+    console.log("VideoControl.onPlayFrame: DISMISSED event, currentMode=", this.currentMode);
     return;
   }
-  const frame = Math.min(reported, getVideoInfo().nframes - 1);
+  const frame = Math.min(presented - getVideoInfo().frameoffset, getVideoInfo().nframes - 1);
 
-  if (this.seekTiming) {
-    this.seekTiming = false;
-    let elapsed = (new Date().getTime() - this.seekWallTime) / 1000.0;
-    if (logging.frameEvents)
-      console.log(
-        "Seek frame " + frame + ": elapsed=" + elapsed + " s"
-      );
-  }
-
-  if (logging.frameEvents) console.log("videoControl.showReported", frame);
+  if (logging.frameEvents) console.log("videoControl.onPlayFrame", frame);
   frameMark('ready', frame);
 
   if (!this.isValidVideo) {
-    console.log("videoControl.showReported ABORT, no valid video");
+    console.log("videoControl.onPlayFrame ABORT, no valid video");
     return
   }
 
@@ -571,6 +554,11 @@ VideoControl.prototype.present = function (source, frame, picture) {
   this.currentFrame = frame;
   this.currentImage = picture === this.live.element ? undefined : picture; // the <video> is read when drawn, no copy
   frameMark('presented', frame) // the picture is the current one: after the snapshot, if any
+  if (this.seekTiming) {
+    this.seekTiming = false;
+    if (logging.frameEvents)
+      console.log("Seek frame " + frame + ": elapsed=" + (new Date().getTime() - this.seekWallTime) / 1000.0 + " s");
+  }
   this.clearWaiting() // the frame views below show it
   if (this.currentMode != "cache-preview" && this.isPlayEnd(this.currentFrame)) this.pause(); // the model first, then the views
   this.page.currentFrameReady() // picture and frame are set: the views follow (refresh.frame)

@@ -1271,7 +1271,8 @@ def test_zb_the_buffer_switch_does_not_leave_a_step_waiting(ui, buffers):
     _held_steps(ui, buffers)
     ui.js(STEPS, 3)
     ui.js(f"() => {{ videoControl.setTwoBuffers({'false' if buffers == 2 else 'true'}); }}")
-    _wait_frame(ui, 13)
+    ui.wait_js("window.__loads.includes(13)")             # the frame asked for last is loaded again
+    _answer(ui, 13)
     ui.js(STEPS, 1)
     assert ui.js("window.__loads").count(14) >= 1         # not held behind the load given up
     ui.js("() => __answer(14)")
