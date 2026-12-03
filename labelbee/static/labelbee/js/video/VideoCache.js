@@ -120,7 +120,8 @@ Object.defineProperty(VideoCache.prototype, 'capacity', { get: function () { ret
 // `prefetch` (optional): other frames, in order of priority, decoded right after it.
 // `options.display`: the request is for the picture shown. Only one is waited for behind the decode in process: it
 // replaces the one still queued, which resolves with null (its frame stays queued, as a prefetch). The decode in process
-// is always answered. A forced request, abandoning the decode in process, is possible (a new time on the hidden element cancels it) but not exposed yet
+// is answered, unless the request is `force` (a jump) or for the same frame: then the earlier display request, even in process, is answered null
+// (its decode goes on: a new time on the hidden element could cancel it, not exposed yet)
 VideoCache.prototype.request = function (frame, prefetch, options) {
   return this.getFrameImageAsync(this.source.url(), frame, this.source.frameRate(), prefetch, options)
 }
@@ -253,20 +254,27 @@ VideoCache.prototype._enqueue = function (videoUrl, frame, fps, place, isPrefetc
   this.updateStatus()
   return D.promise()
 }
-VideoCache.prototype.getFrameImageAsync = async function (videoUrl, frame, fps, prefetch, { display = false } = {}) {
+VideoCache.prototype.getFrameImageAsync = async function (videoUrl, frame, fps, prefetch, { display = false, force = false } = {}) {
   let promise = this.enqueueFramePriority(videoUrl, frame, fps, prefetch)
-  if (display) promise = this._displayAnswer(videoUrl, frame, promise)
+  if (display) promise = this._displayAnswer(videoUrl, frame, promise, force)
   this.processQueue()
   return promise
 }
-// The answer of a display request: null, at once, if a newer display request replaces it while it is still queued
-VideoCache.prototype._displayAnswer = function (videoUrl, frame, promise) {
-  const previous = this.displayRequest
-  const request = this.displayRequest = { videoUrl, frame }
+// The answer of a display request: null, at once, if a newer display request replaces it while it is still queued, or
+// whatever its state if the newer one is forced or is for the same frame (the same decode answers that one)
+VideoCache.prototype._displayAnswer = function (videoUrl, frame, promise, force) {
+  if (!this.displayRequests) this.displayRequests = new Set() // those not answered yet
+  const pending = this.displayRequests
+  const request = { videoUrl, frame }
+  for (const previous of pending)
+    if (force || previous.frame === frame || this.getFrameState(previous.videoUrl, previous.frame) === 'inqueue')
+      previous.replace()
   const replaced = new Promise((resolve) => { request.replace = () => resolve(null) })
-  if (previous && previous.frame !== frame && this.getFrameState(previous.videoUrl, previous.frame) === 'inqueue')
-    previous.replace()
-  return Promise.race([promise, replaced])
+  pending.add(request)
+  const answer = Promise.race([promise, replaced])
+  const done = () => pending.delete(request)
+  answer.then(done, done)
+  return answer
 }
 VideoCache.prototype.processQueue = async function (force) {
   this.updateStatus()

@@ -961,15 +961,20 @@ def test_zb_two_buffers_a_step_draws_its_picture_and_loads_the_next_frame(ui):
     assert _marks(ui)[-4:] == [["requested", 7], ["ready", 7], ["drawn", 7], ["views", 7]]
 
 
-def test_zb_two_buffers_follow_the_stride_and_a_jump_loads_nothing_ahead(ui):
+def test_zb_two_buffers_follow_the_step_and_a_jump_loads_nothing_ahead(ui):
     _open(ui)
     _seek(ui, 20)
     _two_buffers(ui)
-    for action, frame, ahead in (("rewind(1)", 19, 18), ("rewind(5)", 14, 9), ("forward(2)", 16, 18)):
+    for action, frame, ahead in (("rewind(1)", 19, 18), ("forward(1)", 20, 21), ("forward(1)", 21, 22)):
         ui.js(f"() => {{ videoControl.{action}; }}")
         _wait_frame(ui, frame)
         _ahead(ui, frame, ahead)
         assert ui.js(NOW) == {"frame": frame, "shown": frame, "mode": "video"}, action
+    _clear(ui)
+    ui.js("() => { videoControl.rewind(5); }")            # more than one frame is a jump
+    _wait_frame(ui, 16)
+    _quiet(ui, 500)
+    assert ui.js(LIVE) == {"element": 16, "seeking": False}
     _clear(ui)
     _seek(ui, 33)
     _quiet(ui, 500)
@@ -1146,16 +1151,16 @@ def test_zb_a_step_does_not_take_the_video_from_a_step_that_loads(ui, buffers):
 
 
 @pytest.mark.parametrize("buffers", [1, 2])
-def test_zb_the_other_direction_does_not_wait_and_drops_the_older_steps(ui, buffers):
+def test_zb_the_other_direction_waits_behind_the_load_on_its_way(ui, buffers):
     _held_steps(ui, buffers)
     ui.js(STEPS, 3)
     ui.js(STEPS, -1)
     assert ui.js("window.__loads") == [11]                # 12, one back from 13, waits behind the load on its way
-    ui.js("() => __answer(11)")                           # not drawn: it belongs to the older run
+    ui.js("() => __answer(11)")                           # drawn on the way
     ui.wait_js("__loads.includes(12)")
     _answer(ui, 12)
     _quiet(ui)
-    assert _changed_frames(ui) == [12]
+    assert _changed_frames(ui) == [11, 12]
 
 
 def test_zb_cache_the_other_direction_drops_the_older_steps(ui):
@@ -1251,9 +1256,9 @@ def test_zb_frames_prepared_follow_the_field(ui):
     _set_field(ui, "lookAheadBuffer", "3")
     ui.js("() => { const f = videoControl.videoCache.request.bind(videoControl.videoCache);"
           " window.__asked = []; videoControl.videoCache.request = (n, p) => { __asked.push([n, p]); return f(n, p); }; }")
-    ui.js("() => videoControl.step(2)")
-    _wait_frame(ui, 12)
-    assert ui.js("window.__asked") == [[12, [14, 16, 18]]]
+    ui.js("() => videoControl.step(1)")
+    _wait_frame(ui, 11)
+    assert ui.js("window.__asked") == [[11, [12, 13, 14]]]
 
 
 def test_zb_the_two_buffers_button_of_the_side_panel(ui):

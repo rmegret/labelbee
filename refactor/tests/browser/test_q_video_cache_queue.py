@@ -177,17 +177,17 @@ def test_q11_seek_ignores_answers_for_frames_that_are_not_the_requested_one_any_
     _start(ui, sample_dir)
     ui.js("""() => { window.__shown = []; videoControl.currentMode = 'cache';
       videoControl.present = function (source, frame) { window.__shown.push(frame); };
-      videoControl.seekFrame(10); videoControl.seekFrame(11); videoControl.seekFrame(12); }""")
-    ui.wait_js("window.__dec.length === 1")                  # 10 in process, queue [12, 11]
-    assert ui.js(QUEUE) == [12 + ui.video_info()["frameoffset"], 11 + ui.video_info()["frameoffset"]]
+      videoControl.seekFrame(10); videoControl.seekFrame(20); videoControl.seekFrame(30); }""")
+    ui.wait_js("window.__dec.length === 1")                  # 10 in process, queue [30, 20]
+    assert ui.js(QUEUE) == [30 + ui.video_info()["frameoffset"], 20 + ui.video_info()["frameoffset"]]
     _finish(ui, 0)                                                          # stale answer for 10
     ui.wait_js("window.__dec.length === 2")
     assert ui.js("window.__shown") == []
-    _finish(ui, 1)                                                          # 12, the requested one
+    _finish(ui, 1)                                                          # 30, the requested one
     ui.wait_js("window.__dec.length === 3")
-    _finish(ui, 2)                                                          # stale answer for 11
+    _finish(ui, 2)                                                          # stale answer for 20
     ui.wait_js("!videoControl.videoCache.processingQueue")
-    assert ui.js("window.__shown") == [12]
+    assert ui.js("window.__shown") == [30]
 
 
 def test_q12_overlay_redraws_once_the_missing_frames_arrive_only_if_still_current(ui, sample_dir):
@@ -303,8 +303,8 @@ def test_q19_steps_ask_for_the_next_frames_the_same_way_a_jump_for_none(ui, samp
     assert asked("videoControl.seekFrame(10)") == [10]
     assert asked("videoControl.forward()") == [11, 12]
     assert asked("videoControl.rewind()") == [10, 9]
-    assert asked("videoControl.forward(5)") == [15, 20]             # the same stride
-    assert asked("videoControl.forward(24)") == [39]                # nothing past the end (40 frames)
+    assert asked("videoControl.forward(5)") == [15]                 # more than one frame is a jump: none ahead
+    assert asked("videoControl.forward(24)") == [39]                # (40 frames)
     ui.js("() => { Object.assign(videoControl.videoCache.opts, {lookAheadBuffer: 3, lookBackBuffer: 2}); videoControl.seekFrame(20); }")
     assert asked("videoControl.rewind()") == [19, 18, 17, 16, 20, 21]
     ui.js("() => { Object.assign(videoControl.videoCache.opts, {lookAheadBuffer: 0, lookBackBuffer: 0}); }")
@@ -368,16 +368,17 @@ def test_q22_a_background_request_is_never_replaced(ui, sample_dir):
     ui.wait_js("window.__st[200] === 'ok'")
 
 
-def test_q23_the_same_frame_asked_again_or_a_cached_one_is_not_a_replacement(ui, sample_dir):
+def test_q23_the_same_frame_asked_again_replaces_the_older_request_and_the_latest_display_request_wins(ui, sample_dir):
     _start(ui, sample_dir)
     ui.js(DISPLAY)
     ui.js("__disp(100)")
     ui.wait_js("window.__dec.length === 1")
     ui.js("__disp(101)")
-    ui.js("__disp(101)")                                            # same frame: the same decode answers both
-    ui.js("__disp(100)")                                            # in process: not queued, not replaced
+    ui.js("__disp(101)")                                            # same frame: replaces the first, the same decode answers it
+    ui.js("__disp(100)")                                            # in process: it takes the place of the 101 queued
     _finish(ui, 0)
     ui.wait_js("window.__ans[100] === 'image'")
     ui.wait_js("window.__dec.length === 2")
     _finish(ui, 1)
-    ui.wait_js("window.__ans[101] === 'image'")
+    ui.wait_js("!videoControl.videoCache.processingQueue")
+    assert ui.js("__ans[101]") == "null"
