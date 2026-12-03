@@ -48,8 +48,6 @@ export function VideoControl(videoTagId, page) {
   // The run of steps in one direction that the latest request belongs to (direction 0: it is no step): the number of its
   // first request, and of the latest one shown
   this.stepRun = { direction: 0, first: 0, shown: 0 };
-  this.stepLoad = undefined; // a paused step of the live video on its way, see requestStep()
-  this.stepTimeout = 1000; // ms after which such a load is not waited for any more
   // Pending indicator: a requested frame that is not shown within this delay (ms) is signalled
   this.pendingDelay = 200;
   this.pendingTimer = undefined;
@@ -288,7 +286,7 @@ VideoControl.prototype.playTick = function (timestamp) {
     this.playLastFrame = this.playFrame
     this.playLastTime = timestamp
     this.playFrame += step
-    this.seekFrame(this.playFrame, undefined, step)
+    this.requestFrame(this.playFrame, step)
     window.requestAnimationFrame((timestamp)=>this.playTick(timestamp));
     return
   }
@@ -307,7 +305,7 @@ VideoControl.prototype.playTick = function (timestamp) {
   this.playLastFrame = this.playFrame
   this.playLastTime = timestamp
   this.playFrame += step
-  this.seekFrame(this.playFrame, undefined, step)
+  this.requestFrame(this.playFrame, step)
 
   window.requestAnimationFrame((timestamp)=>this.playTick(timestamp));
 };
@@ -321,13 +319,13 @@ VideoControl.prototype.playDirection = function () {
 };
 VideoControl.prototype.startPipelinedPlay = function () {
   const requested = this.getRequestedFrame()
-  if (requested !== this.currentFrame || this.live.isSeeking()) { this.seekFrame(requested); return }
+  if (requested !== this.currentFrame || this.live.isSeeking()) { this.requestFrame(requested); return }
   this.currentImage = this.live.snapshot() // the element is about to leave the shown frame
-  this.seekFrame(requested + this.playDirection())
+  this.requestFrame(requested + this.playDirection())
 };
-// Another play takes over: a pipelined request still on its way no longer counts, the element reports again
+// Another play takes over: the requests on their way no longer count, the element reports again
 VideoControl.prototype.dropLiveRequest = function () {
-  this.endStepLoad()
+  this.live.cancel()
   if (this.liveTicket && this.isLatest(this.liveTicket)) this.newTicket()
   this.liveTicket = undefined
 };
@@ -356,7 +354,7 @@ VideoControl.prototype.requestLivePicture = async function (frame, ticket) {
   let held = undefined
   if (this.isPipelinedPlay() && next >= 0 && next < getVideoInfo().nframes) {
     held = this.live.snapshot()
-    this.seekFrame(next)
+    this.requestFrame(next)
   }
   this.present("video", frame, held || this.live.snapshotIfOn())
   if (held) this.awaitFrame(this.requestedFrame)
@@ -365,13 +363,11 @@ VideoControl.prototype.requestLivePicture = async function (frame, ticket) {
 // Option of the live video: each frame shown is copied at once onto a canvas of the video size, which the views then draw
 // from, instead of reading the <video> when they draw (it may be elsewhere by then)
 VideoControl.prototype.setSnapshot = function (on) {
-  this.endStepLoad()
   this.live.setSnapshot(on)
 };
 
 // Switch of the live video, to compare: one buffer (the <video> is the picture) or two (VideoCanvas.request)
 VideoControl.prototype.setTwoBuffers = function (on) {
-  this.endStepLoad()
   this.live.setBuffers(on ? 2 : 1)
 };
 
@@ -396,8 +392,8 @@ VideoControl.prototype.startSeekTimer = function () {
   this.seekTiming = true;
 };
 
-// `stride` (optional): the step, or that of playback, that leads to this frame; none for a jump
-VideoControl.prototype.seekFrame = function (frame, useFastSeek, stride) {
+// The one entry of a seek: it stops the play, then requests the frame. `useFastSeek`: 'preview' / 'end-preview' of the hover
+VideoControl.prototype.seekFrame = function (frame, useFastSeek) {
   if (useFastSeek == "preview") {
     // Legacy ChronoControl call to seek preview frame
     if (this.currentMode != "cache-preview") {  
@@ -422,6 +418,16 @@ VideoControl.prototype.seekFrame = function (frame, useFastSeek, stride) {
     console.log("VideoControl.seekFrame: ABORTED, frame out of bounds",frame)
     return;
   }
+  if (!useFastSeek && this.playingState != "paused") this.pause() // a seek ends the play (the hover waits for it)
+  this.requestFrame(frame)
+};
+// Requests `frame` of the current mode. `stride` (optional): the step, or that of playback, that leads to this frame; none
+// for a jump. The play loops come here: they are no seek
+VideoControl.prototype.requestFrame = function (frame, stride) {
+  if ((frame<0)|(frame>=getVideoInfo().nframes)) {
+    console.log("VideoControl.requestFrame: ABORTED, frame out of bounds",frame)
+    return;
+  }
   this.requestedFrame = frame;
   const ticket = this.newTicket(stride);
   this.awaitFrame(frame);
@@ -443,23 +449,16 @@ VideoControl.prototype.seekFrame = function (frame, useFastSeek, stride) {
       console.log("videoControl.seekFrame: VIDEO2, f=", frame);
     if (this.isPipelinedPlay()) {
       this.requestLivePicture(frame, ticket)
-    } else if (stride && this.playingState == "paused") {
-      this.liveTicket = undefined
-      this.requestStep(frame, stride, ticket)
-    } else if (this.live.opts.buffers > 1 && this.playingState == "paused") {
-      this.liveTicket = undefined
-      this.presentWhenReady("video", this.live, frame, stride, ticket)
     } else {
       this.liveTicket = undefined
-      this.live.seek(frame + getVideoInfo().frameoffset);
-      // will call onFrameChangedVideo2 when seeked
+      this.presentWhenReady("video", this.live, frame, stride, ticket)
     }
   }
 };
 // Asks `driver` for the picture of `frame`, and for the frames expected after it; shows it once there, if still wanted
 VideoControl.prototype.presentWhenReady = function (source, driver, frame, stride, ticket) {
   const offset = getVideoInfo().frameoffset
-  driver.request(frame + offset, this.expectedFrames(frame, stride, driver.opts).map(f => f + offset), { display: true })
+  driver.request(frame + offset, this.expectedFrames(frame, stride, driver.opts).map(f => f + offset), { display: true, force: !stride })
     .then((img) => {
       if (img === null) return // replaced by a newer request while queued: that one is waited for
       if (!this.canShow(ticket)) return // newer requests were made since
@@ -479,41 +478,6 @@ VideoControl.prototype.showAnswer = function (ticket, source, frame, picture) {
   this.present(source, frame, picture)
   if (!this.isLatest(ticket)) this.awaitFrame(this.requestedFrame) // a frame on the way: the one asked for is to come
 };
-// A paused step of the live video. One load at a time, so that a run of steps shows frames on the way: the element is not
-// sent elsewhere while it loads; when there, its frame is drawn and the latest step asked meanwhile is loaded
-VideoControl.prototype.requestStep = function (frame, stride, ticket) {
-  if (this.stepLoad) this.stepLoad.next = { frame, stride, ticket }
-  else this.loadStep(frame, stride, ticket)
-};
-VideoControl.prototype.loadStep = function (frame, stride, ticket) {
-  const load = this.stepLoad = { next: undefined }
-  const offset = getVideoInfo().frameoffset
-  const buffered = this.live.opts.buffers > 1
-  const loading = buffered
-    ? this.live.request(frame + offset, this.expectedFrames(frame, stride, this.live.opts).map(f => f + offset))
-    : this.live.seekElement(frame + offset)
-  // The element then goes where it was last asked to, and reports it
-  load.timer = setTimeout(() => { if (this.stepLoad === load) this.endStepLoad() }, this.stepTimeout)
-  loading.then((picture) => {
-    if (this.stepLoad !== load) return // another kind of request took over
-    clearTimeout(load.timer)
-    this.stepLoad = undefined
-    if (!this.canShow(ticket)) return
-    let shown = buffered ? picture : undefined
-    const next = load.next
-    if (next) {
-      if (!buffered) shown = this.live.snapshot() // the element is about to leave it
-      this.loadStep(next.frame, next.stride, next.ticket)
-    } else if (!buffered) shown = this.live.snapshotIfOn()
-    this.showAnswer(ticket, "video", frame, shown)
-  })
-};
-// Gives up the step on its way: the element goes to the latest frame asked for, and reports it
-VideoControl.prototype.endStepLoad = function () {
-  if (!this.stepLoad) return
-  this.newTicket() // drops it
-  this.live.seek(this.requestedFrame + getVideoInfo().frameoffset)
-};
 // The frames likely to be asked for after `frame`, reached by `stride`, in order of priority. The options of the driver
 // say how many further on (lookAheadBuffer) and behind (lookBackBuffer)
 VideoControl.prototype.expectedFrames = function (frame, stride, { lookAheadBuffer, lookBackBuffer }) {
@@ -528,7 +492,6 @@ VideoControl.prototype.newTicket = function (stride) {
   const direction = Math.sign(stride || 0)
   if (!direction || direction !== this.stepRun.direction) {
     this.stepRun = { direction, first: this.requestCount, shown: 0 }
-    this.dropStepLoad()
   }
   return { generation: this.videoGeneration, request: this.requestCount }
 };
@@ -542,10 +505,6 @@ VideoControl.prototype.canShow = function (ticket) {
   const run = this.stepRun
   return ticket.generation === this.videoGeneration && run.direction !== 0
     && ticket.request >= run.first && ticket.request > run.shown
-};
-VideoControl.prototype.dropStepLoad = function () {
-  if (this.stepLoad) clearTimeout(this.stepLoad.timer)
-  this.stepLoad = undefined
 };
 // The delay counts from the first request that left another frame on screen: requests that follow do not restart it
 VideoControl.prototype.awaitFrame = function (frame) {
@@ -569,7 +528,7 @@ VideoControl.prototype.stopWaiting = function () {
 };
 // The frame asked for last, shown or not yet. The <video> of video mode holds it itself (also while it plays)
 VideoControl.prototype.getRequestedFrame = function () {
-  if (this.currentMode == "video" && this.isValidVideo && !this.flagLoadingVideo && !this.stepLoad)
+  if (this.currentMode == "video" && this.isValidVideo && !this.flagLoadingVideo)
     return Math.min(this.getCurrentVideoFrame(), getVideoInfo().nframes - 1)
   return this.requestedFrame
 };
@@ -582,7 +541,7 @@ VideoControl.prototype.step = function (frames) {
   }
   const stride = frame - this.getRequestedFrame()
   if (this.playingState != "paused") this.pause();
-  this.seekFrame(frame, undefined, stride)
+  this.requestFrame(frame, stride)
 };
 VideoControl.prototype.rewind = function (frames) {
   this.step(-(frames || 1))
@@ -696,7 +655,6 @@ VideoControl.prototype.onFrameChangedVideo2 = function (presented) {
     return;
   }
   if (this.liveTicket && this.isLatest(this.liveTicket)) return; // pipelined: requestLivePicture() shows the frame
-  if (this.stepLoad) return; // paused step: loadStep() shows the frame
   //this.currentMode = "video";
   // A frame presented during native play comes with its number. Otherwise the <video> is at the latest requested one:
   // no ticket needed. At its very end, currentTime is its duration: the picture is still the last frame
@@ -732,7 +690,7 @@ VideoControl.prototype.present = function (source, frame, picture) {
     return;
   }
   this.currentFrame = frame;
-  this.currentImage = picture;
+  this.currentImage = picture === this.live.element ? undefined : picture; // the <video> is read when drawn, no copy
   frameMark('presented', frame) // the picture is the current one: after the snapshot, if any
   this.clearWaiting() // the frame views below show it
   if (this.currentMode != "cache-preview" && this.isPlayEnd(this.currentFrame)) this.pause(); // the model first, then the views
@@ -751,7 +709,6 @@ VideoControl.prototype.resetFramePath = function () {
   this.hover.end()
   this.videoCache.cancelQueue()
   this.videoGeneration += 1 // no answer asked for the previous video is shown
-  this.dropStepLoad()
   this.stopWaiting()
   this.currentImage = undefined
   this.currentFrame = 0

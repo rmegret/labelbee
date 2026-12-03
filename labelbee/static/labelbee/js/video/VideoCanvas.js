@@ -3,8 +3,9 @@
  * extern/VideoFrame.js, which seeks it and reports its frames. The element is the picture: it holds one frame, the one
  * it was last sent to, so a picture is valid until the next seek; snapshot() copies it. With the option `snapshot`, the
  * page takes that copy for every frame it shows (snapshotIfOn): the picture is then its own, whatever the element does next.
- * With two buffers (opts.buffers = 2), request() copies the pictures into two canvases and loads the next one ahead:
- * the element may then be past the frame asked for, which only this driver knows (`target`).
+ * request() answers one frame at a time (see there). With two buffers (opts.buffers = 2) it copies the pictures into two
+ * canvases and loads the next one ahead: the element may then be past the frame asked for, which only this driver knows
+ * (`target`).
  * Frames here are those of the video file. `VideoControl` pilots it; moved from VideoControl.js (refactor slice 9
  * step 9j). Log messages keep their former names.
  *
@@ -24,7 +25,11 @@ export function VideoCanvas(videoTagId, frameRate, events) {
   // as in VideoCache; with two buffers, only the first frame of a prefetch is loaded. snapshot: a frame shown is copied
   // at once onto a canvas of the size of the video (see snapshotIfOn)
   this.opts = { buffers: 1, lookAheadBuffer: 1, lookBackBuffer: 0, snapshot: false }
-  this.target = undefined // set while the frames are served from the buffers: the frame asked for last
+  this.target = undefined // set while requests are pending, and while the frames are served from the buffers: the frame asked for last
+  this.buffered = false // the frames are served from the buffers
+  this.active = undefined // the request being answered, and at most one behind it: see request()
+  this.queued = undefined
+  this.requestTimeout = 1000 // ms after which the active request is not waited for any more
   this.firstPicture = undefined // after a source change, until the element can be drawn: see _newSource
   this.heldPicture = undefined; // canvas copy of a frame the element is about to leave
   this.events = events
@@ -37,7 +42,7 @@ export function VideoCanvas(videoTagId, frameRate, events) {
     // be done outside of it. VideoFrame reports from timeupdate and its timers, that is from currentTime; during native
     // forward play the presented frames are reported instead, except in a hidden tab, where no frame is presented
     callback: () => {
-      if (this.target !== undefined) return // two buffers: the element loads pictures, request() delivers them
+      if (this.target !== undefined) return // the element loads pictures for request(), which delivers them
       if (!this.following || document.visibilityState !== 'visible') events.frameReport()
     },
   });
@@ -97,7 +102,7 @@ VideoCanvas.prototype.getSize = function () {
   return { width: this.element.videoWidth, height: this.element.videoHeight }
 };
 VideoCanvas.prototype.setFrameRate = function (frameRate) {
-  if (frameRate !== this.api.frameRate) this.sync() // the frames of the buffers are numbered with the former rate
+  if (frameRate !== this.api.frameRate) this.cancel() // the frames of the buffers are numbered with the former rate
   this.api.frameRate = frameRate
 };
 
@@ -121,18 +126,18 @@ VideoCanvas.prototype.formatTime = function (seconds) {
 };
 // Whether the picture of getFrame() is still on its way
 VideoCanvas.prototype.isSeeking = function () {
-  return this.target === undefined ? this.element.seeking : this.wanted !== undefined
+  return this.target === undefined ? this.element.seeking : this.active !== undefined
 };
 // The picture to draw when the page holds no other: the element, or the buffer delivered last
 VideoCanvas.prototype.getPicture = function () {
-  return this.target !== undefined && this.front ? this.front.canvas : this.element
+  return this.buffered && this.front ? this.front.canvas : this.element
 };
-// Native flow: the frame is reported through events.frameReport
+// Native flow: the frame is reported through events.frameReport. Requests pending are dropped
 VideoCanvas.prototype.seek = function (frame) {
   this._leaveBuffers()
   this._seekTo(frame)
 };
-// Controlled flow: seeks, and resolves with the element once it holds the picture of `frame`
+// Controlled flow of the pipelined play: seeks, and resolves with the element once it holds the picture of `frame`
 VideoCanvas.prototype.seekElement = function (frame) {
   this._leaveBuffers()
   return this._load(frame)
@@ -140,7 +145,7 @@ VideoCanvas.prototype.seekElement = function (frame) {
 // With the option `snapshot`: a copy of the picture the element holds now, to keep with the frame it shows (the same
 // canvas every time, valid until the next call). Nothing otherwise, and nothing while the element has no picture to copy
 VideoCanvas.prototype.snapshotIfOn = function () {
-  if (!this.opts.snapshot || this.target !== undefined) return undefined
+  if (!this.opts.snapshot || this.buffered) return undefined
   if (this.element.readyState < 2 || this.firstPicture || !this.element.videoWidth) return undefined
   return this.snapshot()
 };
@@ -160,14 +165,22 @@ VideoCanvas.prototype._seekTo = function (frame) {
   }
   this.api.seekTo({ frame: frame });
 };
+// Seeks, and resolves with the element once it presents `frame`, known by the time of the picture. A later load takes over:
+// this one then never settles
 VideoCanvas.prototype._load = function (frame) {
   const video = this.element
+  const load = this.load = {}
   if (!video.seeking && this.api.get() === frame) // no seek: no new picture will be presented
     return Promise.resolve(this.firstPicture).then(() => video)
-  const seeked = new Promise((resolve) => video.addEventListener('seeked', resolve, { once: true }))
-  const presented = new Promise((resolve) => video.requestVideoFrameCallback(resolve))
-  this._seekTo(frame)
-  return Promise.all([seeked, presented]).then(() => video)
+  return new Promise((resolve) => {
+    const watch = () => video.requestVideoFrameCallback((now, metadata) => {
+      if (this.load !== load) return
+      if (Math.round(metadata.mediaTime * this.api.frameRate) === frame) resolve(video)
+      else watch()
+    })
+    watch()
+    this._seekTo(frame)
+  })
 };
 VideoCanvas.prototype._copy = function (picture, canvas) {
   const { width, height } = this.getSize()
@@ -178,29 +191,91 @@ VideoCanvas.prototype._copy = function (picture, canvas) {
   canvas.getContext('2d').drawImage(picture, 0, 0)
 };
 
+// #MARK ## Requests
+
+// Resolves with the picture of `frame`, or null if a newer request replaced this one. One request is answered at a time,
+// and at most one waits behind it: a request replaces the one waiting, and is answered when the active one is, so that
+// a run of requests shows the frames that arrive on the way. `force` takes over from the active one (a jump). The active
+// request that is not answered within `requestTimeout` is given up: the one waiting takes its place (it is answered null),
+// or it is rejected if none waits. The picture is the element, valid until the next request, or a copy (valid until the
+// next snapshot) when another request waits behind or the option `snapshot` is on. With two buffers it is a canvas, valid
+// until the delivery of another one, and the first frame of `prefetch` is then loaded into the other canvas
+VideoCanvas.prototype.request = function (frame, prefetch = [], { force = false } = {}) {
+  return new Promise((resolve, reject) => {
+    const request = { frame, prefetch, resolve, reject }
+    if (this.opts.buffers > 1 && !this.buffered) this._enterBuffers()
+    this.target = frame
+    if (force || !this.active) {
+      this._abandon()
+      this._start(request)
+    } else {
+      if (this.queued) this.queued.resolve(null)
+      this.queued = request
+    }
+  })
+};
+VideoCanvas.prototype._abandon = function () {
+  const { active, queued } = this
+  this.active = this.queued = undefined
+  clearTimeout(this.watchdog)
+  if (active) active.resolve(null)
+  if (queued) queued.resolve(null)
+};
+VideoCanvas.prototype._start = function (request) {
+  this.active = request
+  this.watchdog = setTimeout(() => this._giveUp(request), this.requestTimeout)
+  if (this.buffered) {
+    this.next = request.prefetch[0]
+    this.wanted = { frame: request.frame, resolve: (canvas) => this._answer(request, canvas) }
+    this._fillBuffers()
+  } else {
+    this._load(request.frame).then(() => {
+      if (this.active !== request) return
+      // the element holds the picture, even if it has not heard 'seeked' yet (readyState): copy it if wanted
+      this._answer(request, this.queued || this.opts.snapshot ? this.snapshot() : this.element)
+    })
+  }
+};
+// The picture is settled before the element goes on to the request waiting
+VideoCanvas.prototype._answer = function (request, picture) {
+  this.active = undefined
+  clearTimeout(this.watchdog)
+  const next = this.queued
+  this.queued = undefined
+  if (!next && !this.buffered) this.target = undefined
+  this.api.lastdisplayed = request.frame // the report of that seek, if it comes after the answer, is no new frame
+  this.api.forceFrameChanged = undefined
+  request.resolve(picture)
+  if (next) this._start(next)
+};
+VideoCanvas.prototype._giveUp = function (request) {
+  if (this.active !== request) return
+  console.log("VideoCanvas: no picture of frame", request.frame, "in", this.requestTimeout, "ms")
+  this.active = undefined
+  this.wanted = undefined
+  const next = this.queued
+  this.queued = undefined
+  if (next) {
+    request.resolve(null)
+    this._start(next)
+  } else {
+    if (!this.buffered) this.target = undefined
+    request.reject(new Error('VideoCanvas: no picture of frame ' + request.frame))
+  }
+};
+// Drops the requests (answered null) and sends the element to the frame asked for last, which it reports as after a seek()
+VideoCanvas.prototype.cancel = function () {
+  if (this.target !== undefined) this.seek(this.target)
+};
+
 // #MARK ## Two buffers
 
 VideoCanvas.prototype.setBuffers = function (count) {
   this.opts.buffers = count
-  if (count < 2) this.sync()
-};
-// With two buffers: resolves with a canvas holding the picture of `frame`, valid until the delivery of another one.
-// Then the first frame of `prefetch` is loaded into the other canvas. A later request replaces this one, whose promise
-// then never settles
-VideoCanvas.prototype.request = function (frame, prefetch = []) {
-  if (this.target === undefined) this._enterBuffers()
-  this.target = frame
-  this.next = prefetch[0]
-  return new Promise((resolve) => {
-    this.wanted = { frame, resolve }
-    this._fillBuffers()
-  })
-};
-// Sends the element back to the frame asked for, and leaves the buffers: it is reported as after a seek()
-VideoCanvas.prototype.sync = function () {
-  if (this.target !== undefined) this.seek(this.target)
+  this.cancel()
 };
 VideoCanvas.prototype._enterBuffers = function () {
+  this.buffered = true
   if (!this.buffers)
     this.buffers = [{ canvas: document.createElement('canvas') }, { canvas: document.createElement('canvas') }]
   for (const buffer of this.buffers) buffer.frame = undefined
@@ -210,7 +285,10 @@ VideoCanvas.prototype._enterBuffers = function () {
   this._copy(this.element, this.front.canvas)
   this.front.frame = this.api.get()
 };
+// Leaves the buffers, and drops the requests pending
 VideoCanvas.prototype._leaveBuffers = function () {
+  this._abandon()
+  this.buffered = false
   this.target = this.wanted = this.next = this.loading = undefined
 };
 // Delivers the wanted frame once a buffer holds it, and has the element load what is missing: the wanted frame, which
@@ -241,7 +319,7 @@ VideoCanvas.prototype._fillBuffers = function () {
 // #MARK ## Native play
 
 VideoCanvas.prototype.play = function (direction) {
-  this.sync() // play starts from the frame asked for, not from one loaded ahead
+  this.cancel() // play starts from the frame asked for, not from one loaded ahead
   if (direction < 0) {
     //this.api.stopListen(); // Cut any other play occuring
     this.api.playBackwards(); // no native backward play: one seek after the other, at the frame rate

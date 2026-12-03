@@ -224,7 +224,7 @@ def test_zb_a_step_stops_playback(ui, mode):
     assert ui.js(NOW) == {"frame": target, "shown": target, "mode": mode}
 
 
-def test_zb_cache_play_goes_on_from_a_frame_sought_while_playing(ui):
+def test_zb_cache_a_seek_while_playing_pauses_the_play(ui):
     _open(ui)
     _cache_mode(ui)
     _seek(ui, 5)
@@ -233,17 +233,16 @@ def test_zb_cache_play_goes_on_from_a_frame_sought_while_playing(ui):
     ui.js("() => { videoControl.playForwards(); }")
     ui.wait_js("__held.has(6)")
     ui.js("() => { videoControl.seekFrame(20); }")        # while 6 is still being decoded
+    assert ui.js("videoControl.playingState") == "paused"
     _let_decode(ui, 6)
     _let_decode(ui, 20)
-    _let_decode(ui, 7)                                    # prefetched before the jump: it waited behind 20
-    _let_decode(ui, 21)
-    _asked(ui, 22)
-    assert _changed_frames(ui) == [20, 21]
-    assert ui.js("videoControl.playingState") == "playingForwards"
-    ui.js("() => { videoControl.pause(); }")
-    _let_decode(ui, 22)
-    _let_decode(ui, 23)
+    _wait_frame(ui, 20)
+    for _ in range(10):                                   # the frames prefetched are decoded too
+        ui.page.wait_for_timeout(100)
+        for f in ui.js("[...__held.keys()]"):
+            _let_decode(ui, f)
     _queue_idle(ui)
+    assert _changed_frames(ui) == [20]
 
 
 def test_zb_cache_play_goes_on_after_a_hover(ui):
@@ -742,7 +741,7 @@ def test_zb_redraws_during_a_pipelined_load_keep_the_shown_picture(ui):
     _seek(ui, 20)                                         # the reports of the element are heard again
 
 
-def test_zb_pipelined_play_goes_on_from_a_frame_sought_while_playing(ui):
+def test_zb_pipelined_a_seek_while_playing_pauses_the_play(ui):
     _open(ui)
     _seek(ui, 5)
     ui.js(GATE_JS)
@@ -750,14 +749,11 @@ def test_zb_pipelined_play_goes_on_from_a_frame_sought_while_playing(ui):
     ui.js("() => { videoControl.playForwards(2); }")
     ui.wait_js("__gates.has(6)")
     ui.js("() => { videoControl.seekFrame(20); }")
+    assert ui.js("videoControl.playingState") == "paused"
     _release(ui, 6)                                       # no longer wanted
-    _release(ui, 20)
-    _release(ui, 21)
-    ui.wait_js("__gates.has(22)")
-    assert _changed_frames(ui) == [20, 21]
-    ui.js("() => { videoControl.pause(); }")
-    _release(ui, 22)
-    _wait_frame(ui, 22)
+    _wait_frame(ui, 20)
+    _quiet(ui)
+    assert _changed_frames(ui) == [20]
 
 
 def test_zb_pipelined_play_goes_on_after_a_hover(ui):
@@ -1107,14 +1103,12 @@ def test_zb_during_native_play_a_step_counts_from_the_frame_on_screen(ui):
 LIVE_HOLD_JS = r"""() => {
   window.__loads = [];
   const held = new Map();
-  for (const name of ['seekElement', 'request']) {
-    const raw = videoControl.live[name].bind(videoControl.live);
-    videoControl.live[name] = (frame, ...rest) => {
-      __loads.push(frame);
-      const picture = raw(frame, ...rest);
-      return new Promise((resolve) => held.set(frame, () => picture.then(resolve)));
-    };
-  }
+  const raw = videoControl.live._load.bind(videoControl.live);
+  videoControl.live._load = (frame) => {
+    __loads.push(frame);
+    const picture = raw(frame);
+    return new Promise((resolve) => held.set(frame, () => picture.then(resolve)));
+  };
   window.__answer = (f) => { held.get(f)(); held.delete(f); };
 }"""
 STEPS = "(n) => { for (let i = 0; i < Math.abs(n); i++) videoControl.step(Math.sign(n)); }"
@@ -1147,7 +1141,7 @@ def test_zb_a_step_does_not_take_the_video_from_a_step_that_loads(ui, buffers):
     _answer(ui, 14)
     _answer(ui, 16)
     _quiet(ui)
-    assert ui.js("window.__loads") == [11, 14, 16]
+    assert ui.js("window.__loads")[:3] == [11, 14, 16]    # with two buffers, 17 is loaded ahead after them
     assert ui.js("window.__changed") == [{"frame": f, "shown": f, "field": str(f)} for f in (11, 14, 16)]
 
 
@@ -1156,8 +1150,9 @@ def test_zb_the_other_direction_does_not_wait_and_drops_the_older_steps(ui, buff
     _held_steps(ui, buffers)
     ui.js(STEPS, 3)
     ui.js(STEPS, -1)
-    assert ui.js("window.__loads") == [11, 12]            # at once: 12, one back from 13
-    ui.js("() => __answer(11)")
+    assert ui.js("window.__loads") == [11]                # 12, one back from 13, waits behind the load on its way
+    ui.js("() => __answer(11)")                           # not drawn: it belongs to the older run
+    ui.wait_js("__loads.includes(12)")
     _answer(ui, 12)
     _quiet(ui)
     assert _changed_frames(ui) == [12]
@@ -1206,9 +1201,16 @@ def test_zb_the_buffer_switch_does_not_leave_a_step_waiting(ui, buffers):
 
 @pytest.mark.parametrize("buffers", [1, 2])
 def test_zb_a_step_that_does_not_load_is_given_up(ui, buffers):
-    _held_steps(ui, buffers)
-    ui.js("() => { videoControl.stepTimeout = 200; }")
-    ui.js(STEPS, 3)                                       # never answered
+    _open(ui)
+    _seek(ui, 10)
+    if buffers == 2:
+        _two_buffers(ui)
+    _quiet(ui)
+    ui.js("""() => { const live = videoControl.live, raw = live._load.bind(live); let first = true;
+      live.requestTimeout = 200;
+      live._load = (frame) => { if (!first) return raw(frame); first = false; return new Promise(() => {}); }; }""")
+    _clear(ui)
+    ui.js(STEPS, 3)                                       # the first load is never answered: the step waiting takes over
     _wait_frame(ui, 13)
     _quiet(ui)
     assert ui.js(NOW) == {"frame": 13, "shown": 13, "mode": "video"}
