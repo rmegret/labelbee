@@ -17,8 +17,8 @@ const OPEN_TIMEOUT_MS = 10000
 const timeout = (promise, time, name) =>
   Promise.race([promise, new Promise((_r, rej) => setTimeout(()=>{rej(new DOMException("TIMEOUT "+name, "TimeoutError"))}, time))]);
 
-// `events`: frameReport(frame) (native flow: the element reports each new frame; without a frame, it is getFrame()),
-// loaded, error, ended
+// `events`: playFrame(frame) (each frame presented during native play), frameReport() (the element is at getFrame(), until
+// 9z), loaded, error, ended
 export function VideoCanvas(videoTagId, frameRate, events) {
   this.capacity = 1 // requested or ready frames: the element holds one
   // buffers: pictures held for request(), 1 (the element alone: no request()) or 2. lookAheadBuffer, lookBackBuffer:
@@ -60,7 +60,7 @@ export function VideoCanvas(videoTagId, frameRate, events) {
     // the report of the last picture may still be on its way
     if (this.following) {
       this.following.frame = Math.round(this.element.duration * this.api.frameRate) - 1
-      events.frameReport(this.following.frame)
+      events.playFrame(this.following.frame)
     }
     events.ended()
   });
@@ -335,7 +335,7 @@ VideoCanvas.prototype.followPresentedFrames = function () {
     // Played forward, nothing comes before the start: such a frame was loaded before (ahead, with two buffers)
     if (frame < following.from) return
     following.frame = frame
-    this.events.frameReport(frame)
+    this.events.playFrame(frame)
   })
   next()
 };

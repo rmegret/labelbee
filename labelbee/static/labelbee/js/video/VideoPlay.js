@@ -1,9 +1,10 @@
 /*jshint esversion: 6, asi: true */
 
 // ## VideoPlay
-// Play by requests (ADR 0023, Decision 5): the control requests the frames one after the other, and shows the answers. Used for
-// every play but the native forward play of the live video: backward, every frame, cache. It knows no driver: a request is
-// what `control.requestFrame(frame)` returns, a promise settled once its answer is dealt with.
+// Play (ADR 0023, Decision 5). Native: the forward play of the live video is left to the <video>, which reports the frames it
+// presents (`control.onPlayFrame`). Otherwise (backward, every frame, cache, a segment) the control requests the frames one
+// after the other, and shows the answers: a request is what `control.requestFrame(frame)` returns, a promise settled once its
+// answer is dealt with.
 //
 // A request is made at least one frame period `1/(fps*rate)` after the one before (otherwise as fast as answered), and the one
 // before it must be answered first: one request on its way, one ahead. While another frame is previewed, the play waits.
@@ -16,17 +17,20 @@ export function VideoPlay(control) {
 }
 
 // `options`: `first` and `last` frames of the play (default: those of the video); `repeat`: 'none' (default, the play ends
-// at the last frame), 'loop' (goes on from the other end) or 'bounce' (goes back)
-VideoPlay.prototype.prepare = function (direction, { first = 0, last = getVideoInfo().nframes - 1, repeat = 'none' } = {}) {
-  this.run = { direction, first, last, repeat }
+// at the last frame), 'loop' (goes on from the other end) or 'bounce' (goes back); `everyFrame`: no frame is skipped
+VideoPlay.prototype.prepare = function (direction, options = {}) {
+  const { first = 0, last = getVideoInfo().nframes - 1, repeat = 'none', everyFrame = false } = options
+  const whole = options.first === undefined && options.last === undefined && repeat == 'none'
+  this.run = { direction, first, last, repeat, native: direction > 0 && whole && !everyFrame && this.control.currentMode == "video" }
 };
 // Whether the play has no frame after `frame`
 VideoPlay.prototype.isEnd = function (frame) {
   const { direction, first, last, repeat } = this.run
   return repeat == 'none' && (direction > 0 ? frame >= last : frame <= first)
 };
+// Whether the frames are requested by the loop (not the native play)
 VideoPlay.prototype.isRunning = function () {
-  return this.run !== undefined && this.run.running === true
+  return this.run !== undefined && this.run.running === true && !this.run.native
 };
 VideoPlay.prototype.stop = function () {
   if (this.run) this.run.running = false
@@ -47,6 +51,7 @@ VideoPlay.prototype.start = async function () {
   const control = this.control
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
   run.running = true
+  if (run.native) { control.live.play(); return }
   let ahead = Promise.resolve() // the request before the last one, answered when the next one is made
   let last = 0 // when the last request was made
   while (run.running) {

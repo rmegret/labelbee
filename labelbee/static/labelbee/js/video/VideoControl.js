@@ -66,6 +66,7 @@ export function VideoControl(videoTagId, page) {
   // The video can end before its last announced frame (`nframes`) is reached
   this.live = new VideoCanvas(videoTagId, getVideoInfo().videofps, {
     frameReport: this.onFrameChangedVideo2.bind(this),
+    playFrame: this.onPlayFrame.bind(this),
     loaded: this.onVideoLoaded2.bind(this),
     error: this.onVideoError.bind(this),
     ended: () => this.pause(),
@@ -209,18 +210,13 @@ VideoControl.prototype.playBackwards = function (option) {
   if (logging.frameEvents) console.log("playBackwards");
   this.play(-1, { everyFrame: Number(option) == 2 })
 };
-// Plays from the frame asked for last: see VideoPlay.prepare for `first`, `last` and `repeat`. `everyFrame`: no frame is skipped
-// by a play that would otherwise be left to the <video> (forward, live). Any other play requests the frames one by one
-VideoControl.prototype.play = function (direction, { everyFrame, ...segment } = {}) {
+// Plays from the frame asked for last: see VideoPlay.prepare for the options `first`, `last`, `repeat` and `everyFrame`
+VideoControl.prototype.play = function (direction, options) {
   this.pause()
   this.playingState = direction > 0 ? "playingForwards" : "playingBackwards"
-  this.player.prepare(direction, segment)
+  this.player.prepare(direction, options)
   if (this.isPlayEnd(this.getRequestedFrame())) { this.pause(); return; }
-  if (direction > 0 && this.currentMode == "video" && !everyFrame && !Object.keys(segment).length) {
-    this.live.play(); // any call to refresh is handled by the frame reports of the live driver (onFrameChangedVideo2)
-  } else {
-    this.player.start()
-  }
+  this.player.start()
   this.updateNavigationView();
 };
 VideoControl.prototype.pause = function () {
@@ -526,19 +522,22 @@ VideoControl.prototype.onFrameTextChanged = function () {
   this.seekFrame(frame);
 };
 
-// This callback is the only one that should handle frame changes. It is called automatically by the live driver
-VideoControl.prototype.onFrameChangedVideo2 = function (presented) {
-  //console.log("videoControl.onFrameChangedVideo2");
+// A frame presented by the <video> during its native play, with its number (the live driver reports it)
+VideoControl.prototype.onPlayFrame = function (presented) {
+  this.showReported(presented - getVideoInfo().frameoffset)
+};
+// The live driver reports a change of frame without its number: the <video> is at the latest requested one (until 9z)
+VideoControl.prototype.onFrameChangedVideo2 = function () {
+  if (this.player.isRunning()) return; // the play requests the frames: they are shown when answered
+  this.showReported(this.getCurrentVideoFrame())
+};
+// At its very end, currentTime is the duration: the picture is still the last frame
+VideoControl.prototype.showReported = function (reported) {
   if (this.flagLoadingVideo) return; // the new source resets currentTime: nobody asked for that frame
   if (this.currentMode != "video") {
-    console.log("onFrameChangedVideo2: DISMISSED event, currentMode=", this.currentMode);
+    console.log("VideoControl.showReported: DISMISSED event, currentMode=", this.currentMode);
     return;
   }
-  if (this.player.isRunning()) return; // the play requests the frames: they are shown when answered
-  //this.currentMode = "video";
-  // A frame presented during native play comes with its number. Otherwise the <video> is at the latest requested one:
-  // no ticket needed. At its very end, currentTime is its duration: the picture is still the last frame
-  const reported = presented === undefined ? this.getCurrentVideoFrame() : presented - getVideoInfo().frameoffset;
   const frame = Math.min(reported, getVideoInfo().nframes - 1);
 
   if (this.seekTiming) {
@@ -550,11 +549,11 @@ VideoControl.prototype.onFrameChangedVideo2 = function (presented) {
       );
   }
 
-  if (logging.frameEvents) console.log("videoControl.onFrameChangedVideo2", frame);
+  if (logging.frameEvents) console.log("videoControl.showReported", frame);
   frameMark('ready', frame);
 
   if (!this.isValidVideo) {
-    console.log("videoControl.onFrameChangedVideo2 ABORT, no valid video");
+    console.log("videoControl.showReported ABORT, no valid video");
     return
   }
 
