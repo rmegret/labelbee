@@ -191,7 +191,10 @@ cython_debug/
 
 .env.staging
 .env.production
+.env.save
+
 # Claude Code / refactor working files
 refactor/scratch/
 CLAUDE.local.md
 .claude/scheduled_tasks.json
+.claude/worktrees/
