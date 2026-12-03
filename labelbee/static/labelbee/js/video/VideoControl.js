@@ -10,7 +10,6 @@ import { VideoPlay } from "./VideoPlay.js";
 import { getVideoInfo } from "./VideoInfo.js";
 import { logging, frameMark } from "../core/Notifier.js";
 
-//import {VideoFrame} from "extern/VideoFrame.js";
 //var LRUCache = require("extern/lru_cache-master/index").LRUCache
 
 
