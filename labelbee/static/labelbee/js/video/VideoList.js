@@ -506,12 +506,14 @@ VideoManager.prototype.updateVideoInfoForm = function () {
   $("#videoComments").text(getVideoInfo().comments);
 };
 
+// Database video ids are UUIDs from DataInfrastructure (older ones were integers)
+const VIDEO_DB_ID_RE = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\d+)$/i;
+
 /* `report` is `{progress(text), error(text)}`: where the caller wants the messages of a load from the database */
 VideoManager.prototype.selectVideoBy_video_id = async function (video_id, report) {
-  const id = Number(video_id);
-  if (id == video_id) {
-    // If numerical ID, assume it is from database
-    this.videoSelected(id, report)
+  if (VIDEO_DB_ID_RE.test(String(video_id))) {
+    // Database ID: ask the server for the video info
+    return this.videoSelected(String(video_id), report)
   } else {
     // Else, this is manually loaded video. video_id is the URI. Load manual
     let uri = url_for('/data')+video_id

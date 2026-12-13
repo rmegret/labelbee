@@ -28,7 +28,8 @@ export function initVideoListBrowser() {
   $("#from-server-dialog")
     .on("click", "[data-video-action='refresh']", () => fetchVideoList())
     .on("click", "button[data-video-id]", function () {
-      const id = Number($(this).attr("data-video-id"));
+      // Video ids are UUID strings from DataInfrastructure
+      const id = String($(this).attr("data-video-id"));
       // The dialog itself closes when the video has loaded (VideoControl.onVideoLoaded2)
       videoManager.videoSelected(id, videoLoadReport)
         .then(() => showLoadSuccess("Video loaded: " + getVideoInfo().name + "."), reportLoadError("loading video " + id, videoLoadReport));
@@ -116,17 +117,19 @@ function makeVideoListTable(json) {
     data: json["data"],
     columns:[
       {data:"id", render: function(id){
-        return "<button type='button' data-video-id='"+Number(id)+"'>Load</button>";
+        // ids are UUID strings: keep only the characters a UUID can have
+        const safeId = String(id).replace(/[^0-9a-zA-Z-]/g, "");
+        return "<button type='button' data-video-id='"+safeId+"'>Load</button>";
       }},
       {data:"file_name"},
-      {data:"timestamp", render: function(timestamp){
-        return timestamp.split('T').join(' ');
+      {data:"timestamp", defaultContent: "", render: function(timestamp){
+        return timestamp ? String(timestamp).split('T').join(' ') : "";
       }},
       {data:"id"},
-      {data:"colony"},
-      {data:"fps"},
-      {data:"width"},
-      {data:"height"}
+      {data:"colony", defaultContent: ""},
+      {data:"fps", defaultContent: ""},
+      {data:"width", defaultContent: ""},
+      {data:"height", defaultContent: ""}
     ],
     initComplete: function () {
         this.api()
